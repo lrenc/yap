@@ -44,7 +44,7 @@ describe('TextPage', () => {
     const page = new TextPage({ start: 0, limit: 10 });
 
     expect(() => page.append('x'.repeat(MAX_OUTPUT_BYTES + 1)))
-      .toThrow('exceeds the 50 KiB output limit');
+      .toThrow('exceeds the 32 KiB output limit');
   });
 
   test('stops capturing after the byte limit and still counts lines', () => {

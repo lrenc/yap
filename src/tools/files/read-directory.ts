@@ -3,10 +3,13 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { defineTool } from '../define.ts';
 import { pathResolver, pathSchema } from '../internal/path.ts';
-import { truncateLines } from '../internal/truncate.ts';
+import {
+  MAX_OUTPUT_BYTES,
+  truncateLines,
+} from '../internal/truncate.ts';
 import type { AgentTool } from '../types.ts';
 
-const DEFAULT_LIMIT = 500;
+const MAX_ENTRIES = 100;
 const nameCollator = new Intl.Collator(undefined, {
   sensitivity: 'accent',
 });
@@ -17,16 +20,16 @@ export function readDirectoryTool(directory = process.cwd()): AgentTool {
   return defineTool({
     name: 'read_directory',
     description:
-      'List entries in one directory, sorted alphabetically. Includes dotfiles; directory names end with "/". Does not recurse. Output is limited to 50 KiB.',
+      `List entries in one directory, sorted alphabetically. Includes dotfiles; directory names end with "/". Does not recurse. Returns at most ${MAX_ENTRIES} entries or ${MAX_OUTPUT_BYTES / 1024} KiB.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.nullable()
         .describe(
           'Directory path, relative to the workspace or absolute; supports ~. Pass null for the workspace root.',
         ),
 
-      limit: z.number().int().min(1).nullable()
+      limit: z.number().int().min(1).max(MAX_ENTRIES).nullable()
         .describe(
-          `Maximum entries to return. Pass null to use ${DEFAULT_LIMIT}. Output may be truncated further at 50 KiB.`,
+          `Maximum entries to return, from 1 to ${MAX_ENTRIES}. Pass null for ${MAX_ENTRIES}.`,
         ),
     }),
     async execute({ path, limit }, signal) {
@@ -37,7 +40,7 @@ export function readDirectoryTool(directory = process.cwd()): AgentTool {
       signal.throwIfAborted();
       entries.sort((a, b) => nameCollator.compare(a.name, b.name));
       const lines: string[] = [];
-      const maxEntries = limit ?? DEFAULT_LIMIT;
+      const maxEntries = limit ?? MAX_ENTRIES;
       let limitReached = false;
       for (const entry of entries) {
         signal.throwIfAborted();
@@ -64,12 +67,12 @@ export function readDirectoryTool(directory = process.cwd()): AgentTool {
       });
       const notices: string[] = [];
       if (limitReached) {
-        notices.push(
-          `${maxEntries} entries limit reached. Use limit=${maxEntries * 2} for more`
-        );
+        notices.push(maxEntries < MAX_ENTRIES
+          ? `${maxEntries} entries limit reached. Use limit=${Math.min(maxEntries * 2, MAX_ENTRIES)} for more`
+          : `${maxEntries} entries limit reached. Refine the path to list fewer entries`);
       }
       if (page.byteLimitReached) {
-        notices.push('50 KiB limit reached');
+        notices.push(`${MAX_OUTPUT_BYTES / 1024} KiB limit reached`);
       }
       const content = page.content.slice(0, -1);
       return (

@@ -5,9 +5,10 @@ import { z } from 'zod';
 import { defineTool } from '../define.ts';
 import { pathResolver, pathSchema } from '../internal/path.ts';
 import { TextPage } from '../internal/text-page.ts';
+import { MAX_OUTPUT_BYTES } from '../internal/truncate.ts';
 import type { AgentTool } from '../types.ts';
 
-const MAX_READ_LINES = 2_000;
+const MAX_READ_LINES = 500;
 
 export function readFileTool(directory = process.cwd()): AgentTool {
   const resolvePath = pathResolver(directory);
@@ -15,7 +16,7 @@ export function readFileTool(directory = process.cwd()): AgentTool {
   return defineTool({
     name: 'read_file',
     description:
-      `Read a UTF-8 text file by lines. Returns at most ${MAX_READ_LINES} lines or 50 KiB, whichever comes first. Use the returned offset to continue pagination.`,
+      `Read a UTF-8 text file by lines. Returns at most ${MAX_READ_LINES} lines or ${MAX_OUTPUT_BYTES / 1024} KiB, whichever comes first. Use the returned offset to continue pagination.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path
         .describe(

@@ -109,10 +109,19 @@ describe('readDirectoryTool', () => {
           description: expect.stringContaining('supports ~'),
         },
         limit: {
-          description: expect.stringContaining('Pass null to use 500'),
+          description: expect.stringContaining('Pass null for 100'),
         },
       },
     });
+  });
+
+  test('rejects a request for more than 100 entries', async () => {
+    const tool = readDirectoryTool(root);
+
+    await expect(tool.execute({
+      path: '.',
+      limit: 101,
+    }, new AbortController().signal)).rejects.toThrow();
   });
 
   test.skipIf(process.platform === 'win32')(

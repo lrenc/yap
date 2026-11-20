@@ -73,7 +73,9 @@ export class TextPage {
     const size = Buffer.byteLength(text, 'utf8');
     if (this.#bytes + this.#lineBytes + size > MAX_OUTPUT_BYTES) {
       if (this.#lines.length === 0) {
-        throw new Error(`Line ${this.#start + 1} exceeds the 50 KiB output limit`);
+        throw new Error(
+          `Line ${this.#start + 1} exceeds the ${MAX_OUTPUT_BYTES / 1024} KiB output limit`
+        );
       }
       this.#byteLimitReached = true;
       this.#line = '';

@@ -135,14 +135,14 @@ describe('readFileTool', () => {
           description: expect.stringContaining('File path'),
         },
         limit: {
-          description: expect.stringContaining('from 1 to 2000'),
+          description: expect.stringContaining('from 1 to 500'),
         },
       },
     });
     await expect(tool.execute({
       path: 'file.txt',
       offset: null,
-      limit: 2_001,
+      limit: 501,
     }, new AbortController().signal)).rejects.toThrow();
   });
 });
