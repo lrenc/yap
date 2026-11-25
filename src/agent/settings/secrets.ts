@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ZodError } from 'zod';
-import { readJson, writeJson } from '../../utils/json.ts';
+import { readJson, writeJson } from '../../utils/file.ts';
 import { ensureDirectory, repairPermissions } from './permissions.ts';
 import { providerSecretsSchema, type ProviderSecrets } from './schema.ts';
 import type { AgentSecrets } from '../ports.ts';

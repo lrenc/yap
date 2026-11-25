@@ -1,4 +1,4 @@
-import { LoopGuard } from './guard.ts';
+import { LoopGuard } from './loop-guard.ts';
 import { compact } from '../../context/compaction/compact.ts';
 import {
   captureRequest,

@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ZodError } from 'zod';
-import { readJson, writeJson } from '../../utils/json.ts';
+import { readJson, writeJson } from '../../utils/file.ts';
 import { models } from '../models.ts';
 import { ensureDirectory, repairPermissions } from './permissions.ts';
 import {

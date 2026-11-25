@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs, { type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { isObject } from './guards.ts';
 import { isWindows } from './env.ts';
 
 export interface AtomicWriteOptions {
@@ -114,5 +115,69 @@ export async function writeFileAtomic(
       await fs.unlink(temporary).catch(() => {});
     }
     throw error;
+  }
+}
+
+type JsonParse<T> = (value: unknown) => T;
+
+function serializeJson(path: string, data: unknown): string {
+  try {
+    const content = JSON.stringify(data, null, 2);
+    if (content === undefined) {
+      throw new TypeError('Value is not JSON serializable');
+    }
+    return `${content}\n`;
+  } catch (error) {
+    throw new Error(`Cannot serialize JSON for ${path}`, {
+      cause: error,
+    });
+  }
+}
+
+export async function readJson<T>(
+  path: string, parse?: JsonParse<T>,
+): Promise<T | null> {
+  let content: string;
+  try {
+    content = await fs.readFile(path, 'utf8');
+  } catch (error) {
+    if (isObject(error) && error.code === 'ENOENT') {
+      return null;
+    }
+    throw new Error(`Cannot read JSON file ${path}`, {
+      cause: error,
+    });
+  }
+
+  if (content.charCodeAt(0) === 0xfeff) {
+    content = content.slice(1);
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${path}`, {
+      cause: error,
+    });
+  }
+
+  return parse ? parse(value) : (value as T);
+}
+
+export async function writeJson(
+  path: string, data: unknown, options: AtomicWriteOptions = {},
+): Promise<void> {
+  options.signal?.throwIfAborted();
+  const content = serializeJson(path, data);
+  try {
+    await writeFileAtomic(path, content, options);
+  } catch (error) {
+    if (options.signal?.aborted) {
+      throw error;
+    }
+    throw new Error(`Cannot write JSON file ${path}`, {
+      cause: error,
+    });
   }
 }

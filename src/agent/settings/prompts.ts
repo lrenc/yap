@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { writeFileAtomic } from '../../utils/write.ts';
+import { writeFileAtomic } from '../../utils/file.ts';
 import { ensureDirectory, repairPermissions } from './permissions.ts';
 import { DEFAULT_PROMPT, promptNameSchema } from './schema.ts';
 import type { AgentPrompts } from '../ports.ts';
