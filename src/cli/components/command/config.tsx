@@ -136,7 +136,7 @@ export function ConfigPanel({
         return;
       }
       if (key.upArrow) {
-        fields.previous();
+        fields.prev();
         return;
       }
       if (key.downArrow) {
@@ -170,7 +170,7 @@ export function ConfigPanel({
         return;
       }
       if (key.upArrow) {
-        effortOptions.previous();
+        effortOptions.prev();
         return;
       }
       if (key.downArrow) {

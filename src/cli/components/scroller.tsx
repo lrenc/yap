@@ -46,7 +46,7 @@ export function Scroller({
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
-  const previousHeightRef = useRef(content.height);
+  const prevHeightRef = useRef(content.height);
   const followingRef = useRef(following);
   followingRef.current = following;
   const maxOffset = Math.max(0, content.height - viewport.clientHeight);
@@ -67,12 +67,12 @@ export function Scroller({
 
   useLayoutEffect(() => {
     if (
-      content.height > previousHeightRef.current
+      content.height > prevHeightRef.current
       && !followingRef.current
     ) {
       setHasNewOutput(true);
     }
-    previousHeightRef.current = content.height;
+    prevHeightRef.current = content.height;
   }, [content.height]);
 
   useLayoutEffect(() => {
@@ -86,7 +86,7 @@ export function Scroller({
     if (following) {
       setHasNewOutput(false);
     }
-    setOffset(previous => next === previous ? previous : next);
+    setOffset(prev => next === prev ? prev : next);
   }, [following, maxOffset, viewport.clientHeight]);
 
   const scrollTo = useCallback((

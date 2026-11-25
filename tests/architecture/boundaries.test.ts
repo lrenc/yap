@@ -52,8 +52,9 @@ async function runtimeExportsFromTypeModules(): Promise<string[]> {
 }
 
 describe('module boundaries', () => {
-  test('App does not depend on Session or Run implementations', async () => {
+  test('App does not depend on concrete Agent implementations', async () => {
     expect(await importsFrom(join(root, 'app'), [
+      '../agent/settings/',
       '../agent/session/',
       '../agent/run/run.ts',
     ])).toEqual([]);
@@ -71,6 +72,14 @@ describe('module boundaries', () => {
   test('Session does not depend on App', async () => {
     expect(await importsFrom(join(root, 'agent/session'), [
       '../../app/',
+    ])).toEqual([]);
+  });
+
+  test('Token usage does not depend on Agent, App, or clients', async () => {
+    expect(await importsFrom(join(root, 'context/usage'), [
+      '../../agent/',
+      '../../app/',
+      '../../model/provider/openai/client.ts',
     ])).toEqual([]);
   });
 

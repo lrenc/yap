@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { summarize } from '../../../src/context/compaction/summary.ts';
 import { summaryMessages } from '../../../src/context/history.ts';
+import { TokenUsageManager } from '../../../src/context/usage/manager.ts';
 import type {
   OpenAIResponse,
   ResponseCreateParams,
   ResponseInputItem,
 } from '../../../src/model/provider/openai/types.ts';
 import { clientWithCreate, textResponse } from '../helpers.ts';
+
+const tokenUsage = new TokenUsageManager();
 
 const user: ResponseInputItem = {
   role: 'user',
@@ -28,6 +31,7 @@ describe('summarize', () => {
     });
 
     const result = await summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -55,6 +59,7 @@ describe('summarize', () => {
     });
 
     await summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -81,6 +86,7 @@ describe('summarize', () => {
     });
 
     await expect(summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -101,6 +107,7 @@ describe('summarize', () => {
     ));
 
     await expect(summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -124,6 +131,7 @@ describe('summarize', () => {
     };
     const toolClient = clientWithCreate(async () => toolCall);
     await expect(summarize({
+      tokenUsage,
       client: toolClient,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -145,6 +153,7 @@ describe('summarize', () => {
     };
     const refusalClient = clientWithCreate(async () => refusal);
     await expect(summarize({
+      tokenUsage,
       client: refusalClient,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -163,6 +172,7 @@ describe('summarize', () => {
     }));
 
     await expect(summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,
@@ -181,6 +191,7 @@ describe('summarize', () => {
     });
 
     await expect(summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 10,
@@ -203,6 +214,7 @@ describe('summarize', () => {
     });
 
     await expect(summarize({
+      tokenUsage,
       client,
       modelId: 'test-model',
       contextWindow: 128_000,

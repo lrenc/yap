@@ -29,7 +29,7 @@ export function useSelection(
     index,
     current: () => indexRef.current,
     next: () => select(indexRef.current + 1),
-    previous: () => select(indexRef.current - 1),
+    prev: () => select(indexRef.current - 1),
     select,
   };
 }

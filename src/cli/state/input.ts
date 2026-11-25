@@ -141,10 +141,10 @@ export function layoutInput(
   };
 
   const recordStop = function(sourceIndex: number): void {
-    const previous = row.stops.at(-1);
+    const prev = row.stops.at(-1);
     if (
-      previous?.sourceIndex === sourceIndex
-      && previous.column === width
+      prev?.sourceIndex === sourceIndex
+      && prev.column === width
     ) {
       return;
     }

@@ -4,7 +4,7 @@ import type {
   ResponseCreateParams,
 } from '../../model/provider/openai/types.ts';
 import { summaryMessages } from '../history.ts';
-import { estimateTokens } from '../tokens.ts';
+import type { TokenUsageManager } from '../usage/manager.ts';
 
 const INSTRUCTIONS = `
 Create a concise continuation brief from the supplied conversation records.
@@ -34,6 +34,7 @@ while preserving identifiers verbatim. Return only the summary text.
 `.trim();
 
 export async function summarize({
+  tokenUsage,
   client,
   modelId,
   contextWindow,
@@ -44,6 +45,7 @@ export async function summarize({
   signal,
   requestConfig,
 }: {
+  tokenUsage: TokenUsageManager;
   client: OpenAIClient,
   modelId: string;
   contextWindow: number;
@@ -79,7 +81,12 @@ export async function summarize({
     max_output_tokens: maxSummaryTokens,
     store: false,
   };
-  if (estimateTokens(request) + maxSummaryTokens + margin > contextWindow) {
+  if (
+    tokenUsage.estimateInput(request)
+    + maxSummaryTokens
+    + margin
+    > contextWindow
+  ) {
     throw new Error('Summary input exceeds the context budget');
   }
 

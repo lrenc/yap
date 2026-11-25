@@ -52,7 +52,7 @@ export function ModelPanel({
       return;
     }
     if (key.upArrow) {
-      selection.previous();
+      selection.prev();
       return;
     }
     if (key.downArrow) {

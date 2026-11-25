@@ -74,8 +74,8 @@ export function Input({
       return;
     }
     const { x, y } = measureElement(ref.current);
-    setOrigin(previous => (
-      previous.x === x && previous.y === y ? previous : { x, y }
+    setOrigin(prev => (
+      prev.x === x && prev.y === y ? prev : { x, y }
     ));
   });
 

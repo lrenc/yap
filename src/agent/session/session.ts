@@ -1,4 +1,5 @@
 import { Context } from '../../context/context.ts';
+import type { TokenUsageManager } from '../../context/usage/manager.ts';
 import { checkPendingInput } from '../run/request.ts';
 import { Run } from '../run/run.ts';
 import type { AgentEvent, AgentResult, RunOptions } from '../run/types.ts';
@@ -27,7 +28,8 @@ export class Session {
   readonly id: number;
   readonly #runQueue: QueuedRun[] = [];
   readonly #tools: AgentTool[];
-  readonly #context = new Context();
+  readonly #context: Context;
+  readonly #tokenUsage: TokenUsageManager;
   readonly #resolveRunConfig: RunConfigResolver;
   readonly #resolveQueueConfig: (() => RunConfigSnapshot) | null;
   readonly #isReady: ((modelId: string) => boolean) | null;
@@ -48,6 +50,8 @@ export class Session {
     }
     this.id = options.id ?? 0;
     this.#tools = agent.tools;
+    this.#tokenUsage = options.tokenUsage;
+    this.#context = new Context(this.#tokenUsage);
     this.#resolveRunConfig = options.resolveRunConfig;
     this.#resolveQueueConfig = options.resolveQueueConfig ?? null;
     this.#isReady = options.isReady ?? null;
@@ -124,12 +128,17 @@ export class Session {
       throw new Error('Message must not be empty');
     }
     const runId = this.#allocateRunId?.() ?? ++this.#nextRunId;
-    const run = new Run({ tools: this.#tools }, this.#context, {
-      ...options,
-      content: messages.at(-1)!,
-      resolveRunConfig: this.#resolveRunConfig,
-      streaming,
-    });
+    const run = new Run(
+      { tools: this.#tools },
+      this.#context,
+      this.#tokenUsage,
+      {
+        ...options,
+        content: messages.at(-1)!,
+        resolveRunConfig: this.#resolveRunConfig,
+        streaming,
+      },
+    );
     if (run.signal.aborted) {
       run.finish({
         stopReason: 'cancelled',
@@ -151,7 +160,12 @@ export class Session {
         role: 'user' as const,
         content,
       })));
-      checkPendingInput({ tools: this.#tools }, config, input);
+      checkPendingInput(
+        { tools: this.#tools },
+        this.#tokenUsage,
+        config,
+        input,
+      );
     }
     const item: QueuedRun = {
       run,
@@ -214,16 +228,21 @@ export class Session {
           break;
         }
         if (ready) {
-          const previousLength = input.length;
+          const prevLength = input.length;
           input.push(...item.messages.map(content => ({
             role: 'user' as const,
             content,
           })));
           if (!item.admitted) {
             try {
-              checkPendingInput({ tools: this.#tools }, config, input);
+              checkPendingInput(
+                { tools: this.#tools },
+                this.#tokenUsage,
+                config,
+                input,
+              );
             } catch (error) {
-              input.length = previousLength;
+              input.length = prevLength;
               this.#rejectQueued(index, error);
               continue;
             }

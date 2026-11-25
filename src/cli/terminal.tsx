@@ -154,7 +154,7 @@ export function Terminal({ app, wheelEvents }: TerminalProps = {}) {
       return false;
     }
     direction === 'up'
-      ? commandSelection.previous()
+      ? commandSelection.prev()
       : commandSelection.next();
     return true;
   };

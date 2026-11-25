@@ -294,9 +294,9 @@ function appendText(nodes: InlineNode[], text: string): void {
   if (!text) {
     return;
   }
-  const previous = nodes.at(-1);
-  if (previous?.type === 'text') {
-    previous.text += text;
+  const prev = nodes.at(-1);
+  if (prev?.type === 'text') {
+    prev.text += text;
   } else {
     nodes.push({ type: 'text', text });
   }

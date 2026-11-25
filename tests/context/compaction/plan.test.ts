@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { planCompaction } from '../../../src/context/compaction/plan.ts';
-import { estimateEntry } from '../../../src/context/tokens.ts';
+import { TokenUsageManager } from '../../../src/context/usage/manager.ts';
 import type { HistoryEntry } from '../../../src/context/types.ts';
 import { textResponse } from '../helpers.ts';
+
+const tokenUsage = new TokenUsageManager();
 
 const user = (content: string): HistoryEntry => ({
   type: 'user',
@@ -30,6 +32,7 @@ const boundaries = [0, 1, 2, 3, 4];
 describe('planCompaction', () => {
   test('never compacts the pending turn', () => {
     const plan = planCompaction({
+      tokenUsage,
       history,
       boundaries,
       requiredStart: 4,
@@ -43,10 +46,11 @@ describe('planCompaction', () => {
 
   test('keeps enough recent entries to meet the recent-token target', () => {
     const recentTokens = (
-      estimateEntry(history[3] as HistoryEntry)
-      + estimateEntry(history[4] as HistoryEntry)
+      tokenUsage.estimateEntries([history[3] as HistoryEntry])
+      + tokenUsage.estimateEntries([history[4] as HistoryEntry])
     );
     const plan = planCompaction({
+      tokenUsage,
       history,
       boundaries,
       requiredStart: 4,
@@ -60,16 +64,18 @@ describe('planCompaction', () => {
 
   test('rejects a required recent turn that exceeds the budget', () => {
     expect(() => planCompaction({
+      tokenUsage,
       history,
       boundaries,
       requiredStart: 4,
       keepRecentTokens: 0,
-      keepLimit: estimateEntry(history[4] as HistoryEntry) - 1,
+      keepLimit: tokenUsage.estimateEntries([history[4] as HistoryEntry]) - 1,
     })).toThrow('Required recent history exceeds compaction budget');
   });
 
   test('rejects invalid boundary ordering', () => {
     expect(() => planCompaction({
+      tokenUsage,
       history,
       boundaries: [0, 2, 1],
       requiredStart: 1,
@@ -80,6 +86,7 @@ describe('planCompaction', () => {
 
   test('requires history beyond the current context start', () => {
     expect(() => planCompaction({
+      tokenUsage,
       history: [user('only')],
       boundaries: [0],
       requiredStart: 0,

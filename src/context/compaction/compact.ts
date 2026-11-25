@@ -5,12 +5,13 @@ import type {
 } from '../../model/provider/openai/types.ts';
 import type { Context } from '../context.ts';
 import { summaryMessages } from '../history.ts';
-import { estimateText, estimateTokens } from '../tokens.ts';
+import type { TokenUsageManager } from '../usage/manager.ts';
 import type { CompactionBudget, CompactionResult } from '../types.ts';
 import { getSummaryLimit } from './budget.ts';
 import { summarize } from './summary.ts';
 
 export async function compact({
+  tokenUsage,
   budget,
   context,
   modelId,
@@ -20,6 +21,7 @@ export async function compact({
   requestConfig,
   buildRequest,
 }: {
+  tokenUsage: TokenUsageManager;
   budget: CompactionBudget,
   context: Context,
   modelId: string;
@@ -33,7 +35,7 @@ export async function compact({
   buildRequest: (input: ResponseInputItem[]) => ResponseCreateParams;
 }): Promise<CompactionResult> {
   try {
-    const required = estimateTokens(buildRequest([
+    const required = tokenUsage.estimateInput(buildRequest([
       ...summaryMessages(''),
       ...context.requiredInput(),
     ]));
@@ -45,7 +47,7 @@ export async function compact({
       throw new Error('No budget for a summary');
     }
     const summarySample = '\\'.repeat(summaryLimit * 3);
-    const reservedTokens = estimateTokens(
+    const reservedTokens = tokenUsage.estimateInput(
       buildRequest(summaryMessages(summarySample))
     );
     const plan = context.plan({
@@ -53,6 +55,7 @@ export async function compact({
       keepLimit: budget.threshold - reservedTokens,
     });
     const summary = await summarize({
+      tokenUsage,
       prefix: plan.prefix,
       client,
       modelId,
@@ -65,14 +68,18 @@ export async function compact({
     });
     signal.throwIfAborted();
     if (
-      estimateText(summary) > summaryLimit
-      || estimateTokens(buildRequest(summaryMessages(summary))) > reservedTokens
+      tokenUsage.estimateContent(summary) > summaryLimit
+      || tokenUsage.estimateInput(
+        buildRequest(summaryMessages(summary))
+      ) > reservedTokens
     ) {
       throw new Error('Summary exceeds available budget');
     }
     const input = context.preview(plan, summary);
-    const after = estimateTokens(buildRequest(input));
-    const before = estimateTokens(buildRequest(context.toInput()));
+    const after = tokenUsage.estimateInput(buildRequest(input));
+    const before = tokenUsage.estimateInput(
+      buildRequest(context.toInput())
+    );
     if (
       after > budget.threshold
       || after >= before

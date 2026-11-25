@@ -252,14 +252,14 @@ describe('queue admission policy', () => {
     await waitFor(() => events.some(event => (
       event.type === 'inputQueue' && event.blocked !== null
     )));
-    const previousLength = events.length;
+    const prevLength = events.length;
 
     await runtime.setReasoningEffort('deepseek-flash', 'none');
-    await waitFor(() => events.slice(previousLength).some(event => (
+    await waitFor(() => events.slice(prevLength).some(event => (
       event.type === 'inputQueue' && event.blocked !== null
     )));
 
-    expect(events.slice(previousLength).some(event => (
+    expect(events.slice(prevLength).some(event => (
       event.type === 'inputQueue'
       && event.pending > 0
       && event.blocked === null

@@ -1,9 +1,11 @@
 import { resolve } from 'node:path';
-import { Agent } from '../agent/agent.ts';
-import type { AgentRuntimeConfig } from '../agent/ports.ts';
-import { FileSecretStore } from '../agent/settings/secrets.ts';
-import { PromptRepository } from '../agent/settings/prompts.ts';
-import { SettingsStore } from '../agent/settings/store.ts';
+import { Agent, type AgentOptions } from '../agent/agent.ts';
+import type {
+  AgentPrompts,
+  AgentRuntimeConfig,
+  AgentSecrets,
+  AgentSettings,
+} from '../agent/ports.ts';
 import {
   executeCommand,
   parseInput,
@@ -27,9 +29,9 @@ import type { AgentTool } from '../tools/types.ts';
 
 interface AppOptions {
   cwd?: string;
-  settings?: SettingsStore;
-  secrets?: FileSecretStore;
-  prompts?: PromptRepository;
+  settings?: AgentSettings;
+  secrets?: AgentSecrets;
+  prompts?: AgentPrompts;
   tools?: AgentTool[] | undefined;
   admitRun?: RunAdmission | undefined;
 }
@@ -71,17 +73,21 @@ export class App {
 
   constructor(options: AppOptions = {}) {
     this.cwd = resolve(options.cwd ?? process.cwd());
-    const secrets = options.secrets ?? new FileSecretStore();
-    const settings = options.settings ?? new SettingsStore();
-    const prompts = options.prompts ?? new PromptRepository();
-    this.#agent = new Agent({
+    const agentOptions: AgentOptions = {
       cwd: this.cwd,
-      secrets,
-      prompts,
-      settings,
       tools: options.tools,
       onNotice: (message, level) => this.#notice(message, level),
-    });
+    };
+    if (options.settings !== undefined) {
+      agentOptions.settings = options.settings;
+    }
+    if (options.secrets !== undefined) {
+      agentOptions.secrets = options.secrets;
+    }
+    if (options.prompts !== undefined) {
+      agentOptions.prompts = options.prompts;
+    }
+    this.#agent = new Agent(agentOptions);
     this.#admitRun = options.admitRun
       ?? (context => this.#agent.admit(context));
   }
@@ -638,14 +644,14 @@ export class App {
           content: item.text,
         })),
     };
-    const previous = this.#lastQueueState;
+    const prev = this.#lastQueueState;
     if (
       !force
-      && previous !== undefined
-      && previous.pending === next.pending
-      && previous.blocked?.type === next.blocked?.type
-      && previous.blocked?.message === next.blocked?.message
-      && sameQueuedMessages(previous.messages, next.messages)
+      && prev !== undefined
+      && prev.pending === next.pending
+      && prev.blocked?.type === next.blocked?.type
+      && prev.blocked?.message === next.blocked?.message
+      && sameQueuedMessages(prev.messages, next.messages)
     ) {
       return;
     }
@@ -705,14 +711,14 @@ export class App {
 }
 
 function sameQueuedMessages(
-  previous: readonly QueuedMessage[],
+  prev: readonly QueuedMessage[],
   next: readonly QueuedMessage[],
 ): boolean {
-  if (previous.length !== next.length) {
+  if (prev.length !== next.length) {
     return false;
   }
 
-  return previous.every((message, index) => {
+  return prev.every((message, index) => {
     const candidate = next[index];
     if (candidate === undefined || candidate.id !== message.id) {
       return false;

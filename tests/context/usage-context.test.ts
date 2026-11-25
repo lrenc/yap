@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { calibrateTokens } from '../../src/context/calibration.ts';
-import { estimateEntry } from '../../src/context/tokens.ts';
+import { TokenUsageManager } from '../../src/context/usage/manager.ts';
 import type {
   HistoryEntry,
   RequestInfo,
 } from '../../src/context/types.ts';
 import type { ResponseUsage } from '../../src/model/provider/openai/types.ts';
-import { requestInfo, textResponse } from './helpers.ts';
+import { buildRequest, requestInfo, textResponse } from './helpers.ts';
+
+const tokenUsage = new TokenUsageManager();
 
 function responseEntry(
   id: string,
@@ -28,10 +29,11 @@ const user = (content: string): HistoryEntry => ({
   message: { role: 'user', content },
 });
 
-describe('calibrateTokens', () => {
+describe('TokenUsageManager context estimates', () => {
   test('uses the latest compatible total and estimates later entries', () => {
     const request = requestInfo();
     const tail = user('tail');
+    const params = buildRequest([]);
     const history = [
       responseEntry('baseline', request, {
         input_tokens: 80,
@@ -41,11 +43,12 @@ describe('calibrateTokens', () => {
       tail,
     ];
 
-    expect(calibrateTokens({
+    expect(tokenUsage.estimateContext({
+      params,
       history,
       contextStart: 0,
       request,
-    })).toBe(100 + estimateEntry(tail));
+    })).toBe(100 + tokenUsage.estimateEntries([tail]));
   });
 
   test('falls back to input and output tokens', () => {
@@ -54,8 +57,10 @@ describe('calibrateTokens', () => {
       input_tokens: 30,
       output_tokens: 12,
     } as ResponseUsage;
+    const params = buildRequest([]);
 
-    expect(calibrateTokens({
+    expect(tokenUsage.estimateContext({
+      params,
       history: [responseEntry('baseline', request, usage)],
       contextStart: 0,
       request,
@@ -72,6 +77,7 @@ describe('calibrateTokens', () => {
       total_tokens: 200,
     });
     const tail = user('tail');
+    const params = buildRequest([]);
     const history = [
       responseEntry('baseline', request, {
         input_tokens: 20,
@@ -82,51 +88,57 @@ describe('calibrateTokens', () => {
       tail,
     ];
 
-    expect(calibrateTokens({
+    expect(tokenUsage.estimateContext({
+      params,
       history,
       contextStart: 0,
       request,
     })).toBe(
       30
-      + estimateEntry(incompatible)
-      + estimateEntry(tail),
+      + tokenUsage.estimateEntries([incompatible, tail]),
     );
   });
 
-  test('returns undefined for invalid usage', () => {
+  test('falls back to the full request estimate for invalid usage', () => {
     const request = requestInfo();
     const usage = {
       input_tokens: 10,
       output_tokens: 5,
       total_tokens: -1,
     } as ResponseUsage;
+    const params = buildRequest([{ role: 'user', content: 'current' }]);
 
-    expect(calibrateTokens({
+    expect(tokenUsage.estimateContext({
+      params,
       history: [responseEntry('invalid', request, usage)],
       contextStart: 0,
       request,
-    })).toBeUndefined();
+    })).toBe(tokenUsage.estimateInput(params));
   });
 
   test('does not calibrate without an endpoint', () => {
     const request = requestInfo();
     delete request.endpoint;
+    const params = buildRequest([{ role: 'user', content: 'current' }]);
 
-    expect(calibrateTokens({
+    expect(tokenUsage.estimateContext({
+      params,
       history: [],
       contextStart: 0,
       request,
-    })).toBeUndefined();
+    })).toBe(tokenUsage.estimateInput(params));
   });
 
   test.each([
     ['extra input', requestInfo({ hasExtraInput: true })],
     ['different context start', requestInfo({ contextStart: 1 })],
   ])('does not calibrate with %s', (_name, request) => {
-    expect(calibrateTokens({
+    const params = buildRequest([{ role: 'user', content: 'current' }]);
+    expect(tokenUsage.estimateContext({
+      params,
       history: [],
       contextStart: 0,
       request,
-    })).toBeUndefined();
+    })).toBe(tokenUsage.estimateInput(params));
   });
 });

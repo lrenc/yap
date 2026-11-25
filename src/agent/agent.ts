@@ -7,6 +7,7 @@ import { models } from './models.ts';
 import { readDirectoryTool } from '../tools/files/read-directory.ts';
 import { readFileTool } from '../tools/files/read-file.ts';
 import { Session } from './session/session.ts';
+import { TokenUsageManager } from '../context/usage/manager.ts';
 import type { AdmissionContext, AdmissionResult } from './admission.ts';
 import type {
   AgentPrompts,
@@ -29,6 +30,7 @@ export interface AgentOptions {
   prompts?: AgentPrompts;
   tools?: AgentTool[] | undefined;
   clients?: Pick<ClientFactory, 'getModel'>;
+  tokenUsage?: TokenUsageManager;
   onNotice?: (message: string, level: NoticeLevel) => void;
 }
 
@@ -46,6 +48,7 @@ export class Agent {
   readonly #secrets: AgentSecrets;
   readonly #prompts: AgentPrompts;
   readonly #clients: Pick<ClientFactory, 'getModel'>;
+  readonly #tokenUsage: TokenUsageManager;
   readonly #onNotice: (message: string, level: NoticeLevel) => void;
   readonly #warnings = new Set<string>();
 
@@ -63,6 +66,7 @@ export class Agent {
     prompts = new PromptRepository(),
     tools,
     clients,
+    tokenUsage,
     onNotice,
   }: AgentOptions = {}) {
     this.cwd = resolve(cwd);
@@ -95,6 +99,7 @@ export class Agent {
     }
 
     this.#clients = clients ?? new ClientFactory(this.#secrets);
+    this.#tokenUsage = tokenUsage ?? new TokenUsageManager();
     this.#onNotice = onNotice ?? (() => {});
   }
 
@@ -242,6 +247,7 @@ export class Agent {
     }
     const session = this.#session ??= new Session({ tools: this.tools }, {
       id: ++this.#nextSessionId,
+      tokenUsage: this.#tokenUsage,
       resolveRunConfig: signal => this.#resolveConfig(signal),
       allocateRunId: () => ++this.#nextRunId,
     });

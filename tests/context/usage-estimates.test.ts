@@ -1,15 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  estimateEntry,
-  estimateItem,
-  estimateText,
-  estimateTokens,
-} from '../../src/context/tokens.ts';
+import { TokenUsageManager } from '../../src/context/usage/manager.ts';
 import type { HistoryEntry } from '../../src/context/types.ts';
 import type {
   FunctionTool,
   ResponseInputItem,
 } from '../../src/model/provider/openai/types.ts';
+
+const tokenUsage = new TokenUsageManager();
 
 const user: ResponseInputItem = {
   role: 'user',
@@ -23,35 +20,39 @@ const tool: FunctionTool = {
   parameters: { type: 'object' },
 };
 
-describe('token estimates', () => {
+describe('TokenUsageManager estimates', () => {
   test('estimates UTF-8 text conservatively', () => {
-    expect(estimateText('')).toBe(0);
-    expect(estimateText('abc')).toBe(1);
-    expect(estimateText('😀')).toBe(2);
-    expect(estimateText('你好')).toBe(2);
+    expect(tokenUsage.estimateContent('')).toBe(0);
+    expect(tokenUsage.estimateContent('abc')).toBe(1);
+    expect(tokenUsage.estimateContent('😀')).toBe(2);
+    expect(tokenUsage.estimateContent('你好')).toBe(2);
   });
 
   test('estimates string and array input consistently', () => {
-    expect(estimateTokens({
+    expect(tokenUsage.estimateInput({
       input: 'hello',
-    })).toBe(estimateTokens({
+    })).toBe(tokenUsage.estimateInput({
       input: [user],
     }));
   });
 
   test('includes instructions and tool definitions', () => {
-    const base = estimateTokens({ input: [user] });
-    const withExtras = estimateTokens({
+    const base = tokenUsage.estimateInput({ input: [user] });
+    const withExtras = tokenUsage.estimateInput({
       input: [user],
       instructions: 'be concise',
+      tools: [tool],
+    });
+    const toolOnly = tokenUsage.estimateInput({
+      input: [],
       tools: [tool],
     });
 
     expect(withExtras).toBe(
       base
-      + estimateText('be concise')
+      + tokenUsage.estimateContent('be concise')
       + 4
-      + estimateItem(tool),
+      + toolOnly,
     );
   });
 
@@ -82,7 +83,7 @@ describe('token estimates', () => {
     ];
 
     for (const entry of entries) {
-      expect(estimateEntry(entry)).toBeGreaterThan(0);
+      expect(tokenUsage.estimateEntries([entry])).toBeGreaterThan(0);
     }
   });
 });

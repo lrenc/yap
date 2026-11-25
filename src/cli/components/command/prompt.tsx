@@ -213,7 +213,7 @@ export function PromptPanel({
       return;
     }
     if (key.upArrow) {
-      list.previous();
+      list.prev();
       return;
     }
     if (key.downArrow) {
