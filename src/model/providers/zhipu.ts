@@ -1,26 +1,12 @@
 import { isObject, isSafeInteger } from '../../utils/guards.ts';
 import { ResponsesError } from '../api/responses/errors.ts';
+import type { Provider } from '../types.ts';
 import type {
   AdapterRequest,
   ResponseInputItem,
   ResponseOutputMessage,
   ResponsesAdapter,
 } from '../api/responses/types.ts';
-import type { Provider } from '../types.ts';
-
-const adapter: ResponsesAdapter = {
-  encodeRequest,
-  normalizeResponse,
-  normalizeEvent,
-};
-
-export const zhipu: Provider = {
-  id: 'zhipu',
-  name: 'Zhipu',
-  baseURL: 'https://open.bigmodel.cn/api/v1',
-  api: 'responses',
-  adapter,
-};
 
 function encodeRequest(params: AdapterRequest): Record<string, unknown> {
   const request = structuredClone(params);
@@ -126,7 +112,9 @@ function normalizeEvent(
   if (event.type === 'response.output_item.done') {
     event.item = normalizeOutputItem(
       event.item,
-      isSafeInteger(event.output_index) ? event.output_index : undefined,
+      isSafeInteger(event.output_index)
+        ? event.output_index
+        : undefined,
     );
   } else if (
     event.type === 'response.completed'
@@ -170,7 +158,22 @@ function normalizeOutputItem(
       }
       return item;
     }
-    default:
+    default: {
       return item;
+    }
   }
 }
+
+const adapter: ResponsesAdapter = {
+  encodeRequest,
+  normalizeResponse,
+  normalizeEvent,
+};
+
+export const zhipu: Provider = {
+  id: 'zhipu',
+  name: 'Zhipu',
+  baseURL: 'https://open.bigmodel.cn/api/v1',
+  api: 'responses',
+  adapter,
+};

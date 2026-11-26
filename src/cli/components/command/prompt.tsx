@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import type { PromptSource } from '../../../app/types.ts';
 import { isValidPromptName } from '../../../prompt/validation.ts';
 import { formatError } from '../../error.ts';
 import { createDraft } from '../../state/input.ts';
-import type { Draft } from '../../types.ts';
 import { useLock } from '../../hooks/use-lock.ts';
 import { useSelection } from '../../hooks/use-selection.ts';
 import { useTheme } from '../../theme/index.ts';
 import { Editor } from '../input/editor.tsx';
 import { SelectList } from '../select-list.tsx';
 import { Panel, PanelStatus } from './panel.tsx';
+import type { PromptSource } from '../../../app/types.ts';
+import type { Draft } from '../../types.ts';
 
 type View =
   | { type: 'list' }
