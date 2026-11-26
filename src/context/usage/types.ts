@@ -2,7 +2,7 @@ import type {
   ResponseCreateParams,
   ResponseInputItem,
   FunctionTool,
-} from '../../model/provider/openai/types.ts';
+} from '../../model/api/responses/types.ts';
 import type { HistoryEntry, RequestInfo } from '../types.ts';
 
 export type TokenUsageRequest = Pick<

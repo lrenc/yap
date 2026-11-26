@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { createClient } from '../../../../src/model/provider/openai/client.ts';
-import { OpenAIError } from '../../../../src/model/provider/openai/errors.ts';
+import { adapter } from '../../../../src/model/api/responses/adapter.ts';
+import { createClient } from '../../../../src/model/api/responses/client.ts';
+import { ResponsesError } from '../../../../src/model/api/responses/errors.ts';
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   ResponseOutputItem,
   ResponseOutputMessage,
   ResponseStreamEvent,
-} from '../../../../src/model/provider/openai/types.ts';
+} from '../../../../src/model/api/responses/types.ts';
 import {
   byteStream,
   sseEvent,
@@ -40,9 +41,9 @@ function messageItem(
 }
 
 function responseWith(
-  status: OpenAIResponse['status'] = 'completed',
+  status: ResponsesResponse['status'] = 'completed',
   output: ResponseOutputItem[] = [messageItem()],
-): OpenAIResponse {
+): ResponsesResponse {
   return {
     id: 'resp_1',
     status,
@@ -50,10 +51,11 @@ function responseWith(
   };
 }
 
-function jsonClient(payload: unknown, status = 200): OpenAIClient {
+function jsonClient(payload: unknown, status = 200): ResponsesClient {
   return createClient({
     apiKey: 'test-key',
     baseURL: 'https://example.test/v1',
+    adapter,
     fetch: async () => new Response(JSON.stringify(payload), {
       status,
       headers: { 'content-type': 'application/json' },
@@ -64,11 +66,12 @@ function jsonClient(payload: unknown, status = 200): OpenAIClient {
 function streamClient(
   events: readonly unknown[],
   options: TestStreamOptions = {},
-): OpenAIClient {
+): ResponsesClient {
   const body = byteStream(events.map(sseEvent), options);
   return createClient({
     apiKey: 'test-key',
     baseURL: 'https://example.test/v1',
+    adapter,
     fetch: async () => new Response(body, {
       headers: {
         'content-type': 'text/event-stream; charset=utf-8',
@@ -80,11 +83,12 @@ function streamClient(
 function rawStreamClient(
   chunks: readonly (string | Uint8Array)[],
   options: TestStreamOptions = {},
-): OpenAIClient {
+): ResponsesClient {
   const body = byteStream(chunks, options);
   return createClient({
     apiKey: 'test-key',
     baseURL: 'https://example.test/v1',
+    adapter,
     fetch: async () => new Response(body, {
       headers: { 'content-type': 'text/event-stream' },
     }),
@@ -117,6 +121,7 @@ describe('createClient', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1///',
+      adapter,
     });
 
     expect(client.endpoint).toBe('https://example.test/v1/responses');
@@ -128,6 +133,7 @@ describe('createClient', () => {
     const client = createClient({
       apiKey: 'secret',
       baseURL: 'https://example.test/v1/',
+      adapter,
       fetch: async (input, init) => {
         captured.request = new Request(input, init);
         return new Response(JSON.stringify(payload), {
@@ -171,7 +177,7 @@ describe('createClient', () => {
   });
 
   test('create returns a failed response to the caller', async () => {
-    const payload: OpenAIResponse = {
+    const payload: ResponsesResponse = {
       id: 'resp_failed',
       status: 'failed',
       output: [],
@@ -189,7 +195,7 @@ describe('createClient', () => {
   });
 
   test('create preserves a failed response without an error object', async () => {
-    const payload: OpenAIResponse = {
+    const payload: ResponsesResponse = {
       id: 'resp_failed',
       status: 'failed',
       output: [],
@@ -352,6 +358,7 @@ describe('OpenAI Responses streaming', () => {
     const client = createClient({
       apiKey: 'secret',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async (input, init) => {
         captured.request = new Request(input, init);
         return new Response(byteStream([
@@ -530,9 +537,9 @@ describe('OpenAI Responses streaming', () => {
 
     const error = await captureError(() => collect(stream));
 
-    expect(error).toBeInstanceOf(OpenAIError);
+    expect(error).toBeInstanceOf(ResponsesError);
     expect(error.message).toBe('Responses error (rate_limit): Try later');
-    expect((error as OpenAIError).code).toBe('rate_limit');
+    expect((error as ResponsesError).code).toBe('rate_limit');
   });
 
   test('rejects a terminal event whose type and response status differ', async () => {
@@ -658,6 +665,7 @@ describe('OpenAI Responses streaming', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async () => new Response(body, {
         headers: { 'content-type': 'application/json' },
       }),
@@ -674,6 +682,7 @@ describe('OpenAI Responses streaming', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async () => new Response(null, {
         headers: { 'content-type': 'text/event-stream' },
       }),
@@ -704,6 +713,7 @@ describe('OpenAI Responses streaming', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async () => new Response(body, {
         headers: { 'content-type': 'text/event-stream' },
       }),
@@ -723,6 +733,7 @@ describe('OpenAI Responses streaming', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async () => new Response(new ReadableStream<Uint8Array>(), {
         headers: { 'content-type': 'text/event-stream' },
       }),

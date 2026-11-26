@@ -7,7 +7,7 @@ import type { CompactionBudget, RequestInfo } from '../../context/types.ts';
 import type {
   ResponseCreateParams,
   ResponseInputItem
-} from '../../model/provider/openai/types.ts';
+} from '../../model/api/responses/types.ts';
 import type { AgentToolset, RunConfigSnapshot } from '../types.ts';
 
 export function captureRunConfig(config: RunConfigSnapshot): RunConfigSnapshot {

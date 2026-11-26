@@ -1,8 +1,8 @@
 import type {
   ResponseInputItem,
-  OpenAIClient,
+  ResponsesClient,
   ResponseCreateParams,
-} from '../../model/provider/openai/types.ts';
+} from '../../model/api/responses/types.ts';
 import { summaryMessages } from '../history.ts';
 import { estimateInput } from '../usage/estimates.ts';
 
@@ -44,7 +44,7 @@ export async function summarize({
   signal,
   requestConfig,
 }: {
-  client: OpenAIClient,
+  client: ResponsesClient,
   modelId: string;
   contextWindow: number;
   prefix: ResponseInputItem[];

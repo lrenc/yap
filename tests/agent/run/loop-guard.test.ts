@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { LoopGuard } from '../../../src/agent/run/loop-guard.ts';
-import type { FunctionCall } from '../../../src/model/provider/openai/types.ts';
+import type { FunctionCall } from '../../../src/model/api/responses/types.ts';
 
 function call(argumentsValue: string): FunctionCall {
   return {

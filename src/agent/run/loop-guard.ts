@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isObject } from '../../utils/guards.ts';
-import type { FunctionCall } from '../../model/provider/openai/types.ts';
+import type { FunctionCall } from '../../model/api/responses/types.ts';
 
 export class LoopGuard {
   readonly #recent = new Set<string>();

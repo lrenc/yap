@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { SSEError, TimeoutError } from '../../../src/model/provider/errors.ts';
-import { OpenAIError } from '../../../src/model/provider/openai/errors.ts';
+import { SSEError, TimeoutError } from '../../../src/model/transport/errors.ts';
+import { ResponsesError } from '../../../src/model/api/responses/errors.ts';
 
 describe('provider errors', () => {
   test('TimeoutError preserves its message and name', () => {
@@ -19,22 +19,22 @@ describe('provider errors', () => {
     expect(error.message).toBe('bad stream');
   });
 
-  test('OpenAIError carries code and cause when provided', () => {
+  test('ResponsesError carries code and cause when provided', () => {
     const cause = new Error('root cause');
-    const error = new OpenAIError('request failed', {
+    const error = new ResponsesError('request failed', {
       code: 'invalid_request',
       cause,
     });
 
     expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe('OpenAIError');
+    expect(error.name).toBe('ResponsesError');
     expect(error.message).toBe('request failed');
     expect(error.code).toBe('invalid_request');
     expect(error.cause).toBe(cause);
   });
 
-  test('OpenAIError leaves code undefined by default', () => {
-    const error = new OpenAIError('request failed');
+  test('ResponsesError leaves code undefined by default', () => {
+    const error = new ResponsesError('request failed');
 
     expect(error.code).toBeUndefined();
     expect(error.cause).toBeUndefined();

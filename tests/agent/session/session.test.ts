@@ -9,15 +9,15 @@ import type {
 } from '../../../src/agent/run/types.ts';
 import type { RunConfigSnapshot } from '../../../src/agent/types.ts';
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   RequestOptions,
   ResponseCreateParams,
   ResponseStreamEvent,
-} from '../../../src/model/provider/openai/types.ts';
+} from '../../../src/model/api/responses/types.ts';
 import type { AgentModel } from '../../../src/model/types.ts';
 
-function response(id: string, text: string): OpenAIResponse {
+function response(id: string, text: string): ResponsesResponse {
   return {
     id,
     status: 'completed',
@@ -30,7 +30,7 @@ function response(id: string, text: string): OpenAIResponse {
   };
 }
 
-function immediateClient(): OpenAIClient {
+function immediateClient(): ResponsesClient {
   let count = 0;
   return {
     endpoint: 'https://example.test/v1/responses',
@@ -56,12 +56,14 @@ function immediateClient(): OpenAIClient {
 }
 
 function createSession(
-  client: OpenAIClient,
+  client: ResponsesClient,
   options: Partial<SessionOptions> = {},
   contextWindow = 128_000,
 ): Session {
   const model: AgentModel = {
     id: 'test-model',
+    providerId: 'test-provider',
+    api: 'responses',
     client,
     contextWindow,
     reasoningEfforts: [],
@@ -104,17 +106,17 @@ async function waitFor(condition: () => boolean): Promise<void> {
 interface PendingRequest {
   params: ResponseCreateParams;
   options: RequestOptions | undefined;
-  resolve: (response: OpenAIResponse) => void;
+  resolve: (response: ResponsesResponse) => void;
 }
 
 function controlledClient(): {
-  client: OpenAIClient;
+  client: ResponsesClient;
   pending: PendingRequest[];
   resolveNext: (text: string) => void;
 } {
   const pending: PendingRequest[] = [];
   let nextId = 0;
-  const client: OpenAIClient = {
+  const client: ResponsesClient = {
     endpoint: 'https://example.test/v1/responses',
     create(params, options) {
       return new Promise((resolve, reject) => {
@@ -259,6 +261,8 @@ describe('Session', () => {
       resolveRunConfig: () => ({
         model: {
           id: 'test-model',
+          providerId: 'test-provider',
+          api: 'responses',
           client,
           contextWindow: 128_000,
           reasoningEfforts: [],
@@ -305,9 +309,10 @@ describe('Session', () => {
 
   test('rejects a waiting run when model selection fails', async () => {
     let unavailable = false;
-    const model: AgentModel = {
-      id: 'test-model',
-      client: immediateClient(),
+    const model: AgentModel = {id: 'test-model',
+providerId: 'test-provider',
+api: 'responses',
+client: immediateClient(),
       contextWindow: 128_000,
       reasoningEfforts: [],
       params: {
@@ -395,7 +400,7 @@ describe('Session', () => {
 
   test('compacts when pending input leaves a smaller summary budget', async () => {
     let requests = 0;
-    const client: OpenAIClient = {
+    const client: ResponsesClient = {
       async create() {
         requests += 1;
         if (requests === 1) {

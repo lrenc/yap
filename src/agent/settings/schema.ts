@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { models } from '../models.ts';
+import { models } from '../../model/catalog.ts';
 import { isValidPromptName } from '../../prompt/validation.ts';
 import type { Model } from '../../model/types.ts';
 

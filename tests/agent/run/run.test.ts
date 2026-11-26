@@ -7,16 +7,17 @@ import type {
 import type { AgentToolset } from '../../../src/agent/types.ts';
 import { Context } from '../../../src/context/context.ts';
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   ResponseCreateParams,
   ResponseStreamEvent,
-} from '../../../src/model/provider/openai/types.ts';
-import { createClient } from '../../../src/model/provider/openai/client.ts';
+} from '../../../src/model/api/responses/types.ts';
+import { adapter } from '../../../src/model/api/responses/adapter.ts';
+import { createClient } from '../../../src/model/api/responses/client.ts';
 import type { AgentModel } from '../../../src/model/types.ts';
 import type { AgentTool } from '../../../src/tools/types.ts';
 
-function refusalResponse(): OpenAIResponse {
+function refusalResponse(): ResponsesResponse {
   return {
     id: 'resp_refusal',
     status: 'completed',
@@ -29,7 +30,7 @@ function refusalResponse(): OpenAIResponse {
   };
 }
 
-function toolResponse(): OpenAIResponse {
+function toolResponse(): ResponsesResponse {
   return {
     id: 'resp_tool',
     status: 'completed',
@@ -43,7 +44,7 @@ function toolResponse(): OpenAIResponse {
   };
 }
 
-function textResponse(text: string): OpenAIResponse {
+function textResponse(text: string): ResponsesResponse {
   return {
     id: 'resp_text',
     status: 'completed',
@@ -58,7 +59,7 @@ function textResponse(text: string): OpenAIResponse {
 
 function createRun(onRequest?: () => void): Run {
   const response = refusalResponse();
-  const client: OpenAIClient = {
+  const client: ResponsesClient = {
     endpoint: 'https://example.test/v1/responses',
     async create() {
       throw new Error('create is not used');
@@ -93,6 +94,8 @@ function createRun(onRequest?: () => void): Run {
   };
   const model: AgentModel = {
     id: 'test-model',
+    providerId: 'test-provider',
+    api: 'responses',
     client,
     contextWindow: 128_000,
     reasoningEfforts: [],
@@ -116,7 +119,7 @@ function createRun(onRequest?: () => void): Run {
 }
 
 function createRunWith(
-  client: OpenAIClient,
+  client: ResponsesClient,
   options: {
     signal?: AbortSignal;
     streaming?: boolean;
@@ -125,6 +128,8 @@ function createRunWith(
 ): Run {
   const model: AgentModel = {
     id: 'test-model',
+    providerId: 'test-provider',
+    api: 'responses',
     client,
     contextWindow: 128_000,
     reasoningEfforts: [],
@@ -264,6 +269,7 @@ describe('Run', () => {
     const client = createClient({
       apiKey: 'test-key',
       baseURL: 'https://example.test/v1',
+      adapter,
       fetch: async () => {
         requests += 1;
         const response = requests === 1
@@ -330,7 +336,7 @@ describe('Run', () => {
   test('compacts history before requesting the model', async () => {
     let summaries = 0;
     let requests = 0;
-    const client: OpenAIClient = {
+    const client: ResponsesClient = {
       async create() {
         summaries += 1;
         return textResponse('summary');
@@ -353,6 +359,8 @@ describe('Run', () => {
     context.addUserMessage('current user');
     const model: AgentModel = {
       id: 'test-model',
+      providerId: 'test-provider',
+      api: 'responses',
       client,
       contextWindow: 30_000,
       reasoningEfforts: [],
@@ -389,7 +397,7 @@ describe('Run', () => {
   test('stops after three turns without new tool results', async () => {
     const requests: ResponseCreateParams[] = [];
     let toolCalls = 0;
-    const client: OpenAIClient = {
+    const client: ResponsesClient = {
       async create() {
         throw new Error('create is not used');
       },
@@ -430,7 +438,7 @@ describe('Run', () => {
 
   test('runs tool calls before requesting the next turn', async () => {
     const requests: ResponseCreateParams[] = [];
-    const client: OpenAIClient = {
+    const client: ResponsesClient = {
       async create() {
         throw new Error('create is not used');
       },
@@ -457,6 +465,8 @@ describe('Run', () => {
     };
     const model: AgentModel = {
       id: 'test-model',
+      providerId: 'test-provider',
+      api: 'responses',
       client,
       contextWindow: 128_000,
       reasoningEfforts: [],

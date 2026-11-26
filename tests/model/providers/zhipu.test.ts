@@ -1,15 +1,16 @@
 import { describe, expect, test } from 'bun:test';
-import { createClient } from '../../../../src/model/provider/openai/client.ts';
+import { zhipu } from '../../../src/model/providers/zhipu.ts';
+import { createClient } from '../../../src/model/api/responses/client.ts';
 import type {
   ResponseCreateParams,
   ResponseStreamEvent,
-} from '../../../../src/model/provider/openai/types.ts';
-import { byteStream, sseEvent } from '../../../helpers/streams.ts';
+} from '../../../src/model/api/responses/types.ts';
+import { byteStream, sseEvent } from '../../helpers/streams.ts';
 
-const glm = {
+const config = {
   apiKey: 'test-key',
   baseURL: 'https://open.bigmodel.cn/api/v1',
-  adapter: 'glm' as const,
+  adapter: zhipu.adapter,
 };
 
 async function collect(
@@ -22,11 +23,11 @@ async function collect(
   return result;
 }
 
-describe('GLM Responses adapter', () => {
+describe('Zhipu Responses adapter', () => {
   test('encodes the request and normalizes the response', async () => {
     const captured: { request: Request | null } = { request: null };
     const client = createClient({
-      ...glm,
+      ...config,
       fetch: async (input, init) => {
         captured.request = new Request(input, init);
         return new Response(JSON.stringify({
@@ -260,7 +261,7 @@ describe('GLM Responses adapter', () => {
       }),
     ]);
     const client = createClient({
-      ...glm,
+      ...config,
       fetch: async () => new Response(body, {
         headers: { 'content-type': 'text/event-stream' },
       }),
@@ -310,7 +311,7 @@ describe('GLM Responses adapter', () => {
   test('rejects unsupported tool choices before sending a request', async () => {
     let called = false;
     const client = createClient({
-      ...glm,
+      ...config,
       fetch: async () => {
         called = true;
         throw new Error('fetch should not run');
@@ -322,7 +323,7 @@ describe('GLM Responses adapter', () => {
       input: 'hello',
       tool_choice: { type: 'function', name: 'lookup' },
     })).rejects.toThrow(
-      'GLM Responses supports only auto or none tool_choice'
+      'Responses supports only auto or none tool_choice'
     );
     expect(called).toBe(false);
   });

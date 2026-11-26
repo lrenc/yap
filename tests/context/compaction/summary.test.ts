@@ -2,10 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import { summarize } from '../../../src/context/compaction/summary.ts';
 import { summaryMessages } from '../../../src/context/history.ts';
 import type {
-  OpenAIResponse,
+  ResponsesResponse,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../../src/model/provider/openai/types.ts';
+} from '../../../src/model/api/responses/types.ts';
 import { clientWithCreate, textResponse } from '../helpers.ts';
 
 const user: ResponseInputItem = {
@@ -112,7 +112,7 @@ describe('summarize', () => {
   });
 
   test('rejects tool calls and refusals in the summary', async () => {
-    const toolCall: OpenAIResponse = {
+    const toolCall: ResponsesResponse = {
       id: 'tool',
       status: 'completed',
       output: [{
@@ -133,7 +133,7 @@ describe('summarize', () => {
       signal: new AbortController().signal,
     })).rejects.toThrow('Summary must not contain tool calls');
 
-    const refusal: OpenAIResponse = {
+    const refusal: ResponsesResponse = {
       id: 'refusal',
       status: 'completed',
       output: [{

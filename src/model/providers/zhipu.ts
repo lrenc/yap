@@ -1,16 +1,25 @@
-import { isObject, isSafeInteger } from '../../../utils/guards.ts';
-import { OpenAIError } from './errors.ts';
+import { isObject, isSafeInteger } from '../../utils/guards.ts';
+import { ResponsesError } from '../api/responses/errors.ts';
 import type {
   AdapterRequest,
   ResponseInputItem,
   ResponseOutputMessage,
   ResponsesAdapter,
-} from './types.ts';
+} from '../api/responses/types.ts';
+import type { Provider } from '../types.ts';
 
-export const glmAdapter: ResponsesAdapter = {
+const adapter: ResponsesAdapter = {
   encodeRequest,
   normalizeResponse,
   normalizeEvent,
+};
+
+export const zhipu: Provider = {
+  id: 'zhipu',
+  name: 'Zhipu',
+  baseURL: 'https://open.bigmodel.cn/api/v1',
+  api: 'responses',
+  adapter,
 };
 
 function encodeRequest(params: AdapterRequest): Record<string, unknown> {
@@ -30,8 +39,8 @@ function encodeRequest(params: AdapterRequest): Record<string, unknown> {
     && toolChoice !== 'auto'
     && toolChoice !== 'none'
   ) {
-    throw new OpenAIError(
-      'GLM Responses supports only auto or none tool_choice'
+    throw new ResponsesError(
+      'Responses supports only auto or none tool_choice'
     );
   }
 

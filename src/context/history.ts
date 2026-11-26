@@ -1,4 +1,4 @@
-import type { ResponseInputItem } from '../model/provider/openai/types.ts';
+import type { ResponseInputItem } from '../model/api/responses/types.ts';
 import type { HistoryEntry } from './types.ts';
 
 export function toInput(history: HistoryEntry[]): ResponseInputItem[] {

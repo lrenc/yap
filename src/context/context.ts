@@ -2,11 +2,11 @@ import { planCompaction } from './compaction/plan.ts';
 import { summaryMessages, toInput } from './history.ts';
 import { estimateContext } from './usage/estimates.ts';
 import type {
-  OpenAIResponse,
+  ResponsesResponse,
   FunctionCall,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../model/provider/openai/types.ts';
+} from '../model/api/responses/types.ts';
 import type { CompactionPlan, HistoryEntry, RequestInfo } from './types.ts';
 
 export class Context {
@@ -37,7 +37,7 @@ export class Context {
     }
   }
 
-  addResponse(response: OpenAIResponse, request?: RequestInfo): void {
+  addResponse(response: ResponsesResponse, request?: RequestInfo): void {
     if (response.status !== 'completed') {
       throw new Error(
         response.error?.message ?? `Model response: ${response.status}`

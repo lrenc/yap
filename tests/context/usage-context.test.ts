@@ -8,7 +8,7 @@ import type {
   HistoryEntry,
   RequestInfo,
 } from '../../src/context/types.ts';
-import type { ResponseUsage } from '../../src/model/provider/openai/types.ts';
+import type { ResponseUsage } from '../../src/model/api/responses/types.ts';
 import { buildRequest, requestInfo, textResponse } from './helpers.ts';
 
 function responseEntry(

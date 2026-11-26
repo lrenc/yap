@@ -10,12 +10,12 @@ import { functionCalls, responseText } from './response.ts';
 import { RunStream } from './stream.ts';
 import { executeTool } from './tool-call.ts';
 import type {
-  OpenAIResponse,
+  ResponsesResponse,
   FunctionCall,
-  OpenAIClient,
+  ResponsesClient,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../model/provider/openai/types.ts';
+} from '../../model/api/responses/types.ts';
 import type { Context } from '../../context/context.ts';
 import type { CompactionBudget, RequestInfo } from '../../context/types.ts';
 import type { AgentModel } from '../../model/types.ts';
@@ -118,7 +118,7 @@ export class Run {
 
   async #executeLoop(messages: string[]): Promise<AgentResult> {
     let stopReason: AgentResult['stopReason'] = 'completed';
-    let response: OpenAIResponse | null = null;
+    let response: ResponsesResponse | null = null;
     let error: unknown;
     let stopped = this.#stoppedResult(response, error);
     if (stopped) {
@@ -217,7 +217,7 @@ export class Run {
   }
 
   #stoppedResult(
-    response: OpenAIResponse | null,
+    response: ResponsesResponse | null,
     error: unknown,
   ): AgentResult | null {
     if (!this.signal.aborted && !this.#interrupted) {
@@ -285,9 +285,9 @@ export class Run {
   }
 
   async #requestModel(
-    client: OpenAIClient,
+    client: ResponsesClient,
     params: ResponseCreateParams,
-  ): Promise<OpenAIResponse | null> {
+  ): Promise<ResponsesResponse | null> {
     return this.#withRequest(async signal => {
       try {
         signal.throwIfAborted();
@@ -309,12 +309,12 @@ export class Run {
   }
 
   async #readStream(
-    client: OpenAIClient,
+    client: ResponsesClient,
     params: ResponseCreateParams,
     signal: AbortSignal,
-  ): Promise<OpenAIResponse | null> {
+  ): Promise<ResponsesResponse | null> {
     const stream = await client.stream(params, { signal });
-    let response: OpenAIResponse | null = null;
+    let response: ResponsesResponse | null = null;
     for await (const event of stream) {
       if (signal.aborted) {
         break;
@@ -362,14 +362,14 @@ export class Run {
   }
 
   #acceptResponse(
-    response: OpenAIResponse, request: RequestInfo
+    response: ResponsesResponse, request: RequestInfo
   ): FunctionCall[] {
     this.#context.addResponse(response, request);
     this.#emitTextDone(response.output);
     return functionCalls(response.output);
   }
 
-  #emitTextDone(output: OpenAIResponse['output']): void {
+  #emitTextDone(output: ResponsesResponse['output']): void {
     if (!this.#streaming) {
       return;
     }

@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { isObject, isPositiveInteger } from '../../utils/guards.ts';
-import type { ResponseInputItem } from '../../model/provider/openai/types.ts';
+import type { ResponseInputItem } from '../../model/api/responses/types.ts';
 import type { HistoryEntry, RequestInfo } from '../types.ts';
 import type {
   CalibrationInput,

@@ -8,7 +8,7 @@ import type { HistoryEntry } from '../../src/context/types.ts';
 import type {
   FunctionTool,
   ResponseInputItem,
-} from '../../src/model/provider/openai/types.ts';
+} from '../../src/model/api/responses/types.ts';
 
 const user: ResponseInputItem = {
   role: 'user',

@@ -1,4 +1,4 @@
-import type { FunctionCall } from '../../model/provider/openai/types.ts';
+import type { FunctionCall } from '../../model/api/responses/types.ts';
 import type { AgentTool, ToolResult } from '../../tools/types.ts';
 import type { ToolOutcome } from './types.ts';
 

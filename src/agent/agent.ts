@@ -3,7 +3,7 @@ import { FileSecretStore } from './settings/secrets.ts';
 import { PromptRepository } from './settings/prompts.ts';
 import { SettingsStore } from './settings/store.ts';
 import { ClientFactory } from './clients.ts';
-import { models } from './models.ts';
+import { models } from '../model/catalog.ts';
 import { readDirectoryTool } from '../tools/files/read-directory.ts';
 import { readFileTool } from '../tools/files/read-file.ts';
 import { Session } from './session/session.ts';

@@ -1,8 +1,8 @@
 import type {
-  OpenAIClient,
+  ResponsesClient,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../model/provider/openai/types.ts';
+} from '../../model/api/responses/types.ts';
 import type { Context } from '../context.ts';
 import { summaryMessages } from '../history.ts';
 import {
@@ -29,7 +29,7 @@ export async function compact({
   budget: CompactionBudget,
   context: Context,
   modelId: string;
-  client: OpenAIClient,
+  client: ResponsesClient,
   contextWindow: number;
   signal: AbortSignal,
   requestConfig?: Pick<

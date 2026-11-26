@@ -189,8 +189,8 @@ For coverage, run `bun run test:coverage`.
 | --- | --- |
 | `src/cli/` | Terminal client, input handling, and Markdown rendering |
 | `src/app/` | Harness input flow, terminal commands, and Agent lifecycle orchestration |
-| `src/agent/` | Agent configuration and capabilities, Session/Run lifecycle, model catalog, and local settings |
+| `src/agent/` | Agent configuration and capabilities, Session/Run lifecycle, and local settings |
 | `src/context/` | Conversation history, tokens, and context compaction |
-| `src/model/` | Responses protocol types, HTTP/SSE clients, and provider adapters |
+| `src/model/` | Model catalog, provider registry, Responses protocol, and HTTP/SSE transport |
 | `src/tools/` | Built-in file tools and tool definitions |
 | `scripts/` | Build and release helper scripts |

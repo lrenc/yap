@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { executeTool } from '../../../src/agent/run/tool-call.ts';
-import type { FunctionCall } from '../../../src/model/provider/openai/types.ts';
+import type { FunctionCall } from '../../../src/model/api/responses/types.ts';
 import type { AgentTool } from '../../../src/tools/types.ts';
 
 function call(overrides: Partial<FunctionCall> = {}): FunctionCall {

@@ -3,14 +3,14 @@ import { Agent, type AgentOptions } from '../../src/agent/agent.ts';
 import type { AgentRuntimeConfig } from '../../src/agent/ports.ts';
 import type { AgentEvent } from '../../src/agent/run/types.ts';
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   ResponseCreateParams,
   ResponseStreamEvent,
-} from '../../src/model/provider/openai/types.ts';
+} from '../../src/model/api/responses/types.ts';
 import type { AgentTool } from '../../src/tools/types.ts';
 
-function response(text: string): OpenAIResponse {
+function response(text: string): ResponsesResponse {
   return {
     id: 'response_1',
     status: 'completed',
@@ -25,7 +25,7 @@ function response(text: string): OpenAIResponse {
 
 function client(
   onStream: (params: ResponseCreateParams) => void = () => {},
-): OpenAIClient {
+): ResponsesClient {
   return {
     endpoint: 'https://example.test/v1/responses',
     async create() {
@@ -109,9 +109,10 @@ function createAgent(
     },
     clients: {
       async getModel(modelId) {
-        return {
-          id: modelId,
-          contextWindow: 128_000,
+        return {id: modelId,
+providerId: 'test-provider',
+api: 'responses',
+contextWindow: 128_000,
           reasoningEfforts: [],
           params: {
             max_output_tokens: 1_024,
@@ -348,9 +349,10 @@ describe('Agent', () => {
         async getModel(modelId) {
           markModelStarted();
           await modelGate;
-          return {
-            id: modelId,
-            contextWindow: 128_000,
+          return {id: modelId,
+providerId: 'test-provider',
+api: 'responses',
+contextWindow: 128_000,
             reasoningEfforts: [],
             params: {
               max_output_tokens: 1_024,

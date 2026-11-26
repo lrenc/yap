@@ -156,8 +156,8 @@ bun run test:coverage
 | --- | --- |
 | `src/cli/` | 终端客户端、输入处理和 Markdown 渲染 |
 | `src/app/` | Harness 输入流程、终端命令和 Agent 生命周期编排 |
-| `src/agent/` | Agent 配置与能力、Session/Run 生命周期、模型目录和本地设置 |
+| `src/agent/` | Agent 配置与能力、Session/Run 生命周期和本地设置 |
 | `src/context/` | 对话历史、token 估算和上下文压缩 |
-| `src/model/` | Responses 协议类型、HTTP/SSE 客户端和提供商适配层 |
+| `src/model/` | 模型目录、provider 注册表、Responses 协议和 HTTP/SSE 传输层 |
 | `src/tools/` | 内置文件工具和工具定义 |
 | `scripts/` | 构建和发布辅助脚本 |

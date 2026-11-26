@@ -1,4 +1,4 @@
-export class OpenAIError extends Error {
+export class ResponsesError extends Error {
   readonly code: string | undefined;
 
   constructor(
@@ -11,7 +11,7 @@ export class OpenAIError extends Error {
     super(message, {
       cause: options.cause,
     });
-    this.name = 'OpenAIError';
+    this.name = 'ResponsesError';
     this.code = options.code;
   }
 }

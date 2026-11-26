@@ -1,9 +1,7 @@
-export type AdapterName = 'openai' | 'glm';
-
-export interface OpenAIClientOptions {
+export interface ResponsesClientOptions {
   apiKey: string;
   baseURL: string;
-  adapter?: AdapterName;
+  adapter: ResponsesAdapter;
   fetch?: typeof globalThis.fetch;
 }
 
@@ -13,12 +11,12 @@ export interface RequestOptions {
   idleTimeout?: number | undefined;
 }
 
-export interface OpenAIClient {
+export interface ResponsesClient {
   readonly endpoint?: string;
   create(
     params: ResponseCreateParams,
     options?: RequestOptions,
-  ): Promise<OpenAIResponse>;
+  ): Promise<ResponsesResponse>;
 
   stream(
     params: ResponseCreateParams,
@@ -50,9 +48,9 @@ export interface ResponsesAdapter {
 }
 
 export type ResponseInputItem =
-  ResponseInputMessage
-  | ResponseOutputItem
-  | FunctionCallOutput;
+  | FunctionCallOutput
+  | ResponseInputMessage
+  | ResponseOutputItem;
 
 export interface ResponseInputMessage {
   type?: 'message';
@@ -83,7 +81,7 @@ export interface FunctionCallOutput {
   output: string;
 }
 
-export interface OpenAIResponse {
+export interface ResponsesResponse {
   id: string;
   status: 'queued' | 'in_progress' | 'completed' | 'failed' | 'cancelled' | 'incomplete';
   output: ResponseOutputItem[];
@@ -106,7 +104,7 @@ export interface ResponseUsage {
 }
 
 export type ResponseOutputItem =
-  ResponseOutputMessage
+  | ResponseOutputMessage
   | FunctionCall
   | ResponseReasoningItem;
 
@@ -116,7 +114,7 @@ export interface ResponseOutputMessage {
   role: 'assistant';
   phase?: 'commentary' | 'final_answer' | null;
   content: (
-    { type: 'output_text'; text: string }
+    | { type: 'output_text'; text: string }
     | { type: 'refusal'; refusal: string }
   )[];
 }
@@ -135,7 +133,7 @@ export interface ResponseError {
 }
 
 export type ResponseStreamEvent =
-  {
+  | {
     type: 'response.output_text.delta';
     item_id: string;
     output_index: number;
@@ -178,5 +176,5 @@ export type ResponseStreamEvent =
   }
   | {
     type: 'response.completed' | 'response.failed' | 'response.incomplete';
-    response: OpenAIResponse;
+    response: ResponsesResponse;
   };

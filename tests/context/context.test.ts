@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type {
   FunctionCall,
-  OpenAIResponse,
-} from '../../src/model/provider/openai/types.ts';
+  ResponsesResponse,
+} from '../../src/model/api/responses/types.ts';
 import { Context } from '../../src/context/context.ts';
 
-function response(id: string, text: string): OpenAIResponse {
+function response(id: string, text: string): ResponsesResponse {
   return {
     id,
     status: 'completed',

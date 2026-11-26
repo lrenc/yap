@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { TimeoutError } from '../../../src/model/provider/errors.ts';
+import { TimeoutError } from '../../../src/model/transport/errors.ts';
 import {
   readSSE,
   type ReadSSEOptions,
   type SSEEvent,
-} from '../../../src/model/provider/sse.ts';
+} from '../../../src/model/transport/sse.ts';
 import { byteStream } from '../../helpers/streams.ts';
 
 async function collectSSE(

@@ -3,7 +3,7 @@ import { Context } from '../../../src/context/context.ts';
 import { compact } from '../../../src/context/compaction/compact.ts';
 import { estimateInput } from '../../../src/context/usage/estimates.ts';
 import type { CompactionBudget } from '../../../src/context/types.ts';
-import type { ResponseCreateParams } from '../../../src/model/provider/openai/types.ts';
+import type { ResponseCreateParams } from '../../../src/model/api/responses/types.ts';
 import {
   buildRequest,
   clientWithCreate,

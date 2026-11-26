@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cancellable } from '../../../src/model/provider/stream.ts';
+import { cancellable } from '../../../src/model/transport/stream.ts';
 
 describe('cancellable', () => {
   test('forwards values and returns normally without invoking cancel', async () => {

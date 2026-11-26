@@ -1,8 +1,8 @@
 import type { ModelSelection } from '../../model/types.ts';
 import type {
   FunctionCall,
-  OpenAIResponse,
-} from '../../model/provider/openai/types.ts';
+  ResponsesResponse,
+} from '../../model/api/responses/types.ts';
 
 export interface RunOptions {
   signal?: AbortSignal;
@@ -65,7 +65,7 @@ export type AgentEvent =
 
 export interface AgentResult {
   stopReason: 'completed' | 'interrupted' | 'stalled' | 'cancelled' | 'error';
-  response: OpenAIResponse | null;
+  response: ResponsesResponse | null;
   turns: number;
   error?: unknown;
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Text } from 'ink';
 import { render } from 'ink-testing-library';
 import { App } from '../../../src/app/app.ts';
-import { models } from '../../../src/agent/models.ts';
+import { models } from '../../../src/model/catalog.ts';
 import { FileSecretStore } from '../../../src/agent/settings/secrets.ts';
 import { PromptRepository } from '../../../src/agent/settings/prompts.ts';
 import { SettingsStore } from '../../../src/agent/settings/store.ts';

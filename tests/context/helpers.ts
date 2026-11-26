@@ -1,17 +1,17 @@
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   RequestOptions,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../src/model/provider/openai/types.ts';
+} from '../../src/model/api/responses/types.ts';
 import type { RequestInfo } from '../../src/context/types.ts';
 
 export function textResponse(
   id = 'resp_1',
   text = 'response',
-  status: OpenAIResponse['status'] = 'completed',
-): OpenAIResponse {
+  status: ResponsesResponse['status'] = 'completed',
+): ResponsesResponse {
   return {
     id,
     status,
@@ -28,8 +28,8 @@ export function clientWithCreate(
   create: (
     params: ResponseCreateParams,
     options?: RequestOptions,
-  ) => Promise<OpenAIResponse>,
-): OpenAIClient {
+  ) => Promise<ResponsesResponse>,
+): ResponsesClient {
   return {
     endpoint: 'https://example.test/v1/responses',
     create,

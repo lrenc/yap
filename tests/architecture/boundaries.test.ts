@@ -79,7 +79,7 @@ describe('module boundaries', () => {
     expect(await importsFrom(join(root, 'context/usage'), [
       '../../agent/',
       '../../app/',
-      '../../model/provider/openai/client.ts',
+      '../../model/api/responses/client.ts',
     ])).toEqual([]);
   });
 
@@ -97,16 +97,22 @@ describe('module boundaries', () => {
     expect(constructions).toEqual([]);
   });
 
-  test('Agent domain files no longer live under App', async () => {
+  test('model catalog and provider registry live under Model', async () => {
     for (const path of [
       'app/models.ts',
       'app/providers.ts',
       'app/clients.ts',
       'app/settings',
+      'agent/models.ts',
+      'agent/providers.ts',
+      'model/provider',
     ]) {
       await expect(fs.stat(join(root, path))).rejects.toBeInstanceOf(Error);
     }
-    expect(dirname(join(root, 'agent/models.ts'))).toBe(join(root, 'agent'));
+    expect(dirname(join(root, 'model/catalog.ts'))).toBe(join(root, 'model'));
+    expect(dirname(join(root, 'model/registry.ts'))).toBe(join(root, 'model'));
+    expect(dirname(join(root, 'model/api/responses/client.ts')))
+      .toBe(join(root, 'model/api/responses'));
   });
 
   test('type modules do not export runtime values or re-exports', async () => {

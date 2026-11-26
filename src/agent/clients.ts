@@ -1,22 +1,22 @@
-import { createClient } from '../model/provider/openai/client.ts';
-import type { OpenAIClient } from '../model/provider/openai/types.ts';
+import { createClient } from '../model/api/responses/client.ts';
+import type { ResponsesClient } from '../model/api/responses/types.ts';
+import { requireModel } from '../model/catalog.ts';
+import { providers } from '../model/registry.ts';
 import type { AgentModel } from '../model/types.ts';
-import { requireModel } from './models.ts';
 import type { AgentSecrets } from './ports.ts';
-import { providers } from './providers.ts';
 
 export class ClientFactory {
   readonly #secrets: AgentSecrets;
   readonly #clients = new Map<
     string,
-    { key: string; client: OpenAIClient }
+    { key: string; client: ResponsesClient }
   >();
 
   constructor(secrets: AgentSecrets) {
     this.#secrets = secrets;
   }
 
-  async getClient(providerId: string): Promise<OpenAIClient> {
+  async getClient(providerId: string): Promise<ResponsesClient> {
     const provider = providers.find(item => item.id === providerId);
     if (!provider) {
       throw new Error('Unknown Provider; check the model configuration.');
@@ -53,12 +53,18 @@ export class ClientFactory {
 
   async getModel(modelId: string): Promise<AgentModel> {
     const model = requireModel(modelId);
+    const provider = providers.find(item => item.id === model.providerId);
+    if (!provider) {
+      throw new Error('Unknown Provider; check the model configuration.');
+    }
     return {
       id: model.id,
+      providerId: provider.id,
+      api: provider.api,
       contextWindow: model.contextWindow,
       params: structuredClone(model.params),
       reasoningEfforts: [...model.reasoningEfforts],
-      client: await this.getClient(model.providerId),
+      client: await this.getClient(provider.id),
     };
   }
 }

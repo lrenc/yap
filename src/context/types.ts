@@ -4,7 +4,7 @@ import type {
   ResponseInputMessage,
   ResponseOutputItem,
   ResponseUsage
-} from '../model/provider/openai/types.ts';
+} from '../model/api/responses/types.ts';
 
 export interface RequestInfo {
   model: string;

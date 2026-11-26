@@ -1,4 +1,4 @@
-import type { Model } from '../model/types.ts';
+import type { Model } from './types.ts';
 
 export const models: readonly Model[] = [
   {
@@ -48,13 +48,10 @@ export const models: readonly Model[] = [
   },
 ];
 
-const UNKNOWN_MODEL_MESSAGE =
-  'Unknown model; select a model with /model.';
-
 export function requireModel(modelId: string): Model {
   const model = models.find(item => item.id === modelId);
   if (!model) {
-    throw new Error(UNKNOWN_MODEL_MESSAGE);
+    throw new Error('Unknown model; select a model with /model.');
   }
   return model;
 }
