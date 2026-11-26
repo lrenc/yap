@@ -17,7 +17,6 @@ import type {
   ResponseInputItem,
 } from '../../model/provider/openai/types.ts';
 import type { Context } from '../../context/context.ts';
-import type { TokenUsageManager } from '../../context/usage/manager.ts';
 import type { CompactionBudget, RequestInfo } from '../../context/types.ts';
 import type { AgentModel } from '../../model/types.ts';
 import type {
@@ -55,7 +54,6 @@ export class Run {
 
   readonly #tools: AgentTool[];
   readonly #context: Context;
-  readonly #tokenUsage: TokenUsageManager;
   readonly #resolveRunConfig: RunConfigResolver;
   readonly #streaming: boolean;
   readonly #controller = new AbortController();
@@ -73,13 +71,11 @@ export class Run {
   constructor(
     agent: AgentToolset,
     context: Context,
-    tokenUsage: TokenUsageManager,
     options: ExecutionOptions,
   ) {
     this.#resolveRunConfig = options.resolveRunConfig;
     this.#tools = agent.tools;
     this.#context = context;
-    this.#tokenUsage = tokenUsage;
     this.#streaming = options.streaming;
     this.content = options.content;
     this.signal = options.signal
@@ -137,7 +133,7 @@ export class Run {
       const { model } = config;
       const client = model.client;
       const budget = checkPendingInput(
-        { tools: this.#tools }, this.#tokenUsage, config, [
+        { tools: this.#tools }, config, [
           ...this.#context.pendingInput(),
           ...messages.map(content => ({
             role: 'user' as const, content
@@ -268,7 +264,6 @@ export class Run {
   ): Promise<void> {
     this.#emit({ type: 'compactionStart' });
     const result = await this.#withRequest(signal => compact({
-      tokenUsage: this.#tokenUsage,
       context: this.#context,
       budget,
       client: model.client,

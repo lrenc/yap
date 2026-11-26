@@ -4,9 +4,6 @@ import type {
   OpenAIResponse,
 } from '../../src/model/provider/openai/types.ts';
 import { Context } from '../../src/context/context.ts';
-import { TokenUsageManager } from '../../src/context/usage/manager.ts';
-
-const tokenUsage = new TokenUsageManager();
 
 function response(id: string, text: string): OpenAIResponse {
   return {
@@ -23,7 +20,7 @@ function response(id: string, text: string): OpenAIResponse {
 
 describe('Context', () => {
   test('preserves completed history and tracks only the pending turn', () => {
-    const context = new Context(tokenUsage);
+    const context = new Context();
 
     context.addUserMessage('first');
     context.addResponse(response('one', 'first reply'));
@@ -41,7 +38,7 @@ describe('Context', () => {
   });
 
   test('rejects non-completed responses without clearing the pending turn', () => {
-    const context = new Context(tokenUsage);
+    const context = new Context();
     context.addUserMessage('pending');
 
     expect(() => context.addResponse({
@@ -56,7 +53,7 @@ describe('Context', () => {
   });
 
   test('preserves tool call and tool output order', () => {
-    const context = new Context(tokenUsage);
+    const context = new Context();
     const call: FunctionCall = {
       type: 'function_call',
       call_id: 'call_1',
@@ -99,7 +96,7 @@ describe('Context', () => {
   });
 
   test('returns a defensive copy of history', () => {
-    const context = new Context(tokenUsage);
+    const context = new Context();
     context.addUserMessage('message');
 
     const history = context.getHistory();

@@ -1,10 +1,8 @@
 import type { RunConfigResolver, RunConfigSnapshot } from '../types.ts';
 import type { AgentEvent } from '../run/types.ts';
-import type { TokenUsageManager } from '../../context/usage/manager.ts';
 
 export interface SessionOptions {
   readonly id?: number;
-  tokenUsage: TokenUsageManager;
   resolveRunConfig: RunConfigResolver;
   resolveQueueConfig?: () => RunConfigSnapshot;
   allocateRunId?: () => number;

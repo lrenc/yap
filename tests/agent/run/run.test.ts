@@ -6,7 +6,6 @@ import type {
 } from '../../../src/agent/run/types.ts';
 import type { AgentToolset } from '../../../src/agent/types.ts';
 import { Context } from '../../../src/context/context.ts';
-import { TokenUsageManager } from '../../../src/context/usage/manager.ts';
 import type {
   OpenAIClient,
   OpenAIResponse,
@@ -16,8 +15,6 @@ import type {
 import { createClient } from '../../../src/model/provider/openai/client.ts';
 import type { AgentModel } from '../../../src/model/types.ts';
 import type { AgentTool } from '../../../src/tools/types.ts';
-
-const tokenUsage = new TokenUsageManager();
 
 function refusalResponse(): OpenAIResponse {
   return {
@@ -107,7 +104,7 @@ function createRun(onRequest?: () => void): Run {
     tools: [],
   };
 
-  return new Run(agent, new Context(tokenUsage), tokenUsage, {
+  return new Run(agent, new Context(), {
     content: 'hello',
     resolveRunConfig: () => ({
       model,
@@ -139,7 +136,7 @@ function createRunWith(
     tools: options.tools ?? [],
   };
 
-  return new Run(agent, new Context(tokenUsage), tokenUsage, {
+  return new Run(agent, new Context(), {
     content: 'hello',
     resolveRunConfig: () => ({
       model,
@@ -348,7 +345,7 @@ describe('Run', () => {
         })();
       },
     };
-    const context = new Context(tokenUsage);
+    const context = new Context();
     for (let index = 0; index < 3; index += 1) {
       context.addUserMessage(`old user ${index}`);
       context.addResponse(textResponse('x'.repeat(20_000)));
@@ -363,7 +360,7 @@ describe('Run', () => {
         max_output_tokens: 16_384,
       },
     };
-    const run = new Run({ tools: [] }, context, tokenUsage, {
+    const run = new Run({ tools: [] }, context, {
       content: 'current user',
       resolveRunConfig: () => ({
         model,
@@ -469,8 +466,7 @@ describe('Run', () => {
     };
     const run = new Run(
       { tools: [tool] },
-      new Context(tokenUsage),
-      tokenUsage,
+      new Context(),
       {
         content: 'hello',
         resolveRunConfig: () => ({

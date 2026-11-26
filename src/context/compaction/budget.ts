@@ -3,7 +3,7 @@ import type { CompactionBudget } from '../types.ts';
 const RESERVE_TOKENS = 16_384;
 const KEEP_RECENT_TOKENS = 20_000;
 const MAX_SUMMARY_TOKENS = 4_096;
-const ESCAPE_FACTOR = 2;
+export const SUMMARY_ESCAPE_FACTOR = 2;
 
 export function getModelBudget({
   contextWindow,
@@ -35,7 +35,7 @@ export function getSummaryLimit(
     0,
     Math.min(
       maxTokens,
-      Math.floor(availableTokens / ESCAPE_FACTOR)
+      Math.floor(availableTokens / SUMMARY_ESCAPE_FACTOR)
     ),
   );
 }

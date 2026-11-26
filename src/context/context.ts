@@ -1,6 +1,6 @@
 import { planCompaction } from './compaction/plan.ts';
 import { summaryMessages, toInput } from './history.ts';
-import type { TokenUsageManager } from './usage/manager.ts';
+import { estimateContext } from './usage/estimates.ts';
 import type {
   OpenAIResponse,
   FunctionCall,
@@ -12,15 +12,10 @@ import type { CompactionPlan, HistoryEntry, RequestInfo } from './types.ts';
 export class Context {
   readonly #history: HistoryEntry[] = [];
   readonly #boundaries: number[] = [];
-  readonly #tokenUsage: TokenUsageManager;
 
   #summary = '';
   #pendingStart: number | undefined;
   #contextStart = 0;
-
-  constructor(tokenUsage: TokenUsageManager) {
-    this.#tokenUsage = tokenUsage;
-  }
 
   get contextStart(): number {
     return this.#contextStart;
@@ -86,7 +81,7 @@ export class Context {
     params: ResponseCreateParams;
     request: RequestInfo,
   }): number {
-    return this.#tokenUsage.estimateContext({
+    return estimateContext({
       params,
       history: this.#history,
       contextStart: this.#contextStart,
@@ -122,7 +117,6 @@ export class Context {
     keepLimit: number;
   }): CompactionPlan {
     const plan = planCompaction({
-      tokenUsage: this.#tokenUsage,
       history: this.#history,
       boundaries: this.#boundaries,
       requiredStart: this.#requiredStart(),

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { Session } from '../../../src/agent/session/session.ts';
-import { TokenUsageManager } from '../../../src/context/usage/manager.ts';
 import type {
   SessionOptions,
 } from '../../../src/agent/session/types.ts';
@@ -17,8 +16,6 @@ import type {
   ResponseStreamEvent,
 } from '../../../src/model/provider/openai/types.ts';
 import type { AgentModel } from '../../../src/model/types.ts';
-
-const tokenUsage = new TokenUsageManager();
 
 function response(id: string, text: string): OpenAIResponse {
   return {
@@ -78,7 +75,6 @@ function createSession(
   });
   return new Session({ tools: [] }, {
     id: 1,
-    tokenUsage,
     resolveRunConfig: config,
     resolveQueueConfig: config,
     ...options,
@@ -260,7 +256,6 @@ describe('Session', () => {
   test('requires queue configuration when checking readiness', () => {
     const client = immediateClient();
     expect(() => new Session({ tools: [] }, {
-      tokenUsage,
       resolveRunConfig: () => ({
         model: {
           id: 'test-model',
@@ -330,7 +325,6 @@ describe('Session', () => {
     };
     const session = new Session({ tools: [] }, {
       id: 1,
-      tokenUsage,
       resolveRunConfig: resolveQueueConfig,
       resolveQueueConfig,
       isReady: () => false,

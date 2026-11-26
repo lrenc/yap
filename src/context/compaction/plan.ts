@@ -1,15 +1,13 @@
-import type { TokenUsageManager } from '../usage/manager.ts';
+import { estimateEntries } from '../usage/estimates.ts';
 import type { HistoryEntry } from '../types.ts';
 
 export function planCompaction({
-  tokenUsage,
   history,
   boundaries,
   requiredStart,
   keepRecentTokens,
   keepLimit,
 }: {
-  tokenUsage: TokenUsageManager;
   history: HistoryEntry[];
   boundaries: number[];
   requiredStart: number | undefined;
@@ -38,7 +36,7 @@ export function planCompaction({
     if (start === undefined || start < contextStart || start >= keepFrom) {
       throw new Error('Invalid history boundary');
     }
-    const unitTokens = tokenUsage.estimateEntries(
+    const unitTokens = estimateEntries(
       history.slice(start, keepFrom),
     );
     if (keptTokens + unitTokens > keepLimit) {

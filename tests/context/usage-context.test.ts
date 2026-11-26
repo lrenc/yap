@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { TokenUsageManager } from '../../src/context/usage/manager.ts';
+import {
+  estimateContext,
+  estimateEntries,
+  estimateInput,
+} from '../../src/context/usage/estimates.ts';
 import type {
   HistoryEntry,
   RequestInfo,
 } from '../../src/context/types.ts';
 import type { ResponseUsage } from '../../src/model/provider/openai/types.ts';
 import { buildRequest, requestInfo, textResponse } from './helpers.ts';
-
-const tokenUsage = new TokenUsageManager();
 
 function responseEntry(
   id: string,
@@ -29,7 +31,7 @@ const user = (content: string): HistoryEntry => ({
   message: { role: 'user', content },
 });
 
-describe('TokenUsageManager context estimates', () => {
+describe('context token estimates', () => {
   test('uses the latest compatible total and estimates later entries', () => {
     const request = requestInfo();
     const tail = user('tail');
@@ -43,12 +45,12 @@ describe('TokenUsageManager context estimates', () => {
       tail,
     ];
 
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history,
       contextStart: 0,
       request,
-    })).toBe(100 + tokenUsage.estimateEntries([tail]));
+    })).toBe(100 + estimateEntries([tail]));
   });
 
   test('falls back to input and output tokens', () => {
@@ -59,7 +61,7 @@ describe('TokenUsageManager context estimates', () => {
     } as ResponseUsage;
     const params = buildRequest([]);
 
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history: [responseEntry('baseline', request, usage)],
       contextStart: 0,
@@ -88,14 +90,14 @@ describe('TokenUsageManager context estimates', () => {
       tail,
     ];
 
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history,
       contextStart: 0,
       request,
     })).toBe(
       30
-      + tokenUsage.estimateEntries([incompatible, tail]),
+      + estimateEntries([incompatible, tail]),
     );
   });
 
@@ -108,12 +110,12 @@ describe('TokenUsageManager context estimates', () => {
     } as ResponseUsage;
     const params = buildRequest([{ role: 'user', content: 'current' }]);
 
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history: [responseEntry('invalid', request, usage)],
       contextStart: 0,
       request,
-    })).toBe(tokenUsage.estimateInput(params));
+    })).toBe(estimateInput(params));
   });
 
   test('does not calibrate without an endpoint', () => {
@@ -121,12 +123,12 @@ describe('TokenUsageManager context estimates', () => {
     delete request.endpoint;
     const params = buildRequest([{ role: 'user', content: 'current' }]);
 
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history: [],
       contextStart: 0,
       request,
-    })).toBe(tokenUsage.estimateInput(params));
+    })).toBe(estimateInput(params));
   });
 
   test.each([
@@ -134,11 +136,11 @@ describe('TokenUsageManager context estimates', () => {
     ['different context start', requestInfo({ contextStart: 1 })],
   ])('does not calibrate with %s', (_name, request) => {
     const params = buildRequest([{ role: 'user', content: 'current' }]);
-    expect(tokenUsage.estimateContext({
+    expect(estimateContext({
       params,
       history: [],
       contextStart: 0,
       request,
-    })).toBe(tokenUsage.estimateInput(params));
+    })).toBe(estimateInput(params));
   });
 });

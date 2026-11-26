@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getModelBudget, getSummaryLimit } from '../../context/compaction/budget.ts';
 import { summaryMessages } from '../../context/history.ts';
-import type { TokenUsageManager } from '../../context/usage/manager.ts';
+import { estimateInput } from '../../context/usage/estimates.ts';
 import { buildModelParams } from '../../model/params.ts';
 import type { CompactionBudget, RequestInfo } from '../../context/types.ts';
 import type {
@@ -23,7 +23,6 @@ export function captureRunConfig(config: RunConfigSnapshot): RunConfigSnapshot {
 
 export function checkPendingInput(
   agent: AgentToolset,
-  tokenUsage: TokenUsageManager,
   config: RunConfigSnapshot,
   input: ResponseInputItem[],
 ): CompactionBudget {
@@ -36,7 +35,7 @@ export function checkPendingInput(
     ...summaryMessages(''),
     ...input,
   ]);
-  const available = budget.threshold - tokenUsage.estimateInput(request);
+  const available = budget.threshold - estimateInput(request);
   if (getSummaryLimit(available, budget.maxSummaryTokens) <= 0) {
     throw new Error(
       'Pending input exceeds the context budget'

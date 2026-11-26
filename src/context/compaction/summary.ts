@@ -4,7 +4,7 @@ import type {
   ResponseCreateParams,
 } from '../../model/provider/openai/types.ts';
 import { summaryMessages } from '../history.ts';
-import type { TokenUsageManager } from '../usage/manager.ts';
+import { estimateInput } from '../usage/estimates.ts';
 
 const INSTRUCTIONS = `
 Create a concise continuation brief from the supplied conversation records.
@@ -34,7 +34,6 @@ while preserving identifiers verbatim. Return only the summary text.
 `.trim();
 
 export async function summarize({
-  tokenUsage,
   client,
   modelId,
   contextWindow,
@@ -45,7 +44,6 @@ export async function summarize({
   signal,
   requestConfig,
 }: {
-  tokenUsage: TokenUsageManager;
   client: OpenAIClient,
   modelId: string;
   contextWindow: number;
@@ -82,7 +80,7 @@ export async function summarize({
     store: false,
   };
   if (
-    tokenUsage.estimateInput(request)
+    estimateInput(request)
     + maxSummaryTokens
     + margin
     > contextWindow

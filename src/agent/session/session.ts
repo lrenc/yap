@@ -1,5 +1,4 @@
 import { Context } from '../../context/context.ts';
-import type { TokenUsageManager } from '../../context/usage/manager.ts';
 import { checkPendingInput } from '../run/request.ts';
 import { Run } from '../run/run.ts';
 import type { AgentEvent, AgentResult, RunOptions } from '../run/types.ts';
@@ -29,7 +28,6 @@ export class Session {
   readonly #runQueue: QueuedRun[] = [];
   readonly #tools: AgentTool[];
   readonly #context: Context;
-  readonly #tokenUsage: TokenUsageManager;
   readonly #resolveRunConfig: RunConfigResolver;
   readonly #resolveQueueConfig: (() => RunConfigSnapshot) | null;
   readonly #isReady: ((modelId: string) => boolean) | null;
@@ -50,8 +48,7 @@ export class Session {
     }
     this.id = options.id ?? 0;
     this.#tools = agent.tools;
-    this.#tokenUsage = options.tokenUsage;
-    this.#context = new Context(this.#tokenUsage);
+    this.#context = new Context();
     this.#resolveRunConfig = options.resolveRunConfig;
     this.#resolveQueueConfig = options.resolveQueueConfig ?? null;
     this.#isReady = options.isReady ?? null;
@@ -131,7 +128,6 @@ export class Session {
     const run = new Run(
       { tools: this.#tools },
       this.#context,
-      this.#tokenUsage,
       {
         ...options,
         content: messages.at(-1)!,
@@ -162,7 +158,6 @@ export class Session {
       })));
       checkPendingInput(
         { tools: this.#tools },
-        this.#tokenUsage,
         config,
         input,
       );
@@ -237,7 +232,6 @@ export class Session {
             try {
               checkPendingInput(
                 { tools: this.#tools },
-                this.#tokenUsage,
                 config,
                 input,
               );
