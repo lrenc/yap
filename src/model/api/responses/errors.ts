@@ -1,5 +1,5 @@
 export class ResponsesError extends Error {
-  readonly code: string | undefined;
+  code: string | undefined;
 
   constructor(
     message: string,

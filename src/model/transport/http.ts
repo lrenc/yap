@@ -2,16 +2,22 @@ import { TimeoutError } from './errors.ts';
 
 const MAX_MESSAGE_BODY = 200;
 
+export type Fetch = (
+  input: string | URL | Request,
+  init?: RequestInit,
+) => Promise<Response>;
+
 export class HttpError extends Error {
-  readonly status: number;
-  readonly body: string;
-  readonly headers: Headers;
-  readonly url: string;
+  status: number;
+  body: string;
+  headers: Headers;
+  url: string;
 
   constructor(response: Response, body: string) {
-    const detail = body.length > MAX_MESSAGE_BODY
-      ? `${body.slice(0, MAX_MESSAGE_BODY)}...`
-      : body;
+    const text = body.trim();
+    const detail = text.length > MAX_MESSAGE_BODY
+      ? `${text.slice(0, MAX_MESSAGE_BODY)}...`
+      : text;
     const reason = detail || response.statusText;
     super(`HTTP ${response.status}${reason ? `: ${reason}` : ''}`);
     this.name = 'HttpError';
@@ -25,30 +31,47 @@ export class HttpError extends Error {
 interface PostJsonOptions {
   headers?: HeadersInit;
   signal?: AbortSignal | null;
-  fetch?: typeof globalThis.fetch;
+  fetch?: Fetch;
   timeout?: number | undefined;
 }
 
+/**
+ * 合并调用方取消信号和可选的请求超时
+ */
 function withTimeout(
   timeout: number | undefined,
   signal: AbortSignal | null,
-): { signal: AbortSignal | null; dispose: () => void } {
+): {
+  signal: AbortSignal | null;
+  dispose: () => void;
+} {
   if (timeout === undefined) {
-    return { signal, dispose: () => {} };
+    return {
+      signal,
+      dispose() {},
+    };
   }
 
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort(
-      new TimeoutError(`Request timed out after ${timeout}ms`)
+      new TimeoutError(`Request timed out after ${timeout}ms`, timeout),
     );
   }, timeout);
+
   return {
-    signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
-    dispose: () => clearTimeout(timer),
+    signal: signal
+      ? AbortSignal.any([signal, controller.signal])
+      : controller.signal,
+    dispose() {
+      clearTimeout(timer);
+    },
   };
 }
 
+/**
+ * 发送 JSON POST 请求，并统一处理超时与 HTTP 错误
+ */
 export async function postJson(
   url: string,
   body: unknown,

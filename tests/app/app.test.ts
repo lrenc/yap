@@ -1,0 +1,273 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { App } from '@/app/app.ts';
+import type { Tool } from '@/tools/index.ts';
+import { ToolResultStore } from '@/tools/index.ts';
+import { observe } from '../helpers/ui.ts';
+
+describe('App', () => {
+  let root: string | undefined;
+
+  afterEach(async () => {
+    if (root) {
+      await fs.rm(root, { recursive: true, force: true });
+      root = undefined;
+    }
+  });
+
+  test('opens command panels and publishes the current state', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+
+    expect(app.submit('/config')).toBe(true);
+    expect(ui.state.panel).toEqual({ type: 'config' });
+    expect(ui.state.settings?.model.id).toBe('deepseek-flash');
+
+    await app.setReasoningEffort('deepseek-flash', 'low');
+    expect(ui.state.settings?.reasoningEffort).toBe('low');
+  });
+
+  test('replays the current domain state to a late subscriber', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    await app.start();
+
+    const ui = observe(app);
+
+    expect(ui.state.ready).toBe(true);
+    expect(ui.state.settings?.model.id).toBe('deepseek-flash');
+  });
+
+  test('resets the active prompt when that prompt is deleted', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+    await app.createPrompt('review', 'Review carefully');
+    await app.setActivePrompt('review');
+
+    await app.deletePrompt('review');
+
+    expect(ui.state.settings?.prompt).toBeNull();
+    expect(await app.listPrompts()).toEqual([]);
+  });
+
+  test('publishes settings warnings', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    await fs.writeFile(join(root, 'secrets.json'), '{');
+    const app = new App({ directory: root });
+    const ui = observe(app);
+
+    await app.start();
+
+    expect(ui.state.feedback.some(item => (
+      item.level === 'error'
+    ))).toBe(false);
+    expect(ui.state.settings?.apiKeyStatuses.deepseek).toBe('error');
+    expect(ui.state.feedback.some(item => (
+      item.message.includes('Cannot load secrets')
+    ))).toBe(true);
+  });
+
+  test('uses default tools and stores injected tools defensively', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const defaults = new App({ directory: root });
+    expect(defaults.tools.map(tool => tool.name)).toEqual([
+      'read_file',
+      'read_directory',
+      'search_content',
+    ]);
+
+    const tool: Tool = {
+      name: 'custom',
+      description: 'Custom tool',
+      parameters: {
+        type: 'object',
+      },
+      async execute() {
+        return 'ok';
+      },
+    };
+    const tools = [tool];
+    const app = new App({ directory: root, tools });
+
+    expect(app.tools).toEqual([tool]);
+    expect(app.tools).not.toBe(tools);
+  });
+
+  test('warns once at startup about missing tool dependencies', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const suffix = `${process.pid}-${Date.now()}`;
+    const first = `yap-missing-a-${suffix}`;
+    const second = `yap-missing-b-${suffix}`;
+    const custom: Tool = {
+      name: 'custom',
+      description: 'Custom tool',
+      parameters: {
+        type: 'object',
+      },
+      requirements: [{
+        command: first,
+        name: 'custom utility',
+      }],
+      async execute() {
+        return 'ok';
+      },
+    };
+    const other: Tool = {
+      ...custom,
+      name: 'other',
+      requirements: [{ command: second }],
+    };
+    const app = new App({
+      directory: root,
+      tools: [custom, other],
+    });
+    const ui = observe(app);
+
+    await app.start();
+    await app.start();
+
+    expect(ui.state.toolWarning).toBe(
+      `Missing custom utility for custom (disabled); `
+      + `${second} for other (disabled); `
+      + 'install and restart to re-enable.',
+    );
+    expect(ui.state.feedback.some(item => (
+      item.message.includes('custom utility')
+    ))).toBe(false);
+    expect(app.unavailableTools).toEqual(['custom', 'other']);
+    expect(app.enabledTools).toEqual([]);
+    expect(ui.state.settings?.disabledTools).toEqual([]);
+  });
+
+  test('enables and disables known tools dynamically', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+
+    expect(app.enabledTools.map(tool => tool.name)).toEqual([
+      'read_file',
+      'read_directory',
+      'search_content',
+    ]);
+    await app.setToolEnabled('read_file', false);
+
+    expect(ui.state.settings?.disabledTools).toEqual(['read_file']);
+    expect(app.enabledTools.map(tool => tool.name)).toEqual([
+      'read_directory',
+      'search_content',
+    ]);
+    await expect(app.setToolEnabled('missing', true))
+      .rejects.toThrow('Unknown tool: missing');
+    app.submit('/tools');
+    expect(ui.state.panel).toEqual({ type: 'tools' });
+  });
+
+  test('cleans result artifacts owned by the app', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const artifact = await app.results.save({
+      tool: 'read_file',
+      content: 'content',
+    });
+
+    expect(await app.results.read(artifact.path)).toBe('content');
+    await app.cleanup();
+
+    await expect(app.results.read(artifact.path))
+      .rejects.toThrow('Tool result store has been disposed');
+  });
+
+  test('does not clean an injected result store', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const results = new ToolResultStore(join(root, 'results'));
+    const app = new App({ directory: root, results });
+    const artifact = await results.save({
+      tool: 'read_file',
+      content: 'content',
+    });
+
+    await app.cleanup();
+
+    expect(await results.read(artifact.path)).toBe('content');
+    await results.cleanup();
+  });
+
+  test('retries initialization after a load failure', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const path = join(root, 'config.json');
+    await fs.writeFile(path, '{');
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+    expect(ui.state.feedback.some(item => (
+      item.message.includes('Cannot load settings')
+    ))).toBe(true);
+
+    await fs.writeFile(path, '{}');
+    await app.start();
+
+    expect(ui.state.feedback.some(item => item.level === 'error'))
+      .toBe(false);
+    expect(ui.state.settings?.model.id).toBe('deepseek-flash');
+  });
+
+  test('opens every panel and closes it again', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+
+    for (const [command, type] of [
+      ['/config', 'config'],
+      ['/model', 'model'],
+      ['/prompt', 'prompt'],
+      ['/tools', 'tools'],
+    ] as const) {
+      expect(app.submit(command)).toBe(true);
+      expect(ui.state.panel?.type).toBe(type);
+      app.close();
+      expect(ui.state.panel).toBeNull();
+    }
+  });
+
+  test('ignores empty input and cancels queued work and open panels', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+
+    expect(app.submit('   ')).toBe(false);
+    app.submit('/model');
+    expect(ui.state.panel?.type).toBe('model');
+    app.submit('queued while panel is open');
+    expect(app.pendingCount).toBe(1);
+
+    app.cancel();
+
+    expect(app.pendingCount).toBe(0);
+    expect(ui.state.panel).toBeNull();
+    expect(ui.state.queuedMessages).toEqual([]);
+  });
+
+  test('keeps the active Prompt when deleting another Prompt', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    await app.start();
+    await app.createPrompt('review', 'review');
+    await app.createPrompt('other', 'other');
+    await app.setActivePrompt('review');
+
+    await app.deletePrompt('other');
+
+    expect(ui.state.settings?.prompt).toBe('review');
+    expect(await app.listPrompts()).toEqual(['review']);
+  });
+});

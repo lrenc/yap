@@ -1,41 +1,73 @@
-import type { CompactionBudget } from '../types.ts';
+import type { CompactionConfig } from '../../model/types.ts';
 
-const RESERVE_TOKENS = 16_384;
-const KEEP_RECENT_TOKENS = 20_000;
-const MAX_SUMMARY_TOKENS = 4_096;
-export const SUMMARY_ESCAPE_FACTOR = 2;
+export interface CompactionBudget {
+  inputLimit: number;
+  triggerAt: number;
+  keepRecentMin: number;
+  keepRecentTarget: number;
+  summaryMaxTokens: number;
+  safetyMarginTokens: number;
+}
 
-export function getModelBudget({
+interface CompactionAllocation {
+  summaryLimit: number;
+  keepLimit: number;
+}
+
+export function getCompactionBudget({
   contextWindow,
   maxOutputTokens,
+  config,
 }: {
   contextWindow: number;
   maxOutputTokens: number;
+  config: CompactionConfig;
 }): CompactionBudget {
-  const reserveTokens = Math.max(
-    RESERVE_TOKENS,
-    maxOutputTokens,
+  const inputLimit = Math.floor(
+    contextWindow * config.inputLimitRatio,
+  );
+  const triggerAt = Math.floor(Math.min(
+    contextWindow * config.triggerRatio,
+    contextWindow - maxOutputTokens - config.safetyMarginTokens,
+  ));
+  const keepRecentMin = Math.floor(
+    contextWindow * config.keepRecentMinRatio,
+  );
+  const keepRecentTarget = Math.floor(
+    contextWindow * config.keepRecentTargetRatio,
   );
   return {
-    reserveTokens,
-    keepRecentTokens: KEEP_RECENT_TOKENS,
-    maxSummaryTokens: MAX_SUMMARY_TOKENS,
-    threshold: contextWindow - reserveTokens,
-    margin: Math.max(
-      0, RESERVE_TOKENS - maxOutputTokens,
-    ),
+    inputLimit,
+    triggerAt,
+    keepRecentTarget,
+    keepRecentMin,
+    summaryMaxTokens: config.summaryMaxTokens,
+    safetyMarginTokens: config.safetyMarginTokens,
   };
 }
 
-export function getSummaryLimit(
-  availableTokens: number,
-  maxTokens: number,
-): number {
-  return Math.max(
+export function allocateCompactionBudget({
+  triggerAt,
+  fixedTokens,
+  keepRecentMin,
+  summaryMaxTokens,
+}: {
+  triggerAt: number;
+  fixedTokens: number;
+  keepRecentMin: number;
+  summaryMaxTokens: number;
+}): CompactionAllocation {
+  const available = triggerAt - fixedTokens;
+  const summaryLimit = Math.max(
     0,
-    Math.min(
-      maxTokens,
-      Math.floor(availableTokens / SUMMARY_ESCAPE_FACTOR)
-    ),
+    Math.min(summaryMaxTokens, available - keepRecentMin),
   );
+  const keepLimit = available - summaryLimit;
+  if (summaryLimit <= 0) {
+    throw new Error('No budget for a summary');
+  }
+  if (keepLimit < keepRecentMin) {
+    throw new Error('No budget for retained context');
+  }
+  return { summaryLimit, keepLimit };
 }

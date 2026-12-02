@@ -1,67 +1,55 @@
-type CommandResult =
-  | { type: 'notice'; level: 'error'; message: string }
-  | { type: 'panelRequest'; panel: 'model' | 'config' | 'prompt' }
-  | { type: 'newSession' };
+import type { Panel } from './types.ts';
 
-export interface CommandInfo {
-  name: string;
-  usage: string;
-  description: string;
-}
-
-const COMMANDS = [
+export const commands = [
   {
     name: '/model',
-    usage: '/model',
-    description: 'Select a model',
+    text: 'Select a model',
   },
   {
     name: '/config',
-    usage: '/config',
-    description: 'Open configuration settings',
+    text: 'Open configuration settings',
   },
   {
     name: '/prompt',
-    usage: '/prompt',
-    description: 'Manage Prompts',
+    text: 'Manage Prompts',
+  },
+  {
+    name: '/tools',
+    text: 'Manage tools',
   },
   {
     name: '/new',
-    usage: '/new',
-    description: 'Start a new chat',
+    text: 'Start a new chat',
   },
-] as const satisfies CommandInfo[];
+] as const;
 
-export type CommandName = (typeof COMMANDS)[number]['name'];
+export type Name = (typeof commands)[number]['name'];
+export type Command = (typeof commands)[number];
 
 export type Input =
   | {
-    type: 'message';
-    text: string;
+    type: 'command';
+    name: Name;
   }
   | {
-    type: 'command';
-    name: CommandName;
+    type: 'message';
+    text: string;
   };
 
-const NAMES = new Set<string>(COMMANDS.map(command => command.name));
+const names = new Set<string>(commands.map(item => item.name));
+const panels: Partial<Record<Name, Panel>> = {
+  '/model': { type: 'model' },
+  '/config': { type: 'config' },
+  '/prompt': { type: 'prompt' },
+  '/tools': { type: 'tools' },
+};
 
-const HELP = `Commands: ${COMMANDS.map(command => command.usage).join(', ')}.`;
-
-function failure(message: string): CommandResult {
-  return {
-    type: 'notice',
-    level: 'error',
-    message: `${message}\n${HELP}`,
-  };
-}
-
-export function parseInput(raw: string): Input {
-  const command = raw.trimEnd();
-  if (NAMES.has(command)) {
+export function parse(raw: string): Input {
+  const text = raw.trimEnd();
+  if (names.has(text)) {
     return {
       type: 'command',
-      name: command as CommandName,
+      name: text as Name,
     };
   }
   return {
@@ -70,49 +58,17 @@ export function parseInput(raw: string): Input {
   };
 }
 
-export function isCommandDraft(input: string): boolean {
-  return input.startsWith('/')
-    && !input.startsWith('//')
-    && !/\s/u.test(input);
+export function panel(name: Name): Panel | null {
+  return panels[name] ?? null;
 }
 
-export function suggestCommands(input: string): readonly CommandInfo[] {
-  if (!isCommandDraft(input)) {
+export function match(value: string): Command[] {
+  if (
+    !value.startsWith('/')
+    || value.startsWith('//')
+    || /\s/u.test(value)
+  ) {
     return [];
   }
-  return COMMANDS.filter(command => command.name.startsWith(input));
-}
-
-export function executeCommand(
-  { name }: Extract<Input, { type: 'command' }>,
-): CommandResult {
-  switch (name) {
-    case '/model': {
-      return {
-        type: 'panelRequest',
-        panel: 'model',
-      };
-    }
-    case '/config': {
-      return {
-        type: 'panelRequest',
-        panel: 'config',
-      };
-    }
-    case '/prompt': {
-      return {
-        type: 'panelRequest',
-        panel: 'prompt',
-      };
-    }
-    case '/new': {
-      return {
-        type: 'newSession',
-      };
-    }
-    default: {
-      name satisfies never;
-      return failure('Unknown command.');
-    }
-  }
+  return commands.filter(item => item.name.startsWith(value));
 }

@@ -1,5 +1,9 @@
-import { cancellable } from './stream.ts';
 import { SSEError, TimeoutError } from './errors.ts';
+import { cancellable } from './stream.ts';
+
+type ReadResult = Awaited<
+  ReturnType<ReadableStreamDefaultReader<Uint8Array>['read']>
+>;
 
 export interface SSEEvent {
   event: string;
@@ -9,14 +13,17 @@ export interface SSEEvent {
 
 export interface ReadSSEOptions {
   idleTimeout?: number | undefined;
+  signal?: AbortSignal | undefined;
 }
 
+/**
+ * 解码 SSE 事件，并在取消或空闲超时时释放响应流
+ */
 export function readSSE(
   body: ReadableStream<Uint8Array>,
   options: ReadSSEOptions = {},
 ): AsyncGenerator<SSEEvent> {
-  const { idleTimeout } = options;
-
+  const { idleTimeout, signal } = options;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let closed = false;
   let cleanup: Promise<void> | null = null;
@@ -39,7 +46,9 @@ export function readSSE(
     return cleanup;
   }
 
-  async function readChunk(): Promise<ReadableStreamReadResult<Uint8Array>> {
+  async function readChunk(): Promise<
+    ReadResult
+  > {
     if (!reader) {
       throw new SSEError('SSE stream reader is not ready');
     }
@@ -51,9 +60,14 @@ export function readSSE(
     try {
       return await Promise.race([
         reader.read(),
-        new Promise<never>((_, reject) => {
+        new Promise<never>((_resolve, reject) => {
           timer = setTimeout(() => {
-            reject(new TimeoutError(`SSE idle timeout after ${idleTimeout}ms`));
+            reject(
+              new TimeoutError(
+                `SSE idle timeout after ${idleTimeout}ms`,
+                idleTimeout,
+              ),
+            );
           }, idleTimeout);
         }),
       ]);
@@ -65,8 +79,14 @@ export function readSSE(
   }
 
   async function* read(): AsyncGenerator<SSEEvent> {
+    const onAbort = (): void => {
+      void cancel();
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
     reader = body.getReader();
-
+    if (signal?.aborted) {
+      await cancel();
+    }
     const decoder = new TextDecoder();
     let buffer = '';
     let skipLF = false;
@@ -80,7 +100,9 @@ export function readSSE(
       }
       const colon = line.indexOf(':');
       const field = colon < 0 ? line : line.slice(0, colon);
-      const value = colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
+      const value = colon < 0
+        ? ''
+        : line.slice(colon + 1).replace(/^ /, '');
       if (field === 'data') {
         data.push(value);
       }
@@ -117,12 +139,13 @@ export function readSSE(
           }
 
           const line = buffer.slice(0, end);
-          const length = buffer[end] === '\r' && buffer[end + 1] === '\n' ? 2 : 1;
+          const length =
+            buffer[end] === '\r' && buffer[end + 1] === '\n' ? 2 : 1;
           skipLF = buffer[end] === '\r' && end === buffer.length - 1;
           buffer = buffer.slice(end + length);
 
           if (applyLine(line)) {
-            if (data.length) {
+            if (data.length > 0) {
               yield { event, data: data.join('\n'), id };
             }
             event = 'message';
@@ -135,6 +158,7 @@ export function readSSE(
         }
       }
     } finally {
+      signal?.removeEventListener('abort', onAbort);
       await cancel();
     }
   }

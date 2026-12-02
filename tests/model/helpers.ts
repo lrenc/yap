@@ -1,29 +1,32 @@
-import type { ResponsesClient } from '../../src/model/api/responses/types.ts';
-import type { AgentModel } from '../../src/model/types.ts';
+export interface StreamOptions {
+  close?: boolean;
+  onCancel?: (reason: unknown) => void;
+}
 
-const client: ResponsesClient = {
-  endpoint: 'https://example.test/v1/responses',
-  async create() {
-    throw new Error('create is not used');
-  },
-  async stream() {
-    throw new Error('stream is not used');
-  },
-};
-
-export function testModel(
-  overrides: Partial<AgentModel> = {},
-): AgentModel {
-  return {
-    id: 'test-model',
-    providerId: 'test-provider',
-    api: 'responses',
-    client,
-    contextWindow: 128_000,
-    reasoningEfforts: [],
-    params: {
-      max_output_tokens: 1_024,
+export function byteStream(
+  chunks: readonly (string | Uint8Array)[],
+  options: StreamOptions = {},
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(
+          typeof chunk === 'string'
+            ? encoder.encode(chunk)
+            : chunk,
+        );
+      }
+      if (options.close ?? true) {
+        controller.close();
+      }
     },
-    ...overrides,
-  };
+    cancel(reason) {
+      options.onCancel?.(reason);
+    },
+  });
+}
+
+export function sseEvent(value: unknown): string {
+  return `data: ${JSON.stringify(value)}\n\n`;
 }

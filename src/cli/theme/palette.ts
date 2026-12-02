@@ -1,7 +1,5 @@
 export const palette = {
-  gray950: '#27303B',
   gray900: '#2C313A',
-  gray850: '#353A44',
   gray800: '#373B43',
   gray700: '#4B5263',
   gray600: '#7F848E',
@@ -15,6 +13,8 @@ export const palette = {
   logoRed: '#E18B91',
   logoGreen: '#8FBC9B',
   logoBlue: '#86AAD6',
+  logoBlueLight: '#A8C3E2',
+  logoBlueMuted: '#6F87A6',
   logoWhite: '#E7E4DC',
   logoBlack: '#27303B',
 } as const;

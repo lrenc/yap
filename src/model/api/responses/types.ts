@@ -1,8 +1,10 @@
+import type { Fetch } from '../../transport/http.ts';
+
 export interface ResponsesClientOptions {
   apiKey: string;
   baseURL: string;
   adapter: ResponsesAdapter;
-  fetch?: typeof globalThis.fetch;
+  fetch?: Fetch;
 }
 
 export interface RequestOptions {
@@ -12,12 +14,11 @@ export interface RequestOptions {
 }
 
 export interface ResponsesClient {
-  readonly endpoint?: string;
+  endpoint: string;
   create(
     params: ResponseCreateParams,
     options?: RequestOptions,
   ): Promise<ResponsesResponse>;
-
   stream(
     params: ResponseCreateParams,
     options?: RequestOptions,
@@ -29,17 +30,23 @@ export interface ResponseCreateParams {
   input: string | ResponseInputItem[];
   instructions?: string;
   tools?: FunctionTool[];
-  tool_choice?: 'auto' | 'none' | 'required' | { type: 'function'; name: string };
+  tool_choice?:
+    | 'auto'
+    | 'none'
+    | 'required'
+    | { type: 'function'; name: string };
   parallel_tool_calls?: boolean;
   store?: boolean;
   max_output_tokens?: number;
   include?: string[];
-  reasoning?: { effort: string };
+  reasoning?: {
+    effort: string;
+  };
 }
 
-export type AdapterRequest = ResponseCreateParams & {
+export interface AdapterRequest extends ResponseCreateParams {
   stream: boolean;
-};
+}
 
 export interface ResponsesAdapter {
   encodeRequest(params: AdapterRequest): unknown;
@@ -83,10 +90,18 @@ export interface FunctionCallOutput {
 
 export interface ResponsesResponse {
   id: string;
-  status: 'queued' | 'in_progress' | 'completed' | 'failed' | 'cancelled' | 'incomplete';
+  status:
+    | 'queued'
+    | 'in_progress'
+    | 'completed'
+    | 'failed'
+    | 'cancelled'
+    | 'incomplete';
   output: ResponseOutputItem[];
   error?: ResponseError | null;
-  incomplete_details?: { reason?: string } | null;
+  incomplete_details?: {
+    reason?: string;
+  } | null;
   usage?: ResponseUsage | null;
 }
 
@@ -122,8 +137,14 @@ export interface ResponseOutputMessage {
 export interface ResponseReasoningItem {
   type: 'reasoning';
   id: string;
-  summary: { type: 'summary_text'; text: string }[];
-  content?: { type: 'reasoning_text'; text: string }[];
+  summary: {
+    type: 'summary_text';
+    text: string;
+  }[];
+  content?: {
+    type: 'reasoning_text';
+    text: string;
+  }[];
   encrypted_content?: string | null;
 }
 
@@ -175,6 +196,9 @@ export type ResponseStreamEvent =
     item: ResponseOutputItem;
   }
   | {
-    type: 'response.completed' | 'response.failed' | 'response.incomplete';
+    type:
+      | 'response.completed'
+      | 'response.failed'
+      | 'response.incomplete';
     response: ResponsesResponse;
   };

@@ -1,182 +1,151 @@
 import { randomUUID } from 'node:crypto';
 import fs, { type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { isObject } from './guards.ts';
 import { isWindows } from './env.ts';
 
-export interface AtomicWriteOptions {
-  mode?: number;
-  signal?: AbortSignal;
-}
-
-async function resolveMode(target: string, explicit?: number): Promise<number | undefined> {
+/**
+ * 读取并解析 JSON，不存在时返回 null
+ */
+export async function readJson<T>(
+  path: string, parse?: (value: unknown) => T,
+): Promise<T | null> {
+  let text: string;
   try {
-    const stat = await fs.lstat(target);
-    if (!stat.isFile()) {
-      throw new Error(
-        `Atomic writes require a regular file: ${target}`
-      );
-    }
-    return explicit ?? (stat.mode & 0o7777);
+    text = await fs.readFile(path, 'utf8');
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return explicit;
-    }
-    throw error;
-  }
-}
-
-async function syncDirectory(directory: string): Promise<void> {
-  if (isWindows()) {
-    return;
-  }
-  let handle: FileHandle | null = null;
-  try {
-    handle = await fs.open(directory, 'r');
-    await handle.sync();
-  } catch {
-    // 有些文件系统或网络盘不支持对目录 fsync
-  } finally {
-    await handle?.close().catch(() => {});
-  }
-}
-
-async function renameWithRetry(
-  from: string,
-  to: string,
-  signal?: AbortSignal,
-): Promise<void> {
-  for (let attempt = 0;;attempt += 1) {
-    signal?.throwIfAborted();
-    try {
-      await fs.rename(from, to);
-      return;
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      const transient = code === 'EPERM' || code === 'EBUSY' || code === 'EACCES';
-      if (!isWindows() || !transient || attempt >= 5) {
-        throw error;
-      }
-      await delay(20 * (attempt + 1), signal);
-    }
-  }
-}
-
-function delay(ms: number, signal?: AbortSignal): Promise<void> {
-  signal?.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(finish, ms);
-    const abort = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', abort);
-      reject(signal?.reason);
-    };
-    function finish(): void {
-      signal?.removeEventListener('abort', abort);
-      resolve();
-    }
-    signal?.addEventListener('abort', abort, { once: true });
-  });
-}
-
-export async function writeFileAtomic(
-  target: string,
-  data: string | Uint8Array,
-  options: AtomicWriteOptions = {},
-): Promise<void> {
-  const { mode, signal } = options;
-  signal?.throwIfAborted();
-
-  const directory = dirname(target);
-  const fileMode = await resolveMode(target, mode);
-
-  await fs.mkdir(directory, { recursive: true });
-
-  const temporary = join(directory, `.${basename(target).slice(0, 64)}.${randomUUID()}.tmp`);
-  let handle: FileHandle | null = null;
-  let created = false;
-  try {
-    handle = await fs.open(temporary, 'wx', fileMode ?? 0o666);
-    created = true;
-    await handle.writeFile(data);
-    if (fileMode !== undefined && !isWindows()) {
-      await handle.chmod(fileMode);
-    }
-    await handle.sync();
-    await handle.close();
-    handle = null;
-    signal?.throwIfAborted();
-    await renameWithRetry(temporary, target, signal);
-    created = false;
-    await syncDirectory(directory);
-  } catch (error) {
-    await handle?.close().catch(() => {});
-    if (created) {
-      await fs.unlink(temporary).catch(() => {});
-    }
-    throw error;
-  }
-}
-
-type JsonParse<T> = (value: unknown) => T;
-
-function serializeJson(path: string, data: unknown): string {
-  try {
-    const content = JSON.stringify(data, null, 2);
-    if (content === undefined) {
-      throw new TypeError('Value is not JSON serializable');
-    }
-    return `${content}\n`;
-  } catch (error) {
-    throw new Error(`Cannot serialize JSON for ${path}`, {
-      cause: error,
-    });
-  }
-}
-
-export async function readJson<T>(
-  path: string, parse?: JsonParse<T>,
-): Promise<T | null> {
-  let content: string;
-  try {
-    content = await fs.readFile(path, 'utf8');
-  } catch (error) {
-    if (isObject(error) && error.code === 'ENOENT') {
       return null;
     }
-    throw new Error(`Cannot read JSON file ${path}`, {
+    throw new Error(`Cannot read ${path}`, {
       cause: error,
     });
   }
-
-  if (content.charCodeAt(0) === 0xfeff) {
-    content = content.slice(1);
+  if (text.charCodeAt(0) === 0xfeff) {
+    text = text.slice(1);
   }
-
   let value: unknown;
   try {
-    value = JSON.parse(content);
+    value = JSON.parse(text);
   } catch (error) {
     throw new Error(`Invalid JSON in ${path}`, {
       cause: error,
     });
   }
-
-  return parse ? parse(value) : (value as T);
+  return parse ? parse(value) : value as T;
 }
 
-export async function writeJson(
-  path: string, data: unknown, options: AtomicWriteOptions = {},
-): Promise<void> {
-  options.signal?.throwIfAborted();
-  const content = serializeJson(path, data);
+/**
+ * 读取文本，不存在时返回 undefined
+ */
+export async function readText(
+  path: string,
+): Promise<string | undefined> {
   try {
-    await writeFileAtomic(path, content, options);
+    return await fs.readFile(path, 'utf8');
   } catch (error) {
-    if (options.signal?.aborted) {
-      throw error;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return undefined;
     }
-    throw new Error(`Cannot write JSON file ${path}`, {
+    throw new Error(`Cannot read ${path}`, {
+      cause: error,
+    });
+  }
+}
+
+/**
+ * 序列化数据并原子写入文件
+ */
+export function writeJsonAtom(
+  path: string, value: unknown, mode = 0o600,
+): Promise<void> {
+  let text: string;
+  try {
+    const json = JSON.stringify(value, null, 2);
+    if (json === undefined) {
+      throw new TypeError('Value is not serializable');
+    }
+    text = `${json}\n`;
+  } catch (error) {
+    throw new Error(`Cannot serialize ${path}`, {
+      cause: error,
+    });
+  }
+  return writeAtom(path, text, mode);
+}
+
+/**
+ * 写入 UTF-8 文本
+ */
+export async function writeText(
+  path: string,
+  text: string,
+  mode = 0o600,
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    signal?.throwIfAborted();
+    await fs.mkdir(dirname(path), {
+      recursive: true, mode: 0o700,
+    });
+    await fs.writeFile(path, text, {
+      encoding: 'utf8',
+      mode,
+      ...(signal ? { signal } : {}),
+    });
+    signal?.throwIfAborted();
+    if (!isWindows()) {
+      await fs.chmod(path, mode);
+    }
+  } catch (error) {
+    throw new Error(`Cannot write ${path}`, {
+      cause: error,
+    });
+  }
+}
+
+/**
+ * 原子替换 UTF-8 文本
+ */
+export async function writeTextAtom(
+  path: string, text: string, mode = 0o600,
+): Promise<void> {
+  await writeAtom(path, text, mode);
+}
+
+/**
+ * 通过临时文件原子替换目标文件
+ */
+async function writeAtom(
+  path: string, text: string, mode: number,
+): Promise<void> {
+  const directory = dirname(path);
+  await fs.mkdir(directory, {
+    recursive: true, mode: 0o700,
+  });
+  const temp = join(
+    directory,
+    `.${basename(path)}.${randomUUID()}.tmp`,
+  );
+  let file: FileHandle | null = null;
+  let created = false;
+  try {
+    file = await fs.open(temp, 'wx', mode);
+    created = true;
+    await file.writeFile(text);
+    if (!isWindows()) {
+      await file.chmod(mode);
+    }
+    await file.sync();
+    await file.close();
+    file = null;
+    await fs.rename(temp, path);
+    created = false;
+  } catch (error) {
+    await file?.close().catch(() => {});
+    if (created) {
+      await fs.unlink(temp).catch(() => {});
+    }
+    throw new Error(`Cannot write ${path}`, {
       cause: error,
     });
   }

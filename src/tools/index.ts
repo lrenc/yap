@@ -1,0 +1,47 @@
+import {
+  readDirectoryTool,
+  readFileTool,
+  searchContentTool,
+} from './files/index.ts';
+import { ToolResultStore } from './results/index.ts';
+import type { Tool } from './types.ts';
+
+interface CreateToolsOptions {
+  directory?: string;
+  results: ToolResultStore;
+}
+
+/**
+ * 创建绑定到指定工作目录的默认工具集
+ */
+export function createTools({
+  directory = process.cwd(),
+  results,
+}: CreateToolsOptions): Tool[] {
+  return [
+    readFileTool(directory),
+    readDirectoryTool(directory, results),
+    searchContentTool(directory),
+  ];
+}
+
+export { defineTool } from './define.ts';
+export {
+  checkToolRequirements,
+  type ToolRequirementIssue,
+} from './system.ts';
+export {
+  readDirectoryTool,
+  readFileTool,
+  searchContentTool,
+} from './files/index.ts';
+export { ToolResultStore } from './results/index.ts';
+export type {
+  Tool,
+  ToolDefinition,
+  ToolDisplay,
+  ToolDisplayInput,
+  ToolRequirement,
+  ToolResult,
+} from './types.ts';
+export type { ToolResultArtifact } from './results/index.ts';

@@ -4,15 +4,13 @@ import { useTheme } from '../../theme/index.ts';
 
 export const PANEL_CHROME_ROWS = 3;
 
-export function Panel({
-  children,
-  footer,
-  height,
-}: {
-  children: ReactNode;
+interface PanelProps {
   footer?: string;
   height?: number;
-}) {
+  children: ReactNode;
+}
+
+export default function Panel({ footer, height, children }: PanelProps) {
   const theme = useTheme();
   return (
     <Box
@@ -34,25 +32,21 @@ export function Panel({
   );
 }
 
-export function PanelStatus({
+export function Status({
   busy,
   error,
 }: {
   busy: boolean;
-  error: string | undefined;
+  error: string | null;
 }) {
   const theme = useTheme();
   return (
     <>
       {busy ? (
-        <Text color={theme.colors.text.muted}>
-          Saving...
-        </Text>
+        <Text color={theme.colors.text.muted}>Saving...</Text>
       ) : null}
       {error ? (
-        <Text color={theme.colors.feedback.error}>
-          {error}
-        </Text>
+        <Text color={theme.colors.feedback.error}>{error}</Text>
       ) : null}
     </>
   );

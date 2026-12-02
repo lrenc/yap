@@ -4,7 +4,7 @@ import type { Theme } from './types.ts';
 export const darkTheme = {
   colors: {
     text: {
-      primary: palette.gray100,
+      primary: palette.logoWhite,
       secondary: palette.gray500,
       muted: palette.gray600,
     },
@@ -15,34 +15,35 @@ export const darkTheme = {
     },
     surface: {
       composer: palette.gray800,
-      userMessage: palette.gray850,
+      userMessage: palette.gray800,
     },
     role: {
       userPrompt: palette.gray500,
-      agent: palette.yellow,
-      path: palette.green,
+      agent: palette.logoBlue,
+      path: palette.logoGreen,
       refusal: palette.yellow,
       activity: palette.gray600,
     },
     selection: {
-      active: palette.blue,
+      active: palette.logoBlue,
       label: palette.gray400,
       detail: palette.gray600,
-      checked: palette.blue,
+      checked: palette.logoBlue,
     },
     markdown: {
-      heading: palette.blue,
-      subheading: palette.green,
-      link: palette.blue,
-      cursor: palette.blue,
+      heading: palette.logoBlue,
+      subheading: palette.logoBlueLight,
+      link: palette.logoBlue,
+      cursor: palette.logoBlue,
+      strong: palette.yellow,
       inlineCode: palette.yellow,
       inlineCodeBackground: palette.gray900,
-      codeText: palette.gray100,
+      codeText: palette.logoWhite,
       codeBackground: palette.gray900,
-      treeBranch: palette.gray600,
-      tableHeaderRule: palette.gray600,
+      treeBranch: palette.logoBlueMuted,
+      tableHeaderRule: palette.logoBlueMuted,
       tableRowRule: palette.gray700,
-      tableColumnRule: palette.gray700,
+      tableColumnRule: palette.logoBlueMuted,
     },
     brand: {
       logo: {

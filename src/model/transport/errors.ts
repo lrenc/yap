@@ -1,7 +1,10 @@
 export class TimeoutError extends Error {
-  constructor(message: string) {
+  timeout: number;
+
+  constructor(message: string, timeout: number) {
     super(message);
     this.name = 'TimeoutError';
+    this.timeout = timeout;
   }
 }
 

@@ -1,3 +1,6 @@
+/**
+ * 为异步事件流补充取消时的清理逻辑
+ */
 export function cancellable<T>(
   events: AsyncGenerator<T>,
   cancel: () => Promise<unknown>,
@@ -5,14 +8,22 @@ export function cancellable<T>(
   const finish = events.return.bind(events);
   const fail = events.throw.bind(events);
 
-  events.return = value => {
+  events.return = async value => {
     const cleanup = cancel();
-    return finish(value).finally(() => cleanup);
+    try {
+      return await finish(value);
+    } finally {
+      await cleanup;
+    }
   };
 
-  events.throw = error => {
+  events.throw = async error => {
     const cleanup = cancel();
-    return fail(error).finally(() => cleanup);
+    try {
+      return await fail(error);
+    } finally {
+      await cleanup;
+    }
   };
   return events;
 }

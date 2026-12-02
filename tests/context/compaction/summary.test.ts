@@ -1,217 +1,119 @@
 import { describe, expect, test } from 'bun:test';
-import { summarize } from '../../../src/context/compaction/summary.ts';
-import { summaryMessages } from '../../../src/context/history.ts';
+import {
+  serializeSummaryInput,
+  summarize,
+} from '@/context/compaction/summary.ts';
 import type {
-  ResponsesResponse,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../../src/model/api/responses/types.ts';
-import { clientWithCreate, textResponse } from '../helpers.ts';
+} from '@/model/api/responses/types.ts';
+import type { AgentModel } from '@/model/types.ts';
 
-const user: ResponseInputItem = {
-  role: 'user',
-  content: 'source message',
+const model: AgentModel = {
+  id: 'test',
+  name: 'Test',
+  providerId: 'test',
+  api: 'responses',
+  client: undefined as never,
+  contextWindow: 2_000,
+  reasoningEfforts: ['none'],
+  params: { max_output_tokens: 100 },
+  compaction: {
+    inputLimitRatio: 0.05,
+    triggerRatio: 0.9,
+    keepRecentMinRatio: 0.03,
+    keepRecentTargetRatio: 0.05,
+    summaryMaxTokens: 100,
+    safetyMarginTokens: 0,
+  },
 };
 
-const reasoning: ResponseInputItem = {
-  type: 'reasoning',
-  id: 'reasoning_1',
-  summary: [{ type: 'summary_text', text: 'private reasoning' }],
-};
-
-describe('summarize', () => {
-  test('requests a stored-off summary and filters reasoning items', async () => {
-    let request!: ResponseCreateParams;
-    const client = clientWithCreate(async params => {
-      request = params;
-      return textResponse('summary', ' Consolidated summary ');
-    });
-
-    const result = await summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user, reasoning],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    });
-
-    expect(result).toBe('Consolidated summary');
-    expect(request.model).toBe('test-model');
-    expect(request.store).toBe(false);
-    expect(request.max_output_tokens).toBe(4_096);
-    expect(request.instructions).toContain(
-      'Create a concise continuation brief from the supplied conversation records.'
-    );
-    expect(request.input).toEqual([user]);
-  });
-
-  test('passes a previous summary and native history in order', async () => {
-    let request!: ResponseCreateParams;
-    const client = clientWithCreate(async params => {
-      request = params;
-      return textResponse('summary', 'Consolidated summary');
-    });
-
-    await summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user, reasoning],
-      summary: 'previous summary',
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-      requestConfig: { instructions: 'Main task instructions' },
-    });
-
-    expect(request.input).toEqual([
-      ...summaryMessages('previous summary'),
-      user,
-    ]);
-    expect(request.instructions).not.toContain('Main task instructions');
-  });
-
-  test('rejects empty source material without calling the client', async () => {
-    let called = false;
-    const client = clientWithCreate(async () => {
-      called = true;
-      return textResponse();
-    });
-
-    await expect(summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('No content to summarize');
-
-    expect(called).toBe(false);
-  });
-
-  test('rejects a non-completed response', async () => {
-    const client = clientWithCreate(async () => textResponse(
-      'failed',
-      'ignored',
-      'failed',
-    ));
-
-    await expect(summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('Summary failed: failed');
-  });
-
-  test('rejects tool calls and refusals in the summary', async () => {
-    const toolCall: ResponsesResponse = {
-      id: 'tool',
-      status: 'completed',
-      output: [{
+describe('summary serialization', () => {
+  test('serializes visible conversation records in order', () => {
+    const items: ResponseInputItem[] = [
+      { role: 'user', content: 'inspect the project' },
+      {
+        type: 'reasoning',
+        id: 'reasoning',
+        summary: [{ type: 'summary_text', text: 'private reasoning' }],
+      },
+      {
         type: 'function_call',
-        call_id: 'call_1',
-        name: 'lookup',
-        arguments: '{}',
-      }],
-    };
-    const toolClient = clientWithCreate(async () => toolCall);
-    await expect(summarize({
-      client: toolClient,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('Summary must not contain tool calls');
-
-    const refusal: ResponsesResponse = {
-      id: 'refusal',
-      status: 'completed',
-      output: [{
+        call_id: 'call-1',
+        name: 'read',
+        arguments: '{"path":"src/index.ts"}',
+      },
+      {
+        type: 'function_call_output',
+        call_id: 'call-1',
+        output: 'export const value = 1;',
+      },
+      {
         type: 'message',
-        id: 'message_refusal',
+        id: 'message',
         role: 'assistant',
-        content: [{ type: 'refusal', refusal: 'not allowed' }],
-      }],
-    };
-    const refusalClient = clientWithCreate(async () => refusal);
-    await expect(summarize({
-      client: refusalClient,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('Summary refused: not allowed');
+        content: [{ type: 'output_text', text: 'The file is small.' }],
+      },
+    ];
+
+    expect(serializeSummaryInput(items)).toBe([
+      '[User]: inspect the project',
+      '[Assistant tool call call_id=call-1]: '
+        + 'read {"path":"src/index.ts"}',
+      '[Tool result call_id=call-1]: export const value = 1;',
+      '[Assistant]: The file is small.',
+    ].join('\n\n'));
   });
 
-  test('rejects an empty summary response', async () => {
-    const client = clientWithCreate(async () => ({
-      id: 'empty',
-      status: 'completed',
-      output: [],
-    }));
+  test('truncates oversized tool results', () => {
+    const output = 'x'.repeat(2_500);
+    const text = serializeSummaryInput([{
+      type: 'function_call_output',
+      call_id: 'call-1',
+      output,
+    }]);
 
-    await expect(summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('Summary must not be empty');
+    expect(text).toContain('x'.repeat(2_000));
+    expect(text).toContain('500 more characters truncated');
+    expect(text).not.toContain(output);
   });
 
-  test('checks the budget before calling the client', async () => {
-    let called = false;
-    const client = clientWithCreate(async () => {
-      called = true;
-      return textResponse();
+  test('wraps conversation and previous summary as tagged text', async () => {
+    let request: ResponseCreateParams | undefined;
+    await summarize({
+      client: {
+        endpoint: 'https://example.test/responses',
+        async create(params) {
+          request = structuredClone(params);
+          return {
+            id: 'summary',
+            status: 'completed',
+            output: [{
+              type: 'message',
+              id: 'summary-message',
+              role: 'assistant',
+              content: [{ type: 'output_text', text: 'checkpoint' }],
+            }],
+          };
+        },
+        async stream() {
+          throw new Error('not used');
+        },
+      },
+      model,
+      prefix: [{ role: 'user', content: 'new work' }],
+      previousSummary: 'older checkpoint',
+      maxSummaryTokens: 100,
+      safetyMarginTokens: 0,
+      signal: new AbortController().signal,
     });
 
-    await expect(summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 10,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 0,
-      signal: new AbortController().signal,
-    })).rejects.toThrow('Summary input exceeds the context budget');
-
-    expect(called).toBe(false);
-  });
-
-  test('does not call the client after cancellation', async () => {
-    const controller = new AbortController();
-    controller.abort();
-    let called = false;
-    const client = clientWithCreate(async () => {
-      called = true;
-      return textResponse();
-    });
-
-    await expect(summarize({
-      client,
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      prefix: [user],
-      maxSummaryTokens: 4_096,
-      margin: 8_192,
-      signal: controller.signal,
-    })).rejects.toThrow();
-
-    expect(called).toBe(false);
+    expect(typeof request?.input).toBe('string');
+    expect(request?.input).toContain(
+      '<conversation>\n[User]: new work\n</conversation>',
+    );
+    expect(request?.input).toContain(
+      '<previous-summary>\nolder checkpoint\n</previous-summary>',
+    );
   });
 });

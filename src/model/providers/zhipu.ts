@@ -1,20 +1,31 @@
 import { isObject, isSafeInteger } from '../../utils/guards.ts';
 import { ResponsesError } from '../api/responses/errors.ts';
-import type { Provider } from '../types.ts';
 import type {
   AdapterRequest,
+  FunctionTool,
   ResponseInputItem,
   ResponseOutputMessage,
   ResponsesAdapter,
 } from '../api/responses/types.ts';
+import type { Provider } from '../types.ts';
 
+type MutableRequest = AdapterRequest & {
+  tools?: FunctionTool[];
+};
+
+/**
+ * 将标准 Responses 请求转换为智谱支持的请求格式
+ */
 function encodeRequest(params: AdapterRequest): Record<string, unknown> {
-  const request = structuredClone(params);
-  delete request.parallel_tool_calls;
-  delete request.include;
-  for (const tool of request.tools ?? []) {
-    delete tool.strict;
-  }
+  const request = structuredClone(params) as MutableRequest;
+  Reflect.deleteProperty(request, 'parallel_tool_calls');
+  Reflect.deleteProperty(request, 'include');
+
+  const tools = request.tools?.map(tool => {
+    const encoded = structuredClone(tool);
+    Reflect.deleteProperty(encoded, 'strict');
+    return encoded;
+  });
   const input = typeof request.input === 'string'
     ? request.input
     : request.input.map(encodeInputItem).filter(item => item !== null);
@@ -26,16 +37,20 @@ function encodeRequest(params: AdapterRequest): Record<string, unknown> {
     && toolChoice !== 'none'
   ) {
     throw new ResponsesError(
-      'Responses supports only auto or none tool_choice'
+      'Responses supports only auto or none tool_choice',
     );
   }
 
   return {
     ...request,
     input,
+    ...(tools === undefined ? {} : { tools }),
   };
 }
 
+/**
+ * 转换智谱不兼容的输入项和 reasoning 内容
+ */
 function encodeInputItem(item: ResponseInputItem): unknown | null {
   if ('role' in item && 'content' in item) {
     return {
@@ -80,6 +95,9 @@ function encodeInputItem(item: ResponseInputItem): unknown | null {
   }
 }
 
+/**
+ * 将响应内容片段转换为智谱可接受的 output_text
+ */
 function encodeContent(
   content: string | ResponseOutputMessage['content'],
 ): string | Record<string, unknown>[] {
@@ -93,6 +111,9 @@ function encodeContent(
   ));
 }
 
+/**
+ * 归一化智谱响应中的输出项和 reasoning 结构
+ */
 function normalizeResponse(value: unknown): unknown {
   if (!isObject(value) || !Array.isArray(value.output)) {
     return value;
@@ -105,6 +126,9 @@ function normalizeResponse(value: unknown): unknown {
   };
 }
 
+/**
+ * 按事件类型归一化智谱流式载荷
+ */
 function normalizeEvent(
   value: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -126,6 +150,9 @@ function normalizeEvent(
   return event;
 }
 
+/**
+ * 补全输出项 ID，并将对象形式的内容转换为数组
+ */
 function normalizeOutputItem(
   value: unknown,
   outputIndex: number | undefined,
@@ -135,7 +162,7 @@ function normalizeOutputItem(
   }
 
   const item = structuredClone(value);
-  delete item.status;
+  Reflect.deleteProperty(item, 'status');
   switch (item.type) {
     case 'message': {
       if (typeof item.id !== 'string') {

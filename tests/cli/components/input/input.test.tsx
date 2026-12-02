@@ -1,43 +1,11 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { useState } from 'react';
-import { Box } from 'ink';
+import { Box, Text } from 'ink';
 import { render } from 'ink-testing-library';
-import { Input } from '../../../../src/cli/components/input/input.tsx';
-import { createDraft } from '../../../../src/cli/state/input.ts';
-import type { Draft } from '../../../../src/cli/types.ts';
-
-async function waitForRender(): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, 0));
-}
-
-function ControlledInput({
-  focus = true,
-  initialValue = '',
-  onChange,
-  onSubmit,
-}: {
-  focus?: boolean;
-  initialValue?: string;
-  onChange?: (draft: Draft) => void;
-  onSubmit?: (value: string) => void;
-}) {
-  const [draft, setDraft] = useState<Draft>(
-    () => createDraft(initialValue),
-  );
-
-  return (
-    <Input
-      draft={draft}
-      focus={focus}
-      onDraftChange={next => {
-        setDraft(next);
-        onChange?.(next);
-      }}
-      placeholder=''
-      onSubmit={onSubmit}
-    />
-  );
-}
+import Input, {
+  type InputProps,
+} from '@/cli/components/input/index.tsx';
+import type { DraftChangeReason } from '@/cli/types.ts';
 
 describe('Input', () => {
   let rendered: ReturnType<typeof render> | null = null;
@@ -47,64 +15,40 @@ describe('Input', () => {
     rendered = null;
   });
 
-  test('renders the placeholder when the input is empty', async () => {
+  test('renders prefix and placeholder', async () => {
     rendered = render(
-      <Box width={20}>
-        <Input
-          draft={createDraft('')}
-          focus
+      <Box width={30}>
+        <Harness
+          prefix='› '
+          prefixColor='blue'
           placeholder='Ask anything...'
+          paddingX={1}
         />
       </Box>,
     );
     await waitForRender();
 
-    expect(rendered.lastFrame()).toContain('Ask anything...');
+    expect(rendered.lastFrame()).toContain('› Ask anything...');
   });
 
-  test('grows to fit content below the row limit', async () => {
+  test('renders a custom prefix node', async () => {
     rendered = render(
-      <Box width={20}>
-        <Input
-          draft={createDraft('one\ntwo\nthree\nfour')}
-          focus
-          placeholder=''
+      <Box width={30}>
+        <Harness
+          prefix={<Text color='red'>! </Text>}
+          initialValue='blocked'
         />
       </Box>,
     );
     await waitForRender();
 
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('one');
-    expect(frame).toContain('two');
-    expect(frame).toContain('three');
-    expect(frame).toContain('four');
+    expect(rendered.lastFrame()).toContain('! blocked');
   });
 
-  test('scrolls the viewport when content exceeds maxRows', async () => {
+  test('edits the controlled value', async () => {
     rendered = render(
       <Box width={20}>
-        <Input
-          draft={createDraft('one\ntwo\nthree\nfour')}
-          focus
-          maxRows={3}
-          placeholder=''
-        />
-      </Box>,
-    );
-    await waitForRender();
-
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('two');
-    expect(frame).toContain('three');
-    expect(frame).toContain('four');
-    expect(frame).not.toContain('one');
-  });
-
-  test('edits the draft from terminal input', async () => {
-    rendered = render(
-      <Box width={20}>
-        <ControlledInput />
+        <Harness />
       </Box>,
     );
     await waitForRender();
@@ -115,10 +59,51 @@ describe('Input', () => {
     expect(rendered.lastFrame()).toContain('hello');
   });
 
+  test('copies with Cmd+C without inserting c', async () => {
+    let copied = 0;
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          initialValue='draft'
+          onCopy={() => {
+            copied += 1;
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('\x1b[99;9u');
+    await waitForRender();
+
+    expect(copied).toBe(1);
+    expect(rendered.lastFrame()).toContain('draft');
+    expect(rendered.lastFrame()).not.toContain('draftc');
+  });
+
+  test('syncs values replaced by the parent', async () => {
+    rendered = render(
+      <Box width={20}>
+        <Input value='first' onChange={() => {}} />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.rerender(
+      <Box width={20}>
+        <Input value='second' onChange={() => {}} />
+      </Box>,
+    );
+    await waitForRender();
+
+    expect(rendered.lastFrame()).toContain('second');
+    expect(rendered.lastFrame()).not.toContain('first');
+  });
+
   test('applies rapid text and cursor events in order', async () => {
     rendered = render(
       <Box width={20}>
-        <ControlledInput />
+        <Harness />
       </Box>,
     );
     await waitForRender();
@@ -136,7 +121,7 @@ describe('Input', () => {
   test('applies rapid backspaces independently', async () => {
     rendered = render(
       <Box width={20}>
-        <ControlledInput initialValue='abc' />
+        <Harness initialValue='abc' />
       </Box>,
     );
     await waitForRender();
@@ -149,31 +134,55 @@ describe('Input', () => {
     expect(rendered.lastFrame()).not.toContain('ab');
   });
 
-  test('submits the current value with Enter', async () => {
-    let submitted = '';
+  test('submits the latest value and clears by default', async () => {
+    const changes: [string, DraftChangeReason][] = [];
+    const submitted: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput
-          onSubmit={value => {
-            submitted = value;
+        <Harness
+          onChange={(value, reason) => {
+            changes.push([value, reason]);
           }}
+          onSubmit={value => submitted.push(value)}
         />
       </Box>,
     );
     await waitForRender();
 
     rendered.stdin.write('hello');
-    await waitForRender();
     rendered.stdin.write('\r');
     await waitForRender();
 
-    expect(submitted).toBe('hello');
+    expect(submitted).toEqual(['hello']);
+    expect(changes).toContainEqual(['hello', 'input']);
+    expect(changes).toContainEqual(['', 'submit']);
+    expect(rendered.lastFrame()).not.toContain('hello');
   });
 
-  test('keeps the draft when no submit handler is provided', async () => {
+  test('can keep the value after submission', async () => {
+    const submitted: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput />
+        <Harness
+          initialValue='keep'
+          clearOnSubmit={false}
+          onSubmit={value => submitted.push(value)}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('\r');
+    await waitForRender();
+
+    expect(submitted).toEqual(['keep']);
+    expect(rendered.lastFrame()).toContain('keep');
+  });
+
+  test('keeps input when no submit handler is provided', async () => {
+    rendered = render(
+      <Box width={20}>
+        <Harness />
       </Box>,
     );
     await waitForRender();
@@ -184,96 +193,29 @@ describe('Input', () => {
     expect(rendered.lastFrame()).toContain('hello');
   });
 
-  test('submits the latest text when Enter follows immediately', async () => {
-    let submitted = '';
-    rendered = render(
-      <Box width={20}>
-        <ControlledInput
-          onSubmit={value => {
-            submitted = value;
-          }}
-        />
-      </Box>,
-    );
-    await waitForRender();
-
-    rendered.stdin.write('hello');
-    rendered.stdin.write('\r');
-    await waitForRender();
-
-    expect(submitted).toBe('hello');
-  });
-
-  test('clears the draft between submissions in the same batch', async () => {
+  test('handles multiple submissions in one terminal batch', async () => {
     const submitted: string[] = [];
     rendered = render(
-      <Box width={20}>
-        <ControlledInput
-          onSubmit={value => {
-            submitted.push(value);
-          }}
-        />
+      <Box width={30}>
+        <Harness onSubmit={value => submitted.push(value)} />
       </Box>,
     );
     await waitForRender();
 
-    rendered.stdin.write('first');
-    rendered.stdin.write('\r');
-    rendered.stdin.write('second');
-    rendered.stdin.write('\r');
+    rendered.stdin.write('first\rsecond\r');
     await waitForRender();
 
     expect(submitted).toEqual(['first', 'second']);
     expect(rendered.lastFrame()).not.toContain('firstsecond');
   });
 
-  test('submits consecutive Enters from one terminal batch', async () => {
-    const submitted: string[] = [];
+  test('inserts newlines with Shift+Enter in multiline mode', async () => {
+    const changes: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput
-          onSubmit={value => {
-            submitted.push(value);
-          }}
-        />
-      </Box>,
-    );
-    await waitForRender();
-
-    rendered.stdin.write('hello');
-    rendered.stdin.write('\r\r');
-    await waitForRender();
-
-    expect(submitted).toEqual(['hello', '']);
-  });
-
-  test('submits text and Enter boundaries from one terminal batch', async () => {
-    const submitted: string[] = [];
-    rendered = render(
-      <Box width={20}>
-        <ControlledInput
-          onSubmit={value => {
-            submitted.push(value);
-          }}
-        />
-      </Box>,
-    );
-    await waitForRender();
-
-    rendered.stdin.write('first\r\nsecond\r');
-    await waitForRender();
-
-    expect(submitted).toEqual(['first', 'second']);
-    expect(rendered.lastFrame()).not.toContain('firstsecond');
-  });
-
-  test('inserts a newline with Shift+Enter', async () => {
-    let submitted = false;
-    rendered = render(
-      <Box width={20}>
-        <ControlledInput
-          onSubmit={() => {
-            submitted = true;
+        <Harness
+          onChange={value => {
+            changes.push(value);
           }}
         />
       </Box>,
@@ -281,25 +223,87 @@ describe('Input', () => {
     await waitForRender();
 
     rendered.stdin.write('one');
-    await waitForRender();
     rendered.stdin.write('\x1b[13;2u');
-    await waitForRender();
     rendered.stdin.write('two');
     await waitForRender();
 
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('one');
-    expect(frame).toContain('two');
-    expect(submitted).toBe(false);
+    expect(changes.at(-1)).toBe('one\ntwo');
+    expect(rendered.lastFrame()).toContain('one');
+    expect(rendered.lastFrame()).toContain('two');
   });
 
-  test('preserves and displays consecutive newlines', async () => {
-    const captured: { draft: Draft | null } = { draft: null };
+  test('ignores newline keys in single-line mode', async () => {
+    const changes: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput
-          onChange={next => {
-            captured.draft = next;
+        <Harness
+          multiline={false}
+          onChange={value => {
+            changes.push(value);
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('one');
+    rendered.stdin.write('\x1b[13;2u');
+    rendered.stdin.write('two');
+    await waitForRender();
+
+    expect(changes.at(-1)).toBe('onetwo');
+  });
+
+  test('ignores vertical movement in single-line mode', async () => {
+    const changes: string[] = [];
+    rendered = render(
+      <Box width={3}>
+        <Harness
+          initialValue='abcdef'
+          multiline={false}
+          onChange={value => {
+            changes.push(value);
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('\x1b[A');
+    rendered.stdin.write('X');
+    await waitForRender();
+
+    expect(changes.at(-1)).toBe('abcdefX');
+  });
+
+  test('inserts newlines with Alt+Enter in multiline mode', async () => {
+    const changes: string[] = [];
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          onChange={value => {
+            changes.push(value);
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('one');
+    rendered.stdin.write('\x1b\r');
+    rendered.stdin.write('two');
+    await waitForRender();
+
+    expect(changes.at(-1)).toBe('one\ntwo');
+  });
+
+  test('preserves consecutive newlines', async () => {
+    const changes: string[] = [];
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          onChange={value => {
+            changes.push(value);
           }}
         />
       </Box>,
@@ -311,102 +315,69 @@ describe('Input', () => {
     rendered.stdin.write('x');
     await waitForRender();
 
-    expect(captured.draft?.value).toBe('a\n\n\nx');
-    expect(rendered.lastFrame()).toBe('a\n\n\nx');
+    expect(changes.at(-1)).toBe('a\n\n\nx');
+    expect(rendered.lastFrame()).toContain('x');
   });
 
   test('moves vertically between input lines', async () => {
     rendered = render(
       <Box width={20}>
-        <ControlledInput />
+        <Harness initialValue={'one\ntwo'} />
       </Box>,
     );
     await waitForRender();
 
-    rendered.stdin.write('one');
-    await waitForRender();
-    rendered.stdin.write('\x1b[13;2u');
-    await waitForRender();
-    rendered.stdin.write('two');
-    await waitForRender();
     rendered.stdin.write('\x1b[A');
     await waitForRender();
     rendered.stdin.write('X');
     await waitForRender();
 
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('oneX');
-    expect(frame).toContain('two');
+    expect(rendered.lastFrame()).toContain('oneX');
+    expect(rendered.lastFrame()).toContain('two');
   });
 
-  test('inserts a newline with Alt+Enter', async () => {
+  test('keeps the draft when vertical movement is unavailable', async () => {
     rendered = render(
       <Box width={20}>
-        <ControlledInput />
+        <Harness initialValue='only line' />
       </Box>,
     );
     await waitForRender();
 
-    rendered.stdin.write('one');
-    await waitForRender();
-    rendered.stdin.write('\x1b\r');
-    await waitForRender();
-    rendered.stdin.write('two');
+    rendered.stdin.write('\x1b[A');
     await waitForRender();
 
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('one');
-    expect(frame).toContain('two');
+    expect(rendered.lastFrame()).toContain('only line');
   });
 
-  test('does not insert a Kitty protocol response into the input', async () => {
+  test('lets navigation handlers consume arrow keys', async () => {
+    const directions: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput />
-      </Box>,
-    );
-    await waitForRender();
-
-    rendered.stdin.write('\x1b[?0u');
-    rendered.stdin.write('hello');
-    await waitForRender();
-
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('hello');
-    expect(frame).not.toContain('[?0u');
-  });
-
-  test('ignores Kitty key release events', async () => {
-    let submits = 0;
-    rendered = render(
-      <Box width={20}>
-        <ControlledInput
-          onSubmit={() => {
-            submits += 1;
+        <Harness
+          onNavigate={direction => {
+            directions.push(direction);
+            return true;
           }}
         />
       </Box>,
     );
     await waitForRender();
 
-    rendered.stdin.write('\x1b[13u');
-    rendered.stdin.write('\x1b[13;1:3u');
+    rendered.stdin.write('\x1b[A');
+    rendered.stdin.write('\x1b[B');
     await waitForRender();
 
-    expect(submits).toBe(1);
+    expect(directions).toEqual(['up', 'down']);
   });
 
-  test('inserts pasted line breaks and tabs literally', async () => {
-    let submitted = false;
-    const captured: { draft: Draft | null } = { draft: null };
+  test('preserves pasted line breaks', async () => {
+    const changes: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput
-          onChange={next => {
-            captured.draft = next;
-          }}
-          onSubmit={() => {
-            submitted = true;
+        <Harness
+          onChange={value => {
+            changes.push(value);
           }}
         />
       </Box>,
@@ -416,47 +387,135 @@ describe('Input', () => {
     rendered.stdin.write('\x1b[200~a\rb\tc\x1b[201~');
     await waitForRender();
 
-    const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('a');
-    expect(frame).toContain('b');
-    expect(frame).toContain('c');
-    expect(captured.draft?.value).toBe('a\rb\tc');
-    expect(submitted).toBe(false);
+    expect(changes.at(-1)).toBe('a\rb\tc');
   });
 
-  test('ignores input while unfocused', async () => {
+  test('removes pasted line breaks in single-line mode', async () => {
+    const changes: string[] = [];
     rendered = render(
       <Box width={20}>
-        <ControlledInput focus={false} />
+        <Harness
+          multiline={false}
+          onChange={value => {
+            changes.push(value);
+          }}
+        />
       </Box>,
     );
     await waitForRender();
 
-    rendered.stdin.write('hidden');
+    rendered.stdin.write('\x1b[200~a\rb\nc\x1b[201~');
     await waitForRender();
 
+    expect(changes.at(-1)).toBe('abc');
+  });
+
+  test('ignores input while disabled', async () => {
+    let submits = 0;
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          initialValue='locked'
+          disabled
+          onSubmit={() => {
+            submits += 1;
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('hidden\r');
+    await waitForRender();
+
+    expect(rendered.lastFrame()).toContain('locked');
     expect(rendered.lastFrame()).not.toContain('hidden');
+    expect(submits).toBe(0);
+  });
+
+  test('scrolls the editable viewport when content exceeds maxRows', async () => {
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          initialValue={'one\ntwo\nthree\nfour'}
+          maxRows={3}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('two');
+    expect(frame).toContain('three');
+    expect(frame).toContain('four');
+    expect(frame).not.toContain('one');
   });
 
   test('reports escape as cancellation', async () => {
-    let escaped = 0;
+    let escapes = 0;
     rendered = render(
       <Box width={20}>
-        <Input
-          draft={createDraft('hello')}
-          focus
+        <Harness
           onEscape={() => {
-            escaped += 1;
+            escapes += 1;
           }}
-          placeholder=''
         />
       </Box>,
     );
     await waitForRender();
 
     rendered.stdin.write('\x1b[27u');
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await waitForRender();
 
-    expect(escaped).toBe(1);
+    expect(escapes).toBe(1);
+  });
+
+  test('ignores Kitty protocol responses and key releases', async () => {
+    let submits = 0;
+    rendered = render(
+      <Box width={20}>
+        <Harness
+          onSubmit={() => {
+            submits += 1;
+          }}
+        />
+      </Box>,
+    );
+    await waitForRender();
+
+    rendered.stdin.write('\x1b[?0u');
+    rendered.stdin.write('\x1b[13u');
+    rendered.stdin.write('\x1b[13;1:3u');
+    rendered.stdin.write('hello');
+    await waitForRender();
+
+    expect(submits).toBe(1);
+    expect(rendered.lastFrame()).toContain('hello');
+    expect(rendered.lastFrame()).not.toContain('[?0u');
   });
 });
+
+function Harness({
+  initialValue = '',
+  onChange,
+  ...props
+}: Omit<InputProps, 'value' | 'onChange'> & {
+  initialValue?: string;
+  onChange?: (value: string, reason: DraftChangeReason) => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+  return (
+    <Input
+      {...props}
+      value={value}
+      onChange={(next, reason) => {
+        setValue(next);
+        onChange?.(next, reason);
+      }}
+    />
+  );
+}
+
+function waitForRender(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}

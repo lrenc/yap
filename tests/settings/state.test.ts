@@ -1,0 +1,67 @@
+import { describe, expect, test } from 'bun:test';
+import { models } from '@/model/index.ts';
+import { configSchema } from '@/settings/schema.ts';
+import { createState } from '@/settings/state.ts';
+
+describe('createState', () => {
+  test('uses persisted values directly', () => {
+    const state = createState(configSchema.parse({
+      activeModelId: 'glm-5.4',
+      modelSettings: {
+        'glm-5.4': {
+          reasoningEffort: 'low',
+        },
+      },
+      activePrompt: 'review',
+      disabledTools: ['read_file', 'read_file'],
+    }), models, {
+      deepseek: 'missing',
+      zhipu: 'configured',
+    });
+
+    expect(state.model.id).toBe('glm-5.4');
+    expect(state.reasoningEffort).toBe('low');
+    expect(state.customReasoningEffort).toBe(true);
+    expect(state.prompt).toBe('review');
+    expect(state.disabledTools).toEqual(['read_file']);
+  });
+
+  test('uses defaults when configuration is missing', () => {
+    const state = createState(configSchema.parse({}), models, {
+      deepseek: 'missing',
+      zhipu: 'configured',
+    });
+
+    expect(state.model).toBe(models[0]!);
+    expect(state.reasoningEffort).toBe('high');
+    expect(state.customReasoningEffort).toBe(false);
+    expect(state.prompt).toBeNull();
+    expect(state.disabledTools).toEqual([]);
+  });
+
+  test('falls back from an unknown persisted model to the first catalog entry', () => {
+    const state = createState(configSchema.parse({
+      activeModelId: 'glm-5.3',
+      modelSettings: {
+        'glm-5.3': {
+          reasoningEffort: 'max',
+        },
+      },
+    }), models, {
+      deepseek: 'configured',
+      zhipu: 'configured',
+    });
+
+    expect(state.model.id).toBe('deepseek-flash');
+    expect(state.reasoningEffort).toBe('high');
+    expect(state.customReasoningEffort).toBe(false);
+  });
+
+  test('requires at least one model', () => {
+    expect(() => createState(
+      configSchema.parse({}),
+      [],
+      {},
+    )).toThrow('At least one model is required');
+  });
+});

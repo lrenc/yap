@@ -1,321 +1,121 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  test,
-} from 'bun:test';
-import {
-  chmod,
-  lstat,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  stat,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { afterEach, describe, expect, test } from 'bun:test';
 import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readJson, writeFileAtomic, writeJson } from '../../src/utils/file.ts';
+import {
+  readJson,
+  readText,
+  writeText,
+  writeTextAtom,
+  writeJsonAtom,
+} from '@/utils/file.ts';
 
-describe('writeFileAtomic', () => {
-  let root = '';
-
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'yap-write-test-'));
-  });
-
-  afterEach(async () => {
-    await rm(root, { recursive: true, force: true });
-  });
-
-  test('creates parent directories and writes text', async () => {
-    const target = join(root, 'nested', 'directory', 'settings.json');
-
-    await writeFileAtomic(target, '{"enabled":true}');
-
-    expect(await readFile(target, 'utf8')).toBe('{"enabled":true}');
-    expect(await readdir(join(root, 'nested', 'directory'))).toEqual([
-      'settings.json',
-    ]);
-  });
-
-  test('writes binary data without modification', async () => {
-    const target = join(root, 'data.bin');
-    const data = new Uint8Array([0, 1, 2, 253, 254, 255]);
-
-    await writeFileAtomic(target, data);
-
-    expect(new Uint8Array(await readFile(target))).toEqual(data);
-  });
-
-  test('replaces an existing file and leaves no temporary files', async () => {
-    const target = join(root, 'config.json');
-    await writeFile(target, 'old');
-
-    await writeFileAtomic(target, 'new');
-
-    expect(await readFile(target, 'utf8')).toBe('new');
-    expect(await readdir(root)).toEqual(['config.json']);
-  });
-
-  test('preserves the mode of an existing file', async () => {
-    if (process.platform === 'win32') {
-      return;
-    }
-
-    const target = join(root, 'private.json');
-    await writeFile(target, 'old', { mode: 0o640 });
-    await chmod(target, 0o640);
-
-    await writeFileAtomic(target, 'new');
-
-    expect((await stat(target)).mode & 0o777).toBe(0o640);
-  });
-
-  test('applies an explicit mode to a new file', async () => {
-    if (process.platform === 'win32') {
-      return;
-    }
-
-    const target = join(root, 'private.json');
-
-    await writeFileAtomic(target, 'new', { mode: 0o600 });
-
-    expect((await stat(target)).mode & 0o777).toBe(0o600);
-  });
-
-  test('rejects symbolic-link targets without changing either file', async () => {
-    if (process.platform === 'win32') {
-      return;
-    }
-
-    const target = join(root, 'target.json');
-    const link = join(root, 'link.json');
-    await writeFile(target, 'old');
-    await symlink(target, link);
-
-    await expect(writeFileAtomic(link, 'new')).rejects.toThrow(
-      'Atomic writes require a regular file',
-    );
-
-    expect((await lstat(link)).isSymbolicLink()).toBe(true);
-    expect(await readFile(target, 'utf8')).toBe('old');
-  });
-
-  test('rejects directory targets and cleans up', async () => {
-    const target = join(root, 'directory');
-    await mkdir(target);
-
-    await expect(writeFileAtomic(target, 'new')).rejects.toThrow(
-      'Atomic writes require a regular file',
-    );
-    expect(await readdir(root)).toEqual(['directory']);
-  });
-
-  test('does nothing when the signal is already aborted', async () => {
-    const target = join(root, 'aborted.json');
-    const controller = new AbortController();
-    controller.abort(new Error('cancelled'));
-
-    await expect(
-      writeFileAtomic(target, 'new', { signal: controller.signal }),
-    ).rejects.toThrow('cancelled');
-
-    expect(await readdir(root)).toEqual([]);
-  });
-
-  test('stops retrying when cancelled during a Windows rename delay', async () => {
-    const target = join(root, 'retry.json');
-    await writeFile(target, 'old');
-    const controller = new AbortController();
-    const originalPlatform = process.platform;
-    const originalRename = fs.rename;
-    let calls = 0;
-
-    Object.defineProperty(process, 'platform', {
-      configurable: true,
-      value: 'win32',
-    });
-    Object.defineProperty(fs, 'rename', {
-      configurable: true,
-      value: async () => {
-        calls += 1;
-        setTimeout(() => {
-          controller.abort(new Error('cancelled'));
-        }, 0);
-        const error = new Error('busy') as NodeJS.ErrnoException;
-        error.code = 'EPERM';
-        throw error;
-      },
-    });
-
-    try {
-      await expect(writeFileAtomic(target, 'new', {
-        signal: controller.signal,
-      })).rejects.toThrow('cancelled');
-    } finally {
-      Object.defineProperty(process, 'platform', {
-        configurable: true,
-        value: originalPlatform,
-      });
-      Object.defineProperty(fs, 'rename', {
-        configurable: true,
-        value: originalRename,
-      });
-    }
-
-    expect(calls).toBe(1);
-    expect(await readFile(target, 'utf8')).toBe('old');
-    expect(await readdir(root)).toEqual(['retry.json']);
-  });
-
-  test('cleans up the temporary file when writing data fails', async () => {
-    const target = join(root, 'invalid.json');
-
-    await expect(
-      writeFileAtomic(target, {} as never),
-    ).rejects.toThrow();
-
-    expect(await readdir(root)).toEqual([]);
-  });
-});
-
-async function captureError(action: () => Promise<unknown>): Promise<Error> {
-  try {
-    await action();
-  } catch (error) {
-    if (error instanceof Error) {
-      return error;
-    }
-    throw new Error(`Expected an Error, received ${String(error)}`);
-  }
-  throw new Error('Expected action to reject');
-}
-
-describe('JSON utilities', () => {
-  let root = '';
-
-  beforeEach(async () => {
-    root = await mkdtemp(join(tmpdir(), 'yap-json-test-'));
-  });
+describe('text file writers', () => {
+  let root: string | undefined;
 
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true });
+    if (root) {
+      await fs.rm(root, { recursive: true, force: true });
+      root = undefined;
+    }
   });
 
-  test('returns null for a missing file', async () => {
-    expect(await readJson(join(root, 'missing.json'))).toBeNull();
+  test('writeText creates and overwrites a regular text file', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
+    const path = join(root, 'nested', 'file.txt');
+
+    await writeText(path, 'first');
+    await writeText(path, 'second');
+
+    expect(await fs.readFile(path, 'utf8')).toBe('second');
+    expect((await fs.readdir(join(root, 'nested')))).toEqual(['file.txt']);
   });
 
-  test('reads JSON with a UTF-8 BOM', async () => {
-    const target = join(root, 'bom.json');
-    await writeFile(target, '\uFEFF{"enabled":true}', 'utf8');
+  test('writeTextAtom atomically replaces an existing file', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
+    const path = join(root, 'nested', 'file.txt');
 
-    expect(await readJson(target)).toEqual({ enabled: true });
+    await writeTextAtom(path, 'first');
+    await writeTextAtom(path, 'second');
+
+    expect(await fs.readFile(path, 'utf8')).toBe('second');
+    expect((await fs.readdir(join(root, 'nested')))).toEqual(['file.txt']);
   });
 
-  test('passes parsed JSON through a validation callback', async () => {
-    const target = join(root, 'settings.json');
-    await writeFile(target, '{"value":42}', 'utf8');
+  test('readText returns undefined for missing files and wraps read errors', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
 
-    const result = await readJson<number>(target, value => {
-      if (
-        typeof value !== 'object'
-        || value === null
-        || !('value' in value)
-        || typeof value.value !== 'number'
-      ) {
-        throw new TypeError('Invalid settings');
-      }
-      return value.value;
-    });
-
-    expect(result).toBe(42);
+    expect(await readText(join(root, 'missing.txt'))).toBeUndefined();
+    await fs.mkdir(join(root, 'directory'));
+    await expect(readText(join(root, 'directory')))
+      .rejects.toThrow('Cannot read');
   });
 
-  test('propagates validation callback errors unchanged', async () => {
-    const target = join(root, 'settings.json');
-    await writeFile(target, '{"value":42}', 'utf8');
-    const failure = new TypeError('Validation failed');
+  test('reads JSON with a BOM and passes parsed values to the validator', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-json-'));
+    const path = join(root, 'value.json');
+    await fs.writeFile(path, '\ufeff{"value":42}');
 
-    const error = await captureError(() => readJson(target, () => {
+    expect(await readJson(path)).toEqual({ value: 42 });
+    expect(await readJson(
+      path,
+      value => (value as { value: number }).value + 1,
+    )).toBe(43);
+  });
+
+  test('returns null for missing JSON and reports malformed JSON', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-json-'));
+    const missing = join(root, 'missing.json');
+    const invalid = join(root, 'invalid.json');
+    await fs.writeFile(invalid, '{');
+
+    expect(await readJson(missing)).toBeNull();
+    await expect(readJson(invalid))
+      .rejects.toThrow(`Invalid JSON in ${invalid}`);
+  });
+
+  test('propagates validator errors and wraps non-file read failures', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-json-'));
+    const path = join(root, 'value.json');
+    await fs.writeFile(path, '{}');
+    const failure = new Error('validation failed');
+
+    await expect(readJson(path, () => {
       throw failure;
-    }));
-
-    expect(error).toBe(failure);
+    })).rejects.toBe(failure);
+    await fs.mkdir(join(root, 'directory'));
+    await expect(readJson(join(root, 'directory')))
+      .rejects.toThrow('Cannot read');
   });
 
-  test('reports malformed JSON with the original cause', async () => {
-    const target = join(root, 'broken.json');
-    await writeFile(target, '{"broken"', 'utf8');
+  test('writes formatted JSON and rejects unserializable values', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-json-'));
+    const path = join(root, 'nested', 'value.json');
 
-    const error = await captureError(() => readJson(target));
+    await writeJsonAtom(path, { value: 42 });
 
-    expect(error.message).toBe(`Invalid JSON in ${target}`);
-    expect(error.cause).toBeInstanceOf(SyntaxError);
+    expect(await fs.readFile(path, 'utf8'))
+      .toBe('{\n  "value": 42\n}\n');
+    expect(() => writeJsonAtom(path, undefined))
+      .toThrow(`Cannot serialize ${path}`);
   });
 
-  test('wraps non-ENOENT read failures', async () => {
-    const target = join(root, 'directory');
-    await mkdir(target);
+  test('respects explicit text modes and pre-aborted signals', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
+    const path = join(root, 'file.txt');
+    await writeText(path, 'text', 0o640);
 
-    const error = await captureError(() => readJson(target));
+    if (process.platform !== 'win32') {
+      expect((await fs.stat(path)).mode & 0o777).toBe(0o640);
+    }
 
-    expect(error.message).toBe(`Cannot read JSON file ${target}`);
-    expect(error.cause).toBeInstanceOf(Error);
-  });
-
-  test('writes formatted JSON with a trailing newline', async () => {
-    const target = join(root, 'nested', 'settings.json');
-
-    await writeJson(target, { enabled: true });
-
-    expect(await readFile(target, 'utf8')).toBe(
-      '{\n  "enabled": true\n}\n',
-    );
-  });
-
-  test('rejects values that serialize to undefined', async () => {
-    const target = join(root, 'undefined.json');
-
-    await expect(writeJson(target, undefined)).rejects.toThrow(
-      `Cannot serialize JSON for ${target}`,
-    );
-  });
-
-  test('reports circular values as serialization failures', async () => {
-    const target = join(root, 'circular.json');
-    const value: Record<string, unknown> = {};
-    value.self = value;
-
-    const error = await captureError(() => writeJson(target, value));
-
-    expect(error.message).toBe(`Cannot serialize JSON for ${target}`);
-    expect(error.cause).toBeInstanceOf(TypeError);
-  });
-
-  test('wraps file-system write failures', async () => {
-    const target = join(root, 'directory');
-    await mkdir(target);
-
-    const error = await captureError(() => writeJson(target, {}));
-
-    expect(error.message).toBe(`Cannot write JSON file ${target}`);
-    expect(error.cause).toBeInstanceOf(Error);
-  });
-
-  test('preserves the abort reason without wrapping it', async () => {
-    const target = join(root, 'aborted.json');
     const controller = new AbortController();
     controller.abort(new Error('cancelled'));
-
-    await expect(
-      writeJson(target, {}, { signal: controller.signal }),
-    ).rejects.toThrow('cancelled');
+    await expect(writeText(
+      join(root, 'cancelled.txt'),
+      'text',
+      0o600,
+      controller.signal,
+    )).rejects.toThrow('Cannot write');
   });
 });

@@ -134,13 +134,13 @@ export function layoutInput(
   let activeRow = -1;
   let activeColumn = -1;
 
-  const newLine = function(): void {
+  const newLine = (): void => {
     rows.push(row);
     row = { text: '', cursor: -1, stops: [] };
     width = 0;
   };
 
-  const recordStop = function(sourceIndex: number): void {
+  const recordStop = (sourceIndex: number): void => {
     const prev = row.stops.at(-1);
     if (
       prev?.sourceIndex === sourceIndex

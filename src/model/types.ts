@@ -1,47 +1,57 @@
 import type {
   ResponseCreateParams,
-  ResponsesAdapter,
   ResponsesClient,
+  ResponsesAdapter,
 } from './api/responses/types.ts';
 
 export type ApiName = 'responses';
 
-export type AgentModelParams = Pick<
+export type ModelParams = Pick<
   ResponseCreateParams,
-  'include' | 'tool_choice' | 'reasoning'
+  'include' | 'reasoning' | 'tool_choice'
 > & {
   max_output_tokens: number;
 };
 
-export interface AgentModel {
+export interface CompactionConfig {
+  inputLimitRatio: number;
+  triggerRatio: number;
+  keepRecentMinRatio: number;
+  keepRecentTargetRatio: number;
+  summaryMaxTokens: number;
+  summaryReasoningEffort?: string;
+  safetyMarginTokens: number;
+}
+
+export interface Model {
   id: string;
+  name: string;
   providerId: string;
+  contextWindow: number;
+  reasoningEfforts: readonly string[];
+  params: ModelParams;
+  compaction: CompactionConfig;
+}
+
+/**
+ * 当前运行解析出的模型配置
+ */
+export interface AgentModel extends Omit<Model, 'params'> {
   api: ApiName;
   client: ResponsesClient;
-  contextWindow: number;
-  readonly reasoningEfforts: readonly string[];
-  params: AgentModelParams;
+  params: ModelParams;
 }
 
 export interface Provider {
-  readonly id: string;
-  readonly name: string;
-  readonly baseURL: string;
-  readonly api: ApiName;
-  readonly adapter: ResponsesAdapter;
-}
-
-export interface Model extends Omit<AgentModel, 'api' | 'client'> {
-  readonly name: string;
+  id: string;
+  name: string;
+  baseURL: string;
+  api: ApiName;
+  adapter: ResponsesAdapter;
 }
 
 export interface ModelIdentity {
-  readonly providerId: string;
-  readonly api: ApiName;
-  readonly modelId: string;
-}
-
-export interface ModelSelection {
+  providerId: string;
+  api: ApiName;
   modelId: string;
-  reasoningEffort?: string | undefined;
 }

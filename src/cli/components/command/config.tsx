@@ -1,300 +1,245 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { formatError } from '../../error.ts';
-import { createDraft } from '../../state/input.ts';
-import { useLock } from '../../hooks/use-lock.ts';
-import { useSelection } from '../../hooks/use-selection.ts';
-import { useTheme } from '../../theme/index.ts';
-import { Editor } from '../input/editor.tsx';
-import { SelectList } from '../select-list.tsx';
-import { Panel, PanelStatus } from './panel.tsx';
 import type { Model } from '../../../model/types.ts';
-import type { Draft } from '../../types.ts';
+import type { ApiKeyStatus } from '../../../settings/types.ts';
+import useLock from '../../hooks/useLock.ts';
+import { useTheme } from '../../theme/index.ts';
+import Input from '../input/index.tsx';
+import List from './list.tsx';
+import Panel, { Status } from './panel.tsx';
 
-type Field = 'apiKey' | 'reasoningEffort';
+type Field = 'key' | 'effort';
+type View = 'fields' | 'key' | 'effort' | 'clear';
 
-type View =
-  | { type: 'fields' }
-  | { type: 'apiKey'; draft: Draft }
-  | { type: 'effort' }
-  | { type: 'confirmClear' };
-
-interface ConfigPanelProps {
+interface ConfigProps {
   model: Model;
-  currentEffort?: string | undefined;
-  hasApiKey: () => Promise<boolean>;
-  onSaveApiKey: (apiKey: string) => Promise<void>;
+  reasoningEffort: string;
+  customReasoningEffort: boolean;
+  status: ApiKeyStatus;
+  onSaveApiKey: (key: string) => Promise<void>;
   onClearApiKey: () => Promise<void>;
-  onSaveEffort: (effort: string | undefined) => Promise<void>;
-  onComplete: () => void;
+  onSaveReasoningEffort: (effort: string | undefined) => Promise<void>;
   onClose: () => void;
 }
 
-export function ConfigPanel({
+export default function ConfigPanel({
   model,
-  currentEffort,
-  hasApiKey,
+  reasoningEffort,
+  customReasoningEffort,
+  status,
   onSaveApiKey,
   onClearApiKey,
-  onSaveEffort,
-  onComplete,
+  onSaveReasoningEffort,
   onClose,
-}: ConfigPanelProps) {
+}: ConfigProps) {
   const theme = useTheme();
-  const [view, setView] = useState<View>({ type: 'fields' });
-  const viewRef = useRef<View>(view);
-  const [configured, setConfigured] = useState<boolean | undefined>();
-  const effort = currentEffort;
+  const [view, setView] = useState<View>('fields');
+  const [field, setField] = useState<Field>('key');
+  const [option, setOption] = useState(0);
+  const [value, setValue] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const saveLock = useLock();
-  const [status, setStatus] = useState<Partial<Record<Field, string>>>({});
   const efforts = ['default', ...model.reasoningEfforts];
-  const fields = useSelection(2);
-  const effortOptions = useSelection(efforts.length);
+  const configured = status === 'configured';
+  const readError = status === 'error'
+    ? 'Cannot read API Key status.'
+    : undefined;
+  const apiError = errors.key ?? readError;
+  const effortError = errors.effort;
 
-  const changeView = (next: View) => {
-    viewRef.current = next;
-    setView(next);
-  };
-
-  useEffect(() => {
-    let active = true;
-    void hasApiKey()
-      .then(value => {
-        if (active) {
-          setConfigured(value);
-        }
-      })
-      .catch(cause => {
-        if (active) {
-          setConfigured(false);
-          setStatus(current => ({
-            ...current,
-            apiKey: formatError(cause, 'Cannot read API Key status.'),
-          }));
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [model.id]);
-
-  const saveApiKey = async (value: string) => {
-    if (!value.trim()) {
-      setStatus(current => ({
+  const save = async (target: Field, work: () => Promise<void>) => {
+    setErrors(current => ({
+      ...current,
+      [target]: undefined,
+    }));
+    const saved = await saveLock.run(work, cause => {
+      setErrors(current => ({
         ...current,
-        apiKey: 'API Key must not be empty.',
+        [target]: cause instanceof Error
+          ? cause.message
+          : 'Cannot save setting',
       }));
-      return;
-    }
-    const succeeded = await saveLock.run(
-      () => onSaveApiKey(value),
-      error => setStatus(current => ({
-        ...current,
-        apiKey: formatError(error, 'Cannot save API Key.'),
-      })),
-    );
-    if (succeeded) {
-      onComplete();
+    });
+    if (saved) {
+      onClose();
     }
   };
 
-  const clearApiKey = async () => {
-    const succeeded = await saveLock.run(
-      () => onClearApiKey(),
-      error => setStatus(current => ({
-        ...current,
-        apiKey: formatError(error, 'Cannot clear API Key.'),
-      })),
-    );
-    if (succeeded) {
-      onComplete();
-    }
-  };
-
-  const saveEffort = async (option: string) => {
-    const value = option === 'default' ? undefined : option;
-    const succeeded = await saveLock.run(
-      () => onSaveEffort(value),
-      error => setStatus(current => ({
-        ...current,
-        reasoningEffort: formatError(error, 'Save failed.'),
-      })),
-    );
-    if (succeeded) {
-      onComplete();
-    }
+  const openEffort = () => {
+    setOption(customReasoningEffort
+      ? Math.max(0, efforts.indexOf(reasoningEffort))
+      : 0);
+    setView('effort');
   };
 
   useInput((input, key) => {
-    const current = viewRef.current;
     if (saveLock.locked) {
       return;
     }
-    if (current.type === 'fields') {
+    if (view === 'fields') {
       if (key.escape) {
         onClose();
         return;
       }
       if (key.upArrow) {
-        fields.prev();
+        setField('key');
         return;
       }
       if (key.downArrow) {
-        fields.next();
+        setField('effort');
         return;
       }
-      if (input === 'c' && fields.current() === 0 && configured) {
-        changeView({ type: 'confirmClear' });
+      if (input === 'c' && field === 'key' && configured) {
+        setView('clear');
+        return;
+      }
+      if (key.return && field === 'key') {
+        setValue('');
+        setView('key');
         return;
       }
       if (key.return) {
-        if (fields.current() === 0) {
-          changeView({
-            type: 'apiKey',
-            draft: createDraft(''),
-          });
-        } else {
-          const selected = effort
-            ? Math.max(0, efforts.indexOf(effort))
-            : 0;
-          effortOptions.select(selected);
-          changeView({ type: 'effort' });
-        }
+        openEffort();
       }
       return;
     }
-    if (current.type === 'effort') {
+    if (view === 'effort') {
       if (key.escape) {
-        fields.select(1);
-        changeView({ type: 'fields' });
+        setField('effort');
+        setView('fields');
         return;
       }
       if (key.upArrow) {
-        effortOptions.prev();
+        setOption(current => Math.max(0, current - 1));
         return;
       }
       if (key.downArrow) {
-        effortOptions.next();
+        setOption(current => Math.min(efforts.length - 1, current + 1));
         return;
       }
       if (key.return) {
-        const option = efforts[effortOptions.current()];
-        if (option) {
-          void saveEffort(option);
+        const choice = efforts[option];
+        if (choice) {
+          void save('effort', () => (
+            onSaveReasoningEffort(
+              choice === 'default' ? undefined : choice,
+            )
+          ));
         }
       }
       return;
     }
-    if (current.type === 'confirmClear') {
+    if (view === 'clear') {
       if (key.escape) {
-        fields.select(0);
-        changeView({ type: 'fields' });
+        setField('key');
+        setView('fields');
       } else if (key.return) {
-        void clearApiKey();
+        void save('key', onClearApiKey);
       }
     }
   }, {
-    isActive: view.type !== 'apiKey',
+    isActive: view !== 'key' && !saveLock.locked,
   });
 
-  const apiStatus = status.apiKey;
-  const effortStatus = status.reasoningEffort;
   let footer: string;
-  if (view.type === 'fields') {
+  if (view === 'fields') {
     footer = '↑/↓ move · Enter edit · c clear key';
-  } else if (view.type === 'apiKey') {
+  } else if (view === 'key') {
     footer = 'Enter save · Esc cancel';
-  } else if (view.type === 'effort') {
+  } else if (view === 'effort') {
     footer = '↑/↓ move · Enter save · Esc back';
   } else {
     footer = 'Enter confirm · Esc cancel';
   }
-  let apiKeyDetail: string;
-  if (configured === undefined) {
-    apiKeyDetail = 'checking...';
-  } else if (configured) {
-    apiKeyDetail = 'configured';
-  } else {
-    apiKeyDetail = 'not configured';
-  }
+
+  const keyDetail = status === 'configured'
+    ? 'configured'
+    : 'not configured';
 
   return (
     <Panel footer={footer}>
-      {view.type === 'fields' ? (
+      {view === 'fields' ? (
         <Box flexDirection='column'>
-          <SelectList
+          <List
+            index={field === 'key' ? 0 : 1}
             items={[
               {
-                key: 'apiKey',
+                id: 'key',
                 label: 'API Key',
-                detail: apiKeyDetail,
+                detail: keyDetail,
               },
               {
-                key: 'reasoningEffort',
+                id: 'effort',
                 label: 'Reasoning Effort',
-                detail: effort ?? 'default',
+                detail: customReasoningEffort
+                  ? reasoningEffort
+                  : 'default',
               },
             ]}
-            selectedIndex={fields.index}
           />
-          {apiStatus ? (
+          {apiError ? (
             <Text color={theme.colors.feedback.error}>
-              API Key: {apiStatus}
+              API Key: {apiError}
             </Text>
           ) : null}
-          {effortStatus ? (
+          {effortError ? (
             <Text color={theme.colors.feedback.error}>
-              Reasoning Effort: {effortStatus}
+              Reasoning Effort: {effortError}
             </Text>
           ) : null}
         </Box>
       ) : null}
 
-      {view.type === 'apiKey' ? (
+      {view === 'key' ? (
         <Box flexDirection='column'>
           <Text>API Key for {model.name}</Text>
-          <Editor
-            draft={view.draft}
-            focus={!saveLock.locked}
+          <Input
+            prefix='⚷ '
+            prefixWidth={2}
+            prefixColor={theme.colors.role.userPrompt}
+            paddingX={1}
+            paddingY={1}
+            marginTop={1}
+            value={value}
+            disabled={saveLock.locked}
             maxRows={1}
-            onDraftChange={draft => changeView({
-              type: 'apiKey',
-              draft,
-            })}
+            onChange={setValue}
             onEscape={() => {
-              fields.select(0);
-              changeView({ type: 'fields' });
+              setField('key');
+              setView('fields');
             }}
-            onSubmit={value => void saveApiKey(value)}
+            onSubmit={text => void save('key', () => onSaveApiKey(text))}
             placeholder='Enter API Key'
+            multiline={false}
+            clearOnSubmit={false}
           />
-          <PanelStatus busy={saveLock.locked} error={apiStatus} />
+          <Status busy={saveLock.locked} error={apiError ?? null} />
         </Box>
       ) : null}
 
-      {view.type === 'effort' ? (
+      {view === 'effort' ? (
         <Box flexDirection='column'>
-          <SelectList
-            items={efforts.map(option => ({
-              key: option,
-              label: option,
-              checked: (effort ?? 'default') === option,
+          <List
+            index={option}
+            items={efforts.map(item => ({
+              id: item,
+              label: item,
+              checked: item === 'default'
+                ? !customReasoningEffort
+                : customReasoningEffort && item === reasoningEffort,
             }))}
-            selectedIndex={effortOptions.index}
           />
-          <PanelStatus busy={saveLock.locked} error={effortStatus} />
+          <Status busy={saveLock.locked} error={effortError ?? null} />
         </Box>
       ) : null}
 
-      {view.type === 'confirmClear' ? (
+      {view === 'clear' ? (
         <>
           <Text color={theme.colors.feedback.warning}>
             Clear the stored API Key? Press Enter to confirm.
           </Text>
-          {apiStatus ? (
-            <Text color={theme.colors.feedback.error}>
-              {apiStatus}
-            </Text>
+          {apiError ? (
+            <Text color={theme.colors.feedback.error}>{apiError}</Text>
           ) : null}
         </>
       ) : null}

@@ -1,37 +1,48 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EventEmitter } from 'node:events';
-import { Box, Text, useWindowSize } from 'ink';
+import {
+  Box,
+  Text,
+  useBoxMetrics,
+  useWindowSize,
+  type DOMElement,
+} from 'ink';
 import { homedir } from 'node:os';
 import { sep } from 'node:path';
 import { App } from '../app/app.ts';
-import { parseInput, suggestCommands } from '../app/commands.ts';
-import { ConfigPanel } from './components/command/config.tsx';
-import { ModelPanel } from './components/command/model.tsx';
+import { match } from '../app/commands.ts';
+import { copyToClipboard } from './clipboard.ts';
 import {
-  PANEL_CHROME_ROWS,
-  Panel,
-} from './components/command/panel.tsx';
-import { PromptPanel } from './components/command/prompt.tsx';
-import { Suggestions } from './components/command/suggestions.tsx';
+  ConfigPanel,
+  ModelPanel,
+  PromptPanel,
+  ToolsPanel,
+} from './components/command/index.ts';
+import { PANEL_CHROME_ROWS } from './components/command/panel.tsx';
+import Suggestions from './components/command/suggestions.tsx';
 import {
   Chat,
-  CompletedTranscript,
   QueuedMessages,
-} from './components/chat.tsx';
-import { Composer } from './components/input/composer.tsx';
-import {
-  Notice,
-  type NoticeItem,
-} from './components/notice.tsx';
-import { Scroller } from './components/scroller.tsx';
-import { StartUp } from './components/startup.tsx';
-import { useApp } from './hooks/use-app.ts';
-import { useKeyStatus } from './hooks/use-key-status.ts';
-import { useSelection } from './hooks/use-selection.ts';
+  Transcript,
+} from './components/chat/index.tsx';
+import Interaction from './components/interaction/index.tsx';
+import Notice, { type NoticeItem } from './components/notice/index.tsx';
+import { Scroller } from './components/scroller/index.tsx';
+import StartUp from './components/startup/index.tsx';
+import useApp from './hooks/useApp.ts';
+import type { MouseEvent } from './input/mouse.ts';
+import { TextSelection } from './selection.ts';
 import { useTheme } from './theme/index.ts';
+import type { DraftChangeReason } from './types.ts';
 
-const MAX_SUGGESTION_ROWS = 7;
-const MAX_FOOTER_ROWS = 16;
+const maxFooter = 16;
+
+interface TerminalProps {
+  app?: App;
+  copyText?: (text: string) => Promise<void>;
+  selection?: TextSelection;
+  wheelEvents?: EventEmitter | undefined;
+}
 
 function displayPath(path: string): string {
   const home = homedir();
@@ -44,190 +55,195 @@ function displayPath(path: string): string {
   return path;
 }
 
-interface TerminalProps {
-  app?: App;
-  wheelEvents?: EventEmitter | undefined;
-}
-
-export function Terminal({ app, wheelEvents }: TerminalProps = {}) {
+export default function Terminal({
+  app: supplied,
+  copyText,
+  selection: suppliedSelection,
+  wheelEvents,
+}: TerminalProps = {}) {
   const theme = useTheme();
-  const [runtime] = useState(() => app ?? new App());
-  const [promptSource] = useState(() => ({
-    list: () => runtime.listPrompts(),
-    read: (name: string) => runtime.readPrompt(name),
-  }));
+  const [app] = useState(() => supplied ?? new App());
+  const [selection] = useState(() => (
+    suppliedSelection ?? new TextSelection()
+  ));
+  const ownsApp = supplied === undefined;
   const [draft, setDraft] = useState('');
+  const [index, setIndex] = useState(0);
   const [hasNewOutput, setHasNewOutput] = useState(false);
-  const commands = suggestCommands(draft);
-  const commandSelection = useSelection(commands.length);
-  const state = useApp(runtime);
+  const interactionRef = useRef<DOMElement>(null);
+  const interaction = useBoxMetrics(interactionRef);
+  const ui = useApp(app);
+  const state = ui.settings;
+  const commands = match(draft);
+  const active = Math.min(
+    index,
+    Math.max(0, commands.length - 1),
+  );
   const { rows } = useWindowSize();
   const liveRows = Math.max(1, rows);
-  const maxFooterRows = state.panel
-    ? Math.max(1, Math.min(MAX_FOOTER_ROWS, liveRows - 4))
-    : Math.max(1, Math.min(MAX_SUGGESTION_ROWS, liveRows - 4));
-  const config = runtime.config;
-  const currentModel = config
-    ? runtime.models.find(model => model.id === config.activeModelId) ?? null
-    : null;
-  const maxPanelBodyRows = Math.max(
+  const footerRows = Math.max(1, Math.min(maxFooter, liveRows - 4));
+  const panelRows = Math.max(
     1,
-    maxFooterRows
-      - PANEL_CHROME_ROWS
-      - (currentModel === null ? 0 : 1),
+    footerRows - PANEL_CHROME_ROWS - (state ? 1 : 0),
   );
-  const key = useKeyStatus(runtime, currentModel, state.ready);
-  const reasoningEffort = currentModel
-    ? config?.modelSettings[currentModel.id]?.reasoningEffort
-      ?? currentModel.params.reasoning?.effort
-      ?? 'default'
-    : undefined;
-  const modelStatus = currentModel
-    ? [
-      ...(config?.activePrompt ? [config.activePrompt] : []),
-      currentModel.name,
-      reasoningEffort,
-    ].join(' · ')
-    : undefined;
-  const pathStatus = currentModel ? displayPath(runtime.cwd) : undefined;
-  const notices: NoticeItem[] = [
-    ...state.feedback.map(item => ({
-      key: `feedback:${item.id}`,
-      level: item.level,
-      message: item.message,
-    })),
-    ...state.initErrors
-      .filter(error => !state.feedback.some(
-        item => item.message === error.message
-      ))
-      .map(error => ({
-        key: `init:${error.source}:${error.message}`,
-        level: 'error' as const,
-        message: error.message,
-      })),
-    ...(state.blocked
-      && state.blocked.type !== 'missingApiKey'
-      ? [{
-        key: `blocked:${state.blocked.type}:${state.blocked.message}`,
-        level: 'warning' as const,
-        message: state.blocked.message,
-      }]
-      : []),
-    ...(key.status === 'missing'
-      ? [{
-        key: 'missing-api-key',
-        level: key.ignored ? 'error' as const : 'warning' as const,
-        message: 'API key is not configured. Run /config to set it.',
-      }]
-      : []),
-  ];
-  const submit = (value: string) => {
-    if (!value.trim()) {
-      return;
-    }
-    const matches = suggestCommands(value);
-    const selected = matches[
-      Math.min(commandSelection.current(), matches.length - 1)
-    ];
-    if (selected) {
-      runtime.submit(selected.name);
-      return;
-    }
-    if (parseInput(value).type === 'message') {
-      key.markAttempted();
-    }
-    runtime.submit(value);
-  };
+  const prompt = useMemo(() => ({
+    list: () => app.listPrompts(),
+    read: (name: string) => app.readPrompt(name),
+    create: (name: string, text: string) => app.createPrompt(name, text),
+    update: (name: string, text: string) => app.updatePrompt(name, text),
+  }), [app]);
+  const key = state?.apiKeyStatuses[state.model.providerId];
 
-  const changeDraft = (
-    value: string,
-    reason: 'input' | 'submit',
-  ) => {
+  useEffect(() => {
+    if (!ownsApp) {
+      return;
+    }
+    return () => {
+      void app.cleanup();
+    };
+  }, [app, ownsApp]);
+
+  useEffect(() => {
+    if (!wheelEvents) {
+      return;
+    }
+    const onMouse = (event: MouseEvent): void => {
+      selection.handleMouse(event);
+    };
+    wheelEvents.on('mouse', onMouse);
+    return () => {
+      wheelEvents.off('mouse', onMouse);
+    };
+  }, [selection, wheelEvents]);
+
+  useEffect(() => {
+    selection.setBlockedRows(interaction.hasMeasured && draft.length === 0
+      ? [{
+          start: interaction.top,
+          end: interaction.top + interaction.height,
+        }]
+      : []);
+  }, [
+    interaction.hasMeasured,
+    interaction.height,
+    interaction.top,
+    selection,
+    draft,
+  ]);
+
+  useEffect(() => {
+    const copy = copyText ?? copyToClipboard;
+    return selection.onCopy(text => {
+      void copy(text).catch(() => {});
+    });
+  }, [copyText, selection]);
+
+  const inputNotices: NoticeItem[] = ui.feedback.map(item => ({
+    key: `feedback:${item.id}`,
+    level: item.level,
+    message: item.message,
+  }));
+  if (key === 'missing') {
+    inputNotices.push({
+      key: 'key',
+      level: 'warning',
+      message: 'API key is not configured. Run /config to set it.',
+    });
+  }
+  if (ui.blocked && ui.blocked.type !== 'missingApiKey') {
+    inputNotices.push({
+      key: `blocked:${ui.blocked.type}:${ui.blocked.message}`,
+      level: 'warning',
+      message: ui.blocked.message,
+    });
+  }
+  const change = (value: string, reason: DraftChangeReason) => {
     setDraft(value);
     if (reason === 'input') {
-      commandSelection.select(0);
+      setIndex(0);
     }
   };
 
-  const moveSuggestions = (direction: 'up' | 'down'): boolean => {
-    if (state.panel || !commands.length) {
+  const move = (direction: 'up' | 'down'): boolean => {
+    if (ui.panel || commands.length === 0) {
       return false;
     }
-    direction === 'up'
-      ? commandSelection.prev()
-      : commandSelection.next();
+    setIndex(current => {
+      if (direction === 'up') {
+        return Math.max(0, current - 1);
+      }
+      return Math.min(commands.length - 1, current + 1);
+    });
     return true;
   };
 
-  const completePanel = () => runtime.closePanel();
+  const submit = (value: string) => {
+    const found = match(value);
+    const command = found[Math.min(active, found.length - 1)];
+    app.submit(command?.name ?? value);
+  };
 
-  const renderPanel = () => {
-    const panel = state.panel;
-    if (!panel) {
-      return null;
-    }
-    if (panel.type === 'model') {
+  const panel = () => {
+    if (ui.panel?.type === 'model') {
       return (
         <ModelPanel
-          models={runtime.models}
-          currentModelId={config?.activeModelId ?? runtime.models[0]!.id}
-          onSave={modelId => runtime.trackPanelSave(
-            runtime.setModel(modelId)
-          )}
-          onClose={() => {
-            runtime.closePanel()}
-          }
+          models={app.models}
+          current={state?.model.id ?? app.models[0]?.id ?? ''}
+          onSave={id => app.setModel(id)}
+          onClose={() => app.close()}
         />
       );
     }
-    if (panel.type === 'config') {
-      const model = runtime.models.find(item => item.id === panel.modelId);
-      if (!model) {
-        return (
-          <Panel>
-            <Text color={theme.colors.feedback.error}>
-              Unknown configured model.
-            </Text>
-          </Panel>
-        );
+    if (ui.panel?.type === 'config') {
+      if (!state) {
+        return null;
       }
-      const effort =
-        config?.modelSettings[model.id]?.reasoningEffort;
       return (
         <ConfigPanel
-          model={model}
-          currentEffort={effort}
-          hasApiKey={async () => Boolean(
-            await runtime.hasApiKey(panel.providerId)
+          model={state.model}
+          reasoningEffort={state.reasoningEffort}
+          customReasoningEffort={state.customReasoningEffort}
+          status={key ?? 'missing'}
+          onSaveApiKey={value => app.setApiKey(
+            state.model.providerId,
+            value,
           )}
-          onSaveApiKey={apiKey => runtime.trackPanelSave(
-            runtime.setApiKey(panel.providerId, apiKey)
+          onClearApiKey={() => app.clearApiKey(
+            state.model.providerId,
           )}
-          onClearApiKey={() => runtime.trackPanelSave(
-            runtime.clearApiKey(panel.providerId)
+          onSaveReasoningEffort={effort => app.setReasoningEffort(
+            state.model.id,
+            effort,
           )}
-          onSaveEffort={value => runtime.trackPanelSave(
-            runtime.setReasoningEffort(model.id, value)
-          )}
-          onComplete={completePanel}
-          onClose={() => runtime.closePanel()}
+          onClose={() => app.close()}
         />
       );
     }
-    return (
-      <PromptPanel
-        prompts={promptSource}
-        activePrompt={config?.activePrompt}
-        maxBodyRows={maxPanelBodyRows}
-        trackSave={save => runtime.trackPanelSave(save)}
-        onCreate={(name, content) => runtime.createPrompt(name, content)}
-        onUpdate={(name, content) => runtime.updatePrompt(name, content)}
-        onDelete={name => runtime.deletePrompt(name)}
-        onSelect={name => runtime.setActivePrompt(name)}
-        onComplete={completePanel}
-        onClose={() => runtime.closePanel()}
-      />
-    );
+    if (ui.panel?.type === 'prompt') {
+      return (
+        <PromptPanel
+          current={state?.prompt ?? null}
+          maxRows={panelRows}
+          prompts={prompt}
+          onSelect={name => app.setActivePrompt(name ?? undefined)}
+          onDelete={name => app.deletePrompt(name)}
+          onClose={() => app.close()}
+        />
+      );
+    }
+    if (ui.panel?.type === 'tools') {
+      return (
+        <ToolsPanel
+          tools={app.tools}
+          disabled={state?.disabledTools ?? []}
+          unavailable={app.unavailableTools}
+          maxRows={panelRows}
+          onToggle={(name, enabled) => app.setToolEnabled(name, enabled)}
+          onClose={() => app.close()}
+        />
+      );
+    }
+    return null;
   };
 
   return (
@@ -239,58 +255,65 @@ export function Terminal({ app, wheelEvents }: TerminalProps = {}) {
       <Scroller
         maxHeight={liveRows}
         onNewOutputChange={setHasNewOutput}
-        scrollActive={state.panel === null}
+        scrollActive={ui.panel === null}
         wheelEvents={wheelEvents}
       >
+        <StartUp warning={ui.toolWarning} />
         <Box flexDirection='column'>
-          <StartUp />
+          <Transcript items={ui.chat.completed} />
+          <Chat chat={ui.chat} />
+          <QueuedMessages
+            messages={ui.queuedMessages}
+            blocked={ui.blocked !== null}
+          />
         </Box>
-        <CompletedTranscript items={state.chat.completed} />
-        <Chat chat={state.chat} />
-        <QueuedMessages
-          messages={state.queuedMessages}
-          blocked={state.blocked !== null}
-        />
       </Scroller>
-      <Notice notices={notices} />
-      <Composer
-        focus={state.panel === null}
-        newOutput={hasNewOutput && state.panel === null}
-        onDraftChange={changeDraft}
-        onNavigate={moveSuggestions}
-        placeholder={
-          !state.ready
-            ? 'Loading configuration...'
-            : 'Ask anything...'
-        }
-        onEscape={() => runtime.cancel()}
-        onSubmit={submit}
-      />
+      <Box flexGrow={1} />
+      <Notice items={inputNotices} />
+      <Box ref={interactionRef}>
+        <Interaction
+          value={draft}
+          focus={ui.panel === null}
+          newOutput={hasNewOutput && ui.panel === null}
+          placeholder={
+            ui.ready ? 'Ask anything...' : 'Loading configuration...'
+          }
+          onChange={change}
+          onCopy={() => selection.copyActive()}
+          onNavigate={move}
+          onEscape={() => app.cancel()}
+          onSubmit={submit}
+        />
+      </Box>
       <Box
-        maxHeight={maxFooterRows}
+        maxHeight={footerRows}
         flexDirection='column'
         flexShrink={0}
         overflow='hidden'
       >
-        {currentModel ? (
-          <Box paddingX={1}>
+        {state ? (
+          <Box paddingX={1} marginBottom={1}>
             <Text color={theme.colors.text.muted} wrap='truncate-end'>
-              <Text color={theme.colors.role.agent}>{modelStatus}</Text>
-              {modelStatus && pathStatus ? (
-                <Text color={theme.colors.text.muted}> · </Text>
-              ) : null}
-              {pathStatus ? (
-                <Text color={theme.colors.role.path}>{pathStatus}</Text>
-              ) : null}
+              <Text color={theme.colors.role.agent}>
+                {[
+                  ...(state.prompt ? [state.prompt] : []),
+                  state.model.name,
+                  state.reasoningEffort,
+                ].join(' · ')}
+              </Text>
+              <Text color={theme.colors.text.muted}> · </Text>
+              <Text color={theme.colors.role.path}>
+                {displayPath(app.cwd)}
+              </Text>
             </Text>
           </Box>
         ) : null}
-        {renderPanel()}
-        {state.panel ? null : (
+        {panel()}
+        {ui.panel ? null : (
           <Suggestions
-            input={draft}
-            commands={commands}
-            selectedIndex={commandSelection.index}
+            value={draft}
+            matches={commands}
+            index={active}
           />
         )}
       </Box>

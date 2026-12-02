@@ -1,26 +1,44 @@
 import type { z } from 'zod';
 
-export interface Issue {
-  program: 'fd' | 'rg' | 'bash' | 'taskkill';
-  reason: 'missing' | 'unavailable' | 'timeout';
-}
-
-export interface AgentTool {
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-  execute(args: unknown, signal: AbortSignal): Promise<string | ToolResult>;
-}
-
 export interface ToolResult {
   output: string;
   details?: unknown;
   isError?: boolean;
 }
 
+export interface ToolDisplayInput {
+  args: unknown;
+  details: unknown;
+  output: string;
+}
+
+export interface ToolDisplay {
+  target?(args: unknown): string | undefined;
+  facts?(input: ToolDisplayInput): readonly string[];
+}
+
+export interface ToolRequirement {
+  command: string;
+  name?: string;
+}
+
+export interface Tool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  requirements?: readonly ToolRequirement[];
+  display?: ToolDisplay;
+  execute(args: unknown, signal: AbortSignal): Promise<string | ToolResult>;
+}
+
 export interface ToolDefinition<T extends z.ZodObject> {
   name: string;
   description: string;
   parameters: T;
-  execute(args: z.output<T>, signal: AbortSignal): Promise<string | ToolResult>;
+  requirements?: readonly ToolRequirement[];
+  display?: ToolDisplay;
+  execute(
+    args: z.output<T>,
+    signal: AbortSignal,
+  ): Promise<string | ToolResult>;
 }
