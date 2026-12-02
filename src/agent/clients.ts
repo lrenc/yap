@@ -1,64 +1,62 @@
-import { createClient } from '../model/provider/openai/client.ts';
-import type { OpenAIClient } from '../model/provider/openai/types.ts';
-import type { AgentModel } from '../model/types.ts';
-import { requireModel } from './models.ts';
-import type { AgentSecrets } from './ports.ts';
-import { providers } from './providers.ts';
+import { requireProvider } from '../model/registry.ts';
+import { createProviderClient } from '../model/client.ts';
+import type { ResponsesClient } from '../model/api/responses/types.ts';
+import type { AgentModel, Model } from '../model/types.ts';
+import type { SettingsStore } from '../settings/store.ts';
 
+interface CachedClient {
+  key: string;
+  client: ResponsesClient;
+}
+
+/**
+ * 根据当前设置创建并缓存 provider 客户端
+ */
 export class ClientFactory {
-  readonly #secrets: AgentSecrets;
-  readonly #clients = new Map<
-    string,
-    { key: string; client: OpenAIClient }
-  >();
+  #settings: SettingsStore;
+  #models: readonly Model[];
+  #cache = new Map<string, CachedClient>();
 
-  constructor(secrets: AgentSecrets) {
-    this.#secrets = secrets;
-  }
-
-  async getClient(providerId: string): Promise<OpenAIClient> {
-    const provider = providers.find(item => item.id === providerId);
-    if (!provider) {
-      throw new Error('Unknown Provider; check the model configuration.');
-    }
-
-    let key: string | undefined;
-    try {
-      key = await this.#secrets.getApiKey(provider.id);
-    } catch (error) {
-      this.#clients.delete(provider.id);
-      throw error;
-    }
-    if (!key) {
-      this.#clients.delete(provider.id);
-      throw new Error(
-        `Missing API Key for ${provider.name}. Set it with /config.`
-      );
-    }
-
-    const cached = this.#clients.get(provider.id);
-    if (cached?.key === key) {
-      return cached.client;
-    }
-
-    this.#clients.delete(provider.id);
-    const client = createClient({
-      apiKey: key,
-      baseURL: provider.baseURL,
-      adapter: provider.adapter,
-    });
-    this.#clients.set(provider.id, { key, client });
-    return client;
+  constructor(settings: SettingsStore, models: readonly Model[]) {
+    this.#settings = settings;
+    this.#models = models;
   }
 
   async getModel(modelId: string): Promise<AgentModel> {
-    const model = requireModel(modelId);
+    const model = this.#models.find(item => item.id === modelId);
+    if (!model) {
+      throw new Error('Unknown model; select a model with /model.');
+    }
+    const provider = requireProvider(model.providerId);
+    const client = await this.getClient(provider.id);
     return {
       id: model.id,
+      name: model.name,
+      providerId: model.providerId,
+      api: provider.api,
       contextWindow: model.contextWindow,
-      params: structuredClone(model.params),
       reasoningEfforts: [...model.reasoningEfforts],
-      client: await this.getClient(model.providerId),
+      params: structuredClone(model.params),
+      compaction: structuredClone(model.compaction),
+      client,
     };
+  }
+
+  async getClient(providerId: string): Promise<ResponsesClient> {
+    const provider = requireProvider(providerId);
+    const key = this.#settings.getApiKey(provider.id);
+    if (!key) {
+      this.#cache.delete(provider.id);
+      throw new Error(
+        `Missing API Key for ${provider.name}. Set it with /config.`,
+      );
+    }
+    const cached = this.#cache.get(provider.id);
+    if (cached?.key === key) {
+      return cached.client;
+    }
+    const client = createProviderClient(provider.id, key);
+    this.#cache.set(provider.id, { key, client });
+    return client;
   }
 }

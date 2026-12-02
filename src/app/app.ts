@@ -1,282 +1,339 @@
-import { resolve } from 'node:path';
-import { Agent } from '../agent/agent.ts';
-import type { AgentRuntimeConfig } from '../agent/ports.ts';
-import { FileSecretStore } from '../agent/settings/secrets.ts';
-import { PromptRepository } from '../agent/settings/prompts.ts';
-import { SettingsStore } from '../agent/settings/store.ts';
-import { executeCommand, isCommand } from './commands.ts';
-import { nextCommandIndex } from './queue.ts';
-
+import { join, resolve } from 'node:path';
+import { Agent, type AgentOptions } from '../agent/agent.ts';
 import type {
   AdmissionResult,
   QueueBlock,
   RunAdmission,
 } from '../agent/admission.ts';
-import type { AgentEvent } from '../agent/run/types.ts';
-import type { AgentTool } from '../tools/types.ts';
+import type { AgentEvent } from '../run/types.ts';
+import { models as defaults } from '../model/models.ts';
+import type { Model } from '../model/types.ts';
+import { PromptStore } from '../prompt/store.ts';
+import { SettingsStore } from '../settings/store.ts';
+import {
+  checkToolRequirements,
+  createTools,
+  ToolResultStore,
+  type Tool,
+  type ToolRequirementIssue,
+} from '../tools/index.ts';
+import { parse, panel, type Input } from './commands.ts';
+import type {
+  AppEvent,
+  Listener,
+  Panel,
+  QueuedMessage,
+  NoticeLevel,
+} from './types.ts';
 
-export type AppPanel =
-  | { type: 'model' }
-  | { type: 'config'; modelId: string; providerId: string }
-  | { type: 'prompt' };
-
-export interface InitError {
-  source: 'settings' | 'secrets';
-  message: string;
-}
-
-export interface QueuedMessage {
-  id: number;
-  content: string;
-}
-
-type ConfigChange =
-  | 'model'
-  | 'reasoningEffort'
-  | 'prompt'
-  | 'apiKey';
-
-export type AppEvent =
-  | (AgentEvent & { runId: number; sessionId: number })
-  | {
-    type: 'userMessage';
-    queueId: number;
-    content: string;
-    runId: number;
-    sessionId: number;
-  }
-  | {
-    type: 'notice';
-    level: 'info' | 'warning' | 'error';
-    message: string;
-  }
-  | {
-    type: 'initErrors';
-    errors: readonly InitError[];
-  }
-  | {
-    type: 'panel';
-    panel: AppPanel | null;
-  }
-  | {
-    type: 'sessionBoundary';
-    sessionId: number;
-  }
-  | {
-    type: 'configChanged';
-    change: ConfigChange;
-  }
-  | {
-    type: 'inputQueue';
-    pending: number;
-    blocked: QueueBlock | null;
-    messages: readonly QueuedMessage[];
-  };
-
-interface AppOptions {
+interface Options {
   cwd?: string;
+  directory?: string;
+  models?: Model[];
+  tools?: Tool[];
   settings?: SettingsStore;
-  secrets?: FileSecretStore;
-  prompts?: PromptRepository;
-  tools?: AgentTool[] | undefined;
-  admitRun?: RunAdmission | undefined;
+  prompts?: PromptStore;
+  results?: ToolResultStore;
+  admitRun?: RunAdmission;
+  clients?: AgentOptions['clients'];
 }
 
-interface InputQueueState {
-  pending: number;
-  blocked: QueueBlock | null;
-  messages: readonly QueuedMessage[];
-}
+type QueuedInput = Input & { id: number };
+type MessageInput = Extract<QueuedInput, { type: 'message' }>;
+type CommandInput = Extract<QueuedInput, { type: 'command' }>;
 
-interface QueuedInput {
-  id: number;
-  input: string;
-}
-
+/**
+ * 编排输入队列、配置操作和 Agent 生命周期
+ */
 export class App {
-  readonly cwd: string;
-  readonly #agent: Agent;
-  readonly #admitRun: RunAdmission;
-  readonly #inputQueue: QueuedInput[] = [];
-  readonly #listeners = new Set<(event: AppEvent) => void>();
-  readonly #idleWaiters = new Set<() => void>();
-  readonly #runTasks = new Set<Promise<void>>();
-  readonly #warnings = new Set<string>();
+  cwd: string;
+  models: Model[];
+  tools: Tool[];
+  results: ToolResultStore;
+  #settings: SettingsStore;
+  #prompts: PromptStore;
+  #agent: Agent;
+  #admitRun: RunAdmission;
+  #listeners = new Set<Listener>();
+  #queue: QueuedInput[] = [];
+  #runTasks = new Set<Promise<void>>();
+  #idleWaiters = new Set<() => void>();
+  #reportedWarnings = new Set<string>();
+  #requirementWarning = '';
+  #unavailableTools = new Set<string>();
+  /*
+   * 是否由当前 App 创建并负责清理结果存储
+   */
+  #ownsResults: boolean;
 
-  #errors: InitError[] = [];
-  #initialized = false;
-  #initializing: Promise<void> | null = null;
+  #starting: Promise<void> | null = null;
   #nextInputId = 0;
-
-  #panel: AppPanel | null = null;
-  #panelSaves = 0;
+  #panel: Panel | null = null;
   #blocked: QueueBlock | null = null;
-  #recheckPending = false;
-  #admissionController: AbortController | null = null;
+  #admission: AbortController | null = null;
   #draining = false;
   #disposed = false;
+  #ready = false;
   #generation = 0;
-  #lastQueueState: InputQueueState | undefined;
+  #lastQueue = '';
 
-  constructor(options: AppOptions = {}) {
+  /**
+   * 创建应用并初始化运行时依赖
+   */
+  constructor(options: Options = {}) {
     this.cwd = resolve(options.cwd ?? process.cwd());
-    const secrets = options.secrets ?? new FileSecretStore();
-    const settings = options.settings ?? new SettingsStore();
-    const prompts = options.prompts ?? new PromptRepository();
+    this.models = options.models ?? defaults;
+    this.#ownsResults = options.results === undefined;
+    this.results = options.results ?? new ToolResultStore();
+    this.tools = options.tools
+      ? [...options.tools]
+      : createTools({
+        directory: this.cwd,
+        results: this.results,
+      });
+    this.#settings = options.settings ?? new SettingsStore(
+      options.directory,
+      this.models,
+    );
+    this.#prompts = options.prompts ?? new PromptStore(
+      join(this.#settings.directory, 'prompts'),
+    );
     this.#agent = new Agent({
       cwd: this.cwd,
-      settings,
-      secrets,
-      prompts,
-      tools: options.tools,
-      onNotice: (message, level) => this.#notice(message, level),
+      models: this.models,
+      settings: this.#settings,
+      tools: this.tools,
+      prompts: this.#prompts,
+      ...(options.clients === undefined ? {} : {
+        clients: options.clients
+      }),
+      onNotice: (message, level) => (
+        this.#notice(message, level)
+      ),
     });
-    this.#admitRun = options.admitRun
-      ?? (context => this.#agent.admit(context));
+    this.#admitRun = options.admitRun ?? (
+      context => this.#agent.admit(context)
+    );
+    this.#settings.subscribe(state => {
+      this.#emit({ type: 'settings', state });
+      this.#reportWarnings();
+      if (this.#blocked) {
+        this.#blocked = null;
+        this.#publishQueue(true);
+        this.#schedule();
+      }
+    });
   }
 
+  /**
+   * 返回当前队列中的输入数量
+   */
   get pendingCount(): number {
-    return this.#inputQueue.length;
+    return this.#queue.length;
   }
 
-  get models() {
-    return this.#agent.models;
+  /**
+   * 返回当前设置中启用的工具
+   */
+  get enabledTools(): readonly Tool[] {
+    return this.#settingsEnabledTools().filter(tool => (
+      !this.#unavailableTools.has(tool.name)
+    ));
   }
 
-  get currentModel() {
-    return this.#agent.currentModel;
+  /**
+   * 返回因系统依赖缺失而禁用的工具名称
+   */
+  get unavailableTools(): readonly string[] {
+    return [...this.#unavailableTools].sort();
   }
 
-  setModel(modelId: string): Promise<void> {
-    return this.#updateConfig('model', () =>
-      this.#agent.setModel(modelId));
-  }
-
-  setReasoningEffort(
-    modelId: string,
-    effort: string | undefined,
-  ): Promise<void> {
-    return this.#updateConfig('reasoningEffort', () =>
-      this.#agent.setReasoningEffort(modelId, effort));
-  }
-
-  setActivePrompt(name: string | undefined): Promise<void> {
-    return this.#updateConfig('prompt', () =>
-      this.#agent.setActivePrompt(name));
-  }
-
-  createPrompt(name: string, content: string): Promise<void> {
-    return this.#updateConfig('prompt', () =>
-      this.#agent.createPrompt(name, content));
-  }
-
-  updatePrompt(name: string, content: string): Promise<void> {
-    return this.#updateConfig('prompt', () =>
-      this.#agent.updatePrompt(name, content));
-  }
-
-  deletePrompt(name: string): Promise<void> {
-    return this.#updateConfig('prompt', () => this.#agent.deletePrompt(name));
-  }
-
-  listPrompts(): Promise<string[]> {
-    return this.#agent.listPrompts();
-  }
-
-  readPrompt(name: string): Promise<string | undefined> {
-    return this.#agent.readPrompt(name);
-  }
-
-  hasApiKey(providerId: string): Promise<boolean> {
-    return this.#agent.hasApiKey(providerId);
-  }
-
-  setApiKey(providerId: string, apiKey: string): Promise<void> {
-    return this.#updateConfig('apiKey', () =>
-      this.#agent.setApiKey(providerId, apiKey));
-  }
-
-  clearApiKey(providerId: string): Promise<void> {
-    return this.#updateConfig('apiKey', () =>
-      this.#agent.clearApiKey(providerId));
-  }
-
-  get panel(): AppPanel | null {
-    return this.#panel ? { ...this.#panel } : null;
-  }
-
-  get config(): AgentRuntimeConfig | null {
-    return this.#agent.config;
-  }
-
-  subscribe(listener: (event: AppEvent) => void): () => void {
-    if (!this.#disposed) {
-      this.#listeners.add(listener);
+  #settingsEnabledTools(): readonly Tool[] {
+    let disabled: ReadonlySet<string>;
+    try {
+      disabled = new Set(this.#settings.state.disabledTools);
+    } catch {
+      disabled = new Set();
     }
+    return this.tools.filter(tool => !disabled.has(tool.name));
+  }
+
+  /**
+   * 加载设置和 Agent 运行依赖
+   */
+  start(): Promise<void> {
+    if (!this.#starting) {
+      this.#starting = this.#initialize().catch(error => {
+        this.#starting = null;
+        this.#notice(
+          errorMessage(error, 'Cannot load settings'),
+          'error',
+        );
+        this.#setReady();
+      });
+    }
+    return this.#starting;
+  }
+
+  /**
+   * 初始化设置、Prompt 和就绪状态
+   */
+  async #initialize(): Promise<void> {
+    await this.#settings.load();
+    this.#emit({ type: 'initialized' });
+    await this.#checkRequirements();
+    await this.#agent.prepare();
+    this.#setReady();
+  }
+
+  /**
+   * 订阅应用事件，并回放当前领域状态
+   */
+  subscribe(listener: Listener): () => void {
+    this.#listeners.add(listener);
+    this.#replay(listener);
     return () => {
       this.#listeners.delete(listener);
     };
   }
 
-  initialize(): Promise<void> {
-    if (this.#disposed) {
-      return Promise.resolve();
+  /**
+   * 提交命令或消息并返回是否识别为命令
+   */
+  submit(raw: string): boolean {
+    if (this.#disposed || !raw.trim()) {
+      return false;
     }
-    if (this.#initializing) {
-      return this.#initializing;
+    const input = parse(raw);
+    if (
+      input.type === 'command'
+      && this.#canHandle()
+    ) {
+      this.#handleCommand(input.name);
+      return true;
     }
-    const sources: InitError['source'][] = this.#initialized
-      ? this.#errors.map(error => error.source)
-      : ['settings', 'secrets'];
-    if (sources.length === 0) {
-      return Promise.resolve();
-    }
-    this.#initializing = this.#load(sources).finally(() => {
-      this.#initializing = null;
-    });
-    return this.#initializing;
-  }
-
-  submit(input: string): void {
-    if (this.#disposed || !input.trim()) {
-      return;
-    }
-    this.#inputQueue.push({
+    this.#queue.push({
       id: ++this.#nextInputId,
-      input,
+      ...input,
     });
-    this.#notifyQueue();
+    this.#publishQueue();
+    this.#schedule();
+    return input.type === 'command';
   }
 
-  closePanel(): void {
-    if (!this.#panel) {
-      return;
+  /**
+   * 关闭当前面板并恢复输入处理
+   */
+  close(): void {
+    this.#setPanel(null);
+    this.#schedule();
+  }
+
+  /**
+   * 取消当前运行、排队消息和未完成的接纳操作
+   */
+  cancel(): void {
+    this.#generation += 1;
+    this.#queue.length = 0;
+    this.#blocked = null;
+    this.#admission?.abort();
+    this.#admission = null;
+    this.#agent.cancel();
+    this.#setPanel(null);
+    this.#publishQueue(true);
+    this.#settle();
+  }
+
+  /**
+   * 保存当前模型选择
+   */
+  setModel(modelId: string): Promise<void> {
+    return this.#settings.setModel(modelId);
+  }
+
+  /**
+   * 保存指定模型的推理强度
+   */
+  setReasoningEffort(
+    modelId: string,
+    effort: string | undefined,
+  ): Promise<void> {
+    return this.#settings.setReasoningEffort(modelId, effort);
+  }
+
+  /**
+   * 保存指定提供者的 API Key
+   */
+  setApiKey(providerId: string, apiKey: string): Promise<void> {
+    return this.#settings.setApiKey(providerId, apiKey);
+  }
+
+  /**
+   * 清除指定提供者的 API Key
+   */
+  clearApiKey(providerId: string): Promise<void> {
+    return this.#settings.clearApiKey(providerId);
+  }
+
+  /**
+   * 保存当前选中的 Prompt
+   */
+  setActivePrompt(name: string | undefined): Promise<void> {
+    return this.#settings.setPrompt(name ?? null);
+  }
+
+  /**
+   * 创建新的 Prompt
+   */
+  createPrompt(name: string, content: string): Promise<void> {
+    return this.#prompts.create(name, content);
+  }
+
+  /**
+   * 更新已有的 Prompt
+   */
+  updatePrompt(name: string, content: string): Promise<void> {
+    return this.#prompts.update(name, content);
+  }
+
+  /**
+   * 删除 Prompt，并在需要时恢复默认 Prompt
+   */
+  async deletePrompt(name: string): Promise<void> {
+    await this.#prompts.delete(name);
+    if (this.#settings.state.prompt === name) {
+      await this.#settings.setPrompt(null);
     }
-    this.#updatePanel(null, true);
   }
 
-  trackPanelSave<T>(save: Promise<T>): Promise<T> {
-    this.#panelSaves += 1;
-    this.#notifyQueue();
-    const tracked = save.finally(() => {
-      this.#panelSaves -= 1;
-      this.#recheckQueue();
-    });
-    void tracked.catch(() => {});
-    return tracked;
+  /**
+   * 列出可用的 Prompt 名称
+   */
+  listPrompts(): Promise<string[]> {
+    return this.#prompts.list();
   }
 
-  #notice(
-    message: string,
-    level: 'info' | 'warning' | 'error' = 'info',
-  ): void {
-    this.#emit({ type: 'notice', level, message });
+  /**
+   * 读取指定 Prompt 的内容
+   */
+  readPrompt(name: string): Promise<string | undefined> {
+    return this.#prompts.read(name);
   }
 
-  #reportPromptWarnings(): void {
-    this.#agent.reportPromptWarnings();
+  /**
+   * 启用或禁用指定工具
+   */
+  async setToolEnabled(name: string, enabled: boolean): Promise<void> {
+    if (!this.tools.some(tool => tool.name === name)) {
+      throw new Error(`Unknown tool: ${name}`);
+    }
+    await this.#settings.setToolEnabled(name, enabled);
+    await this.#checkRequirements();
   }
 
+  /**
+   * 等待队列、运行和面板处理全部空闲
+   */
   whenIdle(): Promise<void> {
     if (this.#isIdle()) {
       return Promise.resolve();
@@ -286,83 +343,54 @@ export class App {
     });
   }
 
-  cancel(): void {
-    this.#generation += 1;
-    this.#inputQueue.length = 0;
-    this.#blocked = null;
-    this.#recheckPending = false;
-    this.#admissionController?.abort();
-    this.#admissionController = null;
-    this.#agent.cancel();
-    this.closePanel();
-    this.#notifyQueue({ settle: true });
+  /**
+   * 释放应用并清理其拥有的临时工具结果
+   */
+  async cleanup(): Promise<void> {
+    this.dispose();
+    await Promise.allSettled([...this.#runTasks]);
+    if (this.#ownsResults) {
+      await this.results.cleanup();
+    }
   }
 
+  /**
+   * 释放应用、Agent 和事件监听器
+   */
   dispose(): void {
     if (this.#disposed) {
       return;
     }
-    this.#disposed = true;
     this.cancel();
+    this.#disposed = true;
     this.#agent.dispose();
     this.#listeners.clear();
-    this.#settleIdle();
+    this.#settle();
   }
 
-  async #load(sources: InitError['source'][]): Promise<void> {
-    const results = await Promise.allSettled(sources.map(source => {
-      return Promise.resolve().then(() =>
-        source === 'settings'
-          ? this.#agent.loadSettings()
-          : this.#agent.loadSecrets(),
-      )
-    }));
-    this.#initialized = true;
-    this.#errors = [];
-    for (const [index, result] of results.entries()) {
-      const source = sources[index]!;
-      if (result.status === 'rejected') {
-        const message = result.reason instanceof Error
-          ? result.reason.message
-          : `Cannot initialize ${source}.`;
-        this.#errors.push({ source, message });
-      }
-    }
-    this.#emit({
-      type: 'initErrors',
-      errors: this.#errors.map(error => ({ ...error })),
-    });
-    this.#reportWarnings(this.#agent.settingsWarnings);
-    this.#reportWarnings(this.#agent.secretWarnings);
-    if (
-      !this.#disposed
-      && sources.includes('settings')
-      && !this.#errors.some(error => error.source === 'settings')
-    ) {
-      try {
-        await this.#agent.prepare();
-      } catch (error) {
-        this.#notice(
-          error instanceof Error
-            ? error.message
-            : 'Cannot read the selected Prompt.',
-          'error',
-        );
-      }
-    }
+  /**
+   * 判断命令是否可以绕过队列立即处理
+   */
+  #canHandle(): boolean {
+    return this.#ready
+      && this.#queue.length === 0
+      && this.#runTasks.size === 0
+      && !this.#draining
+      && this.#panel === null;
   }
 
+  /**
+   * 在队列可运行时启动异步排空任务
+   */
   #schedule(): void {
     if (
       this.#disposed
-      || !this.#inputQueue.length
       || this.#draining
-      || this.#panel
-      || this.#panelSaves
+      || this.#queue.length === 0
+      || this.#panel !== null
       || (
-        !this.#recheckPending
-        && this.#blocked !== null
-        && this.#nextCommandIndex(this.#blocked) < 0
+        this.#blocked !== null
+        && this.#nextCommandIndex() < 0
       )
     ) {
       return;
@@ -371,255 +399,152 @@ export class App {
     void Promise.resolve().then(() => this.#drain());
   }
 
-  #recheckQueue(): void {
-    this.#notifyQueue({ recheck: true, force: true, settle: true });
-  }
-
-  async #updateConfig(
-    change: ConfigChange,
-    update: () => Promise<void>,
-  ): Promise<void> {
-    await update();
-    this.#configChanged(change);
-  }
-
-  #configChanged(change: ConfigChange): void {
-    this.#emit({
-      type: 'configChanged',
-      change,
-    });
-    this.#recheckQueue();
-  }
-
-  #notifyQueue(options: {
-    recheck?: boolean;
-    force?: boolean;
-    settle?: boolean;
-  } = {}): void {
-    if (options.recheck) {
-      this.#recheckPending = this.#inputQueue.length > 0;
-    }
-    this.#emitQueue(options.force);
-    this.#schedule();
-    if (options.settle) {
-      this.#settleIdle();
-    }
-  }
-
-  #updatePanel(panel: AppPanel | null, settle = false): void {
-    this.#panel = panel;
-    this.#emit({ type: 'panel', panel: this.panel });
-    this.#notifyQueue({ settle });
-  }
-
+  /**
+   * 按顺序处理命令、接纳消息并启动 Run
+   */
   async #drain(): Promise<void> {
     try {
-      while (
-        !this.#disposed
-        && !this.#panel
-        && !this.#panelSaves
-        && this.#inputQueue.length
-      ) {
-        await this.initialize();
-        if (this.#disposed || this.#panel || this.#panelSaves) {
+      while (!this.#disposed) {
+        await this.start();
+        if (this.#disposed || this.#panel !== null) {
           break;
         }
-        const item = this.#inputQueue[0];
-        if (item === undefined) {
+        const item = this.#queue[0];
+        if (!item) {
           break;
         }
-        if (isCommand(item.input)) {
-          this.#inputQueue.shift();
-          if (!(await this.#drainCommand(item.input))) {
-            break;
-          }
+        if (item.type === 'command') {
+          this.#queue.shift();
+          this.#publishQueue(true);
+          await this.#waitForRuns();
+          this.#handleCommand(item.name);
           continue;
         }
-
-        if (!(await this.#drainMessage(item))) {
+        if (this.#blocked) {
+          const command = this.#takeCommand();
+          if (!command) {
+            break;
+          }
+          await this.#waitForRuns();
+          this.#handleCommand(command.name);
+          continue;
+        }
+        if (!(await this.#admit(item))) {
           break;
         }
       }
     } catch (error) {
       this.#notice(
-        error instanceof Error ? error.message : 'Cannot process input.',
+        errorMessage(error, 'Cannot process input.'),
         'error',
       );
     } finally {
       this.#draining = false;
-      if (!this.#inputQueue.length) {
-        this.#recheckPending = false;
+      this.#publishQueue(true);
+      if (this.#queue.length > 0 && !this.#disposed) {
+        this.#schedule();
       }
-      this.#notifyQueue({ settle: true });
+      this.#settle();
     }
   }
 
-  async #drainMessage(item: QueuedInput): Promise<boolean> {
+  /**
+   * 执行 Run 接纳并处理就绪、阻塞或拒绝结果
+   */
+  async #admit(item: MessageInput): Promise<boolean> {
     const generation = this.#generation;
-    this.#recheckPending = false;
-    const admission = await this.#runAdmission(item.input);
-    if (
-      this.#disposed
-      || generation !== this.#generation
-      || this.#panel
-      || this.#panelSaves
-    ) {
+    const controller = new AbortController();
+    this.#admission?.abort();
+    this.#admission = controller;
+    let result: AdmissionResult;
+    try {
+      result = await Promise.resolve(this.#admitRun({
+        input: item.text,
+        signal: controller.signal,
+      }));
+    } catch (error) {
+      result = { type: 'rejected', error };
+    } finally {
+      if (this.#admission === controller) {
+        this.#admission = null;
+      }
+    }
+    if (this.#disposed || generation !== this.#generation) {
       return false;
     }
-    if (admission.type === 'blocked') {
-      return this.#drainBlocked(admission.block);
+    if (result.type === 'blocked') {
+      this.#blocked = result.block;
+      this.#publishQueue(true);
+      return false;
     }
-    if (admission.type === 'rejected') {
-      this.#rejectAdmission(admission.error);
+    if (result.type === 'rejected') {
+      this.#queue.shift();
+      this.#publishQueue(true);
+      this.#notice(
+        errorMessage(result.error, 'Cannot start the conversation.'),
+        'error',
+      );
       return true;
     }
-    this.#acceptRun(item);
+    this.#queue.shift();
+    this.#blocked = null;
+    this.#publishQueue(true);
+    this.#startRun(item);
     return true;
   }
 
-  async #drainBlocked(block: QueueBlock): Promise<boolean> {
-    this.#blocked = block;
-    this.#emitQueue();
-    const commandIndex = this.#nextCommandIndex(block);
-    if (commandIndex < 0) {
-      return false;
-    }
-    const [command] = this.#inputQueue.splice(commandIndex, 1);
-    if (command === undefined) {
-      return false;
-    }
-    return this.#drainCommand(command.input);
-  }
-
-  #rejectAdmission(error: unknown): void {
-    this.#inputQueue.shift();
-    this.#blocked = null;
-    this.#emitQueue();
-    this.#notice(
-      error instanceof Error
-        ? error.message
-        : 'Cannot start the conversation.',
-      'error',
-    );
-  }
-
-  #acceptRun(item: QueuedInput): void {
-    this.#inputQueue.shift();
-    this.#blocked = null;
-    this.#startRun(item.input, item.id);
-  }
-
-  async #runAdmission(input: string): Promise<AdmissionResult> {
-    this.#admissionController?.abort();
-    const controller = new AbortController();
-    this.#admissionController = controller;
-    let onAbort!: () => void;
-    const aborted = new Promise<never>((_resolve, reject) => {
-      onAbort = () => reject(controller.signal.reason);
-      controller.signal.addEventListener('abort', onAbort, { once: true });
-    });
-    try {
-      return await Promise.race([
-        Promise.resolve(this.#admitRun({
-          input,
-          signal: controller.signal,
-        })),
-        aborted,
-      ]);
-    } catch (error) {
-      return { type: 'rejected', error };
-    } finally {
-      controller.signal.removeEventListener('abort', onAbort);
-      if (this.#admissionController === controller) {
-        this.#admissionController = null;
-      }
-    }
-  }
-
-  async #drainCommand(input: string): Promise<boolean> {
-    this.#emitQueue();
-    const generation = this.#generation;
-    await this.#waitForRuns();
-    if (this.#disposed || generation !== this.#generation) {
-      return false;
-    }
-    await this.#command(input);
-    return true;
-  }
-
-  async #command(input: string): Promise<void> {
-    const generation = this.#generation;
-    const result = await executeCommand(input, {
-      models: this.#agent.models,
-      settings: {
-        setModel: modelId => this.setModel(modelId),
-        setActivePrompt: name => this.setActivePrompt(name),
-      },
-      prompts: {
-        read: name => this.#agent.readPrompt(name),
-      },
-    });
-    if (this.#disposed || generation !== this.#generation) {
-      return;
-    }
-    this.#applyCommandResult(result);
-  }
-
-  #applyCommandResult(
-    result: Awaited<ReturnType<typeof executeCommand>>,
-  ): void {
-    this.#reportPromptWarnings();
-    if (result.type === 'notice') {
-      this.#emit(result);
-    } else if (result.type === 'newSession') {
+  /**
+   * 执行面板命令或切换 Session
+   */
+  #handleCommand(name: CommandInput['name']): void {
+    if (name === '/new') {
       const sessionId = this.#agent.newSession();
       if (sessionId !== undefined) {
         this.#emit({
-          type: 'sessionBoundary', sessionId,
+          type: 'sessionBoundary',
+          sessionId,
         });
       }
-    } else if (result.type === 'panelRequest') {
-      let panel: AppPanel;
-      if (result.panel === 'config') {
-        const model = this.#agent.currentModel;
-        if (!model) {
-          this.#notice('Unknown model; select a model with /model.', 'error');
-          return;
-        }
-        panel = {
-          type: 'config',
-          modelId: model.id,
-          providerId: model.providerId,
-        };
-      } else {
-        panel = { type: result.panel };
-      }
-      this.#updatePanel(panel);
+      return;
     }
+    this.#setPanel(panel(name));
   }
 
-  #startRun(input: string, queueId: number): void {
-    const run = this.#agent.runStream(input);
-    const task = this.#consumeRun(
+  /**
+   * 启动 Run 并持续消费其事件流
+   */
+  #startRun(item: MessageInput): void {
+    let run: ReturnType<Agent['runStream']>;
+    try {
+      run = this.#agent.runStream(item.text);
+    } catch (error) {
+      this.#notice(
+        errorMessage(error, 'Cannot start the conversation.'),
+        'error',
+      );
+      return;
+    }
+    const task = this.#consume(
       run.stream,
-      input,
+      item.text,
       run.runId,
       run.sessionId,
-      queueId,
-    )
-      .finally(() => {
-        this.#runTasks.delete(task);
-        this.#emitQueue();
-        this.#settleIdle();
-      });
+      item.id,
+    ).finally(() => {
+      this.#runTasks.delete(task);
+      this.#publishQueue(true);
+      this.#settle();
+    });
     this.#runTasks.add(task);
-    this.#emitQueue();
     void task.catch(() => {});
   }
 
-  async #consumeRun(
+  /**
+   * 将 Run 事件转换为带 Session 和 Run 标识的应用事件
+   */
+  async #consume(
     stream: AsyncIterableIterator<AgentEvent>,
-    input: string,
+    content: string,
     runId: number,
     sessionId: number,
     queueId: number,
@@ -629,7 +554,7 @@ export class App {
       this.#emit({
         type: 'userMessage',
         queueId,
-        content: input,
+        content,
         runId,
         sessionId,
       });
@@ -650,9 +575,7 @@ export class App {
             stopReason: 'error',
             response: null,
             turns: 0,
-            error: error instanceof Error
-              ? error
-              : new Error('Cannot run the conversation.'),
+            error,
           },
           runId,
           sessionId,
@@ -661,90 +584,132 @@ export class App {
     }
   }
 
+  /**
+   * 等待所有活跃 Run 结束
+   */
   async #waitForRuns(): Promise<void> {
     while (this.#runTasks.size > 0) {
       await Promise.allSettled([...this.#runTasks]);
     }
   }
 
-  #reportWarnings(warnings: readonly string[]): void {
-    for (const warning of warnings) {
-      if (!this.#warnings.has(warning)) {
-        this.#warnings.add(warning);
+  /**
+   * 从阻塞队列中取出下一条命令
+   */
+  #takeCommand(): CommandInput | null {
+    const index = this.#nextCommandIndex();
+    if (index < 0) {
+      return null;
+    }
+    const [item] = this.#queue.splice(index, 1);
+    this.#publishQueue(true);
+    return item?.type === 'command' ? item : null;
+  }
+
+  /**
+   * 查找队列中可绕过阻塞消息的命令
+   */
+  #nextCommandIndex(): number {
+    for (let index = 1; index < this.#queue.length; index += 1) {
+      if (this.#queue[index]?.type === 'command') {
+        return index;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * 发布一条用户可见通知
+   */
+  #notice(
+    message: string,
+    level: NoticeLevel,
+  ): void {
+    this.#emit({ type: 'notice', level, message });
+  }
+
+  /**
+   * 发布尚未报告过的设置警告
+   */
+  #reportWarnings(): void {
+    for (const warning of this.#settings.warnings) {
+      if (!this.#reportedWarnings.has(warning)) {
+        this.#reportedWarnings.add(warning);
         this.#notice(warning, 'warning');
       }
     }
   }
 
-  #emitQueue(force = false): void {
-    const next: InputQueueState = {
-      pending: this.#inputQueue.length,
-      blocked: this.#blocked === null ? null : { ...this.#blocked },
-      messages: this.#inputQueue
-        .filter(item => !isCommand(item.input))
-        .map(item => ({
-          id: item.id,
-          content: item.input,
-        })),
-    };
-    const previous = this.#lastQueueState;
-    if (
-      !force
-      && previous !== undefined
-      && previous.pending === next.pending
-      && previous.blocked?.type === next.blocked?.type
-      && previous.blocked?.message === next.blocked?.message
-      && sameQueuedMessages(previous.messages, next.messages)
-    ) {
+  /**
+   * 检查启用工具依赖的系统命令并发布变化
+   */
+  async #checkRequirements(): Promise<void> {
+    const issues = await checkToolRequirements(
+      this.#settingsEnabledTools(),
+    );
+    this.#unavailableTools = new Set(
+      issues.flatMap(issue => issue.tools),
+    );
+    this.#agent.setUnavailableTools(this.#unavailableTools);
+    const message = requirementMessage(issues);
+    if (message === this.#requirementWarning) {
       return;
     }
-    this.#lastQueueState = next;
+    this.#requirementWarning = message;
     this.#emit({
-      type: 'inputQueue',
-      ...next,
+      type: 'toolWarning',
+      message: message || null,
     });
   }
 
-  #emit(event: AppEvent): void {
-    if (this.#disposed) {
+  /**
+   * 在队列状态变化时发布快照
+   */
+  #publishQueue(force = false): void {
+    const event = this.#queueEvent();
+    const key = JSON.stringify([event.messages, event.blocked]);
+    if (!force && key === this.#lastQueue) {
       return;
     }
-    for (const listener of this.#listeners) {
-      try {
-        listener(event);
-      } catch {
-        // Observers own their errors.
-      }
-    }
+    this.#lastQueue = key;
+    this.#emit(event);
   }
 
-  #hasRunnableInput(): boolean {
-    if (!this.#inputQueue.length) {
+  /**
+   * 创建当前输入队列的事件快照
+   */
+  #queueEvent(): Extract<AppEvent, { type: 'inputQueue' }> {
+    const messages: QueuedMessage[] = this.#queue
+      .filter((item): item is MessageInput => item.type === 'message')
+      .map(item => ({ id: item.id, content: item.text }));
+    return {
+      type: 'inputQueue',
+      pending: this.#queue.length,
+      messages,
+      blocked: this.#blocked,
+    };
+  }
+
+  /**
+   * 判断应用是否已经空闲
+   */
+  #isIdle(): boolean {
+    if (this.#disposed) {
+      return true;
+    }
+    if (this.#draining || this.#runTasks.size > 0 || this.#panel) {
       return false;
     }
-    return this.#blocked === null
-      || this.#nextCommandIndex(this.#blocked) >= 0;
+    if (this.#blocked) {
+      return this.#nextCommandIndex() < 0;
+    }
+    return this.#queue.length === 0;
   }
 
-  #nextCommandIndex(block: QueueBlock): number {
-    return nextCommandIndex(
-      this.#inputQueue.map(item => item.input),
-      block,
-    );
-  }
-
-  #isIdle(): boolean {
-    return this.#disposed || (
-      !this.#draining
-      && !this.#hasRunnableInput()
-      && !this.#recheckPending
-      && !this.#runTasks.size
-      && !this.#panel
-      && !this.#panelSaves
-    );
-  }
-
-  #settleIdle(): void {
+  /**
+   * 在应用进入空闲状态时唤醒等待者
+   */
+  #settle(): void {
     if (!this.#isIdle()) {
       return;
     }
@@ -753,18 +718,90 @@ export class App {
     }
     this.#idleWaiters.clear();
   }
+
+  /**
+   * 更新当前面板并发布事件
+   */
+  #setPanel(panel: Panel | null): void {
+    this.#panel = panel;
+    this.#emit({ type: 'panel', panel });
+  }
+
+  /**
+   * 标记应用已就绪并发布一次事件
+   */
+  #setReady(): void {
+    if (this.#ready) {
+      return;
+    }
+    this.#ready = true;
+    this.#emit({ type: 'ready' });
+  }
+
+  /**
+   * 向新订阅者回放当前领域状态
+   */
+  #replay(listener: Listener): void {
+    const send = (event: AppEvent): void => {
+      try {
+        listener(event);
+      } catch { }
+    };
+    try {
+      send({
+        type: 'settings',
+        state: this.#settings.state,
+      });
+    } catch { }
+    send({
+      type: 'panel',
+      panel: this.#panel,
+    });
+    send({
+      type: 'toolWarning',
+      message: this.#requirementWarning || null,
+    });
+    send(this.#queueEvent());
+    if (this.#ready) {
+      send({ type: 'ready' });
+    }
+  }
+
+  /**
+   * 向所有监听器发布应用事件
+   */
+  #emit(event: AppEvent): void {
+    if (this.#disposed) {
+      return;
+    }
+    for (const listener of this.#listeners) {
+      try {
+        listener(event);
+      } catch {}
+    }
+  }
 }
 
-function sameQueuedMessages(
-  previous: readonly QueuedMessage[],
-  next: readonly QueuedMessage[],
-): boolean {
-  return previous.length === next.length && previous.every((
-    message,
-    index,
-  ) => {
-    const candidate = next[index];
-    return candidate?.id === message.id
-      && candidate.content === message.content;
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  if (typeof error === 'string' && error) {
+    return error;
+  }
+  return fallback;
+}
+
+function requirementMessage(
+  issues: readonly ToolRequirementIssue[],
+): string {
+  if (issues.length === 0) {
+    return '';
+  }
+  const details = issues.map(issue => {
+    const dependency = issue.name ?? issue.command;
+    return `${dependency} for ${issue.tools.join(', ')} (disabled)`;
   });
+  return `Missing ${details.join('; ')}; `
+    + 'install and restart to re-enable.';
 }

@@ -1,37 +1,57 @@
 import type {
-  AdapterName,
-  OpenAIClient,
   ResponseCreateParams,
-} from './provider/openai/types.ts';
+  ResponsesClient,
+  ResponsesAdapter,
+} from './api/responses/types.ts';
 
-export type AgentModelParams = Pick<
+export type ApiName = 'responses';
+
+export type ModelParams = Pick<
   ResponseCreateParams,
-  'include' | 'tool_choice' | 'reasoning'
+  'include' | 'reasoning' | 'tool_choice'
 > & {
   max_output_tokens: number;
 };
 
-export interface AgentModel {
+export interface CompactionConfig {
+  inputLimitRatio: number;
+  triggerRatio: number;
+  keepRecentMinRatio: number;
+  keepRecentTargetRatio: number;
+  summaryMaxTokens: number;
+  summaryReasoningEffort?: string;
+  safetyMarginTokens: number;
+}
+
+export interface Model {
   id: string;
-  client: OpenAIClient;
+  name: string;
+  providerId: string;
   contextWindow: number;
-  readonly reasoningEfforts: readonly string[];
-  params: AgentModelParams;
+  reasoningEfforts: readonly string[];
+  params: ModelParams;
+  compaction: CompactionConfig;
+}
+
+/**
+ * 当前运行解析出的模型配置
+ */
+export interface AgentModel extends Omit<Model, 'params'> {
+  api: ApiName;
+  client: ResponsesClient;
+  params: ModelParams;
 }
 
 export interface Provider {
-  readonly id: string;
-  readonly name: string;
-  readonly baseURL: string;
-  readonly adapter: AdapterName;
+  id: string;
+  name: string;
+  baseURL: string;
+  api: ApiName;
+  adapter: ResponsesAdapter;
 }
 
-export interface Model extends Omit<AgentModel, 'client'> {
-  readonly name: string;
-  readonly providerId: string;
-}
-
-export interface ModelSelection {
+export interface ModelIdentity {
+  providerId: string;
+  api: ApiName;
   modelId: string;
-  reasoningEffort?: string | undefined;
 }

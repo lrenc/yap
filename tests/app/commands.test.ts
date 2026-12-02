@@ -1,56 +1,33 @@
 import { describe, expect, test } from 'bun:test';
-import { executeCommand, suggestCommands } from '../../src/app/commands.ts';
-import { models } from '../../src/agent/models.ts';
+import { match, panel, parse } from '@/app/commands.ts';
 
-describe('command suggestions', () => {
-  test('lists every command after a slash', () => {
-    expect(suggestCommands('/').map(command => command.name)).toEqual([
-      '/model',
-      '/config',
-      '/prompt',
-      '/new',
-    ]);
+describe('app commands', () => {
+  test('parses known commands and preserves messages', () => {
+    expect(parse('/config')).toEqual({
+      type: 'command',
+      name: '/config',
+    });
+    expect(parse('//config')).toEqual({
+      type: 'message',
+      text: '/config',
+    });
+    expect(panel('/model')).toEqual({ type: 'model' });
+    expect(panel('/tools')).toEqual({ type: 'tools' });
   });
 
-  test('filters commands by prefix', () => {
-    expect(suggestCommands('/m').map(command => command.name)).toEqual([
-      '/model',
-    ]);
-    expect(suggestCommands('/pro').map(command => command.name)).toEqual([
-      '/prompt',
-    ]);
-  });
-
-  test('hides suggestions outside the command name', () => {
-    expect(suggestCommands('model')).toEqual([]);
-    expect(suggestCommands('/model ')).toEqual([]);
-    expect(suggestCommands('/unknown')).toEqual([]);
-  });
-
-  test('applies configuration commands without emitting notices', async () => {
-    const modelId = models[0]!.id;
-    let selectedModel: string | undefined;
-    let selectedPrompt: string | undefined;
-    const dependencies = {
-      models,
-      settings: {
-        setModel: async (id: string) => {
-          selectedModel = id;
-        },
-        setActivePrompt: async (name: string | undefined) => {
-          selectedPrompt = name;
-        },
+  test('suggests commands without treating escaped input as commands', () => {
+    expect(match('/m')).toEqual([
+      {
+        name: '/model',
+        text: 'Select a model',
       },
-      prompts: {
-        read: async () => 'Prompt',
+    ]);
+    expect(match('/t')).toEqual([
+      {
+        name: '/tools',
+        text: 'Manage tools',
       },
-    };
-
-    expect(await executeCommand(`/model ${modelId}`, dependencies))
-      .toEqual({ type: 'noop' });
-    expect(await executeCommand('/prompt reviewer', dependencies))
-      .toEqual({ type: 'noop' });
-    expect(selectedModel).toBe(modelId);
-    expect(selectedPrompt).toBe('reviewer');
+    ]);
+    expect(match('//m')).toEqual([]);
   });
 });

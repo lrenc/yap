@@ -32,6 +32,7 @@ export interface Theme {
       subheading: string;
       link: string;
       cursor: string;
+      strong: string;
       inlineCode: string;
       inlineCodeBackground: string;
       codeText: string;

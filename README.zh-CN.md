@@ -69,11 +69,13 @@ npx @lrenc/yap
 | 命令 | 说明 |
 | --- | --- |
 | `/config` | 管理 API Key 和推理强度。 |
-| `/model [id]` | 打开模型选择器，或直接指定模型。 |
-| `/prompt [name\|default]` | 管理 Prompt，或直接切换到指定 Prompt。 |
+| `/model` | 打开模型选择器。 |
+| `/prompt` | 管理和选择 Prompt。 |
 | `/new` | 开始新对话。 |
 
 输入 `/` 可打开命令面板。
+
+命令必须完整匹配。包含命令名和额外内容的文本会作为普通消息发送；其他以 `/` 开头的文本也会作为普通消息发送。如需发送完整的命令文本，可再添加一个 `/` 进行转义。
 
 ## 运行与交互
 
@@ -91,11 +93,11 @@ YAP 使用终端的备用屏幕显示对话记录。退出后会恢复终端原�
 - DeepSeek Pro（`deepseek-v4-pro`）
 - GLM-5.3（`glm-5.3`）
 
-可以使用 `/model <id>` 直接选择模型，或运行不带参数的 `/model` 打开模型选择器。
+使用 `/model` 打开模型选择器。
 
 ## Prompt
 
-Prompt 以纯 Markdown 文件保存，可通过 `/prompt` 创建、编辑、选择或删除。名称最多 16 个字符，必须是安全的文件名，且不能使用保留名称 `default`。选择 `default` 会恢复内置的系统 Prompt。
+Prompt 以纯 Markdown 文件保存，可通过 `/prompt` 创建、编辑、选择或删除。名称最多 16 个字符，不能包含空白字符，必须是安全的文件名，且不能使用保留名称 `default`。选择 `default` 会恢复内置的系统 Prompt。
 
 ## 配置与数据
 
@@ -154,8 +156,8 @@ bun run test:coverage
 | --- | --- |
 | `src/cli/` | 终端客户端、输入处理和 Markdown 渲染 |
 | `src/app/` | Harness 输入流程、终端命令和 Agent 生命周期编排 |
-| `src/agent/` | Agent 配置与能力、Session/Run 生命周期、模型目录和本地设置 |
+| `src/agent/` | Agent 配置与能力、Session/Run 生命周期和本地设置 |
 | `src/context/` | 对话历史、token 估算和上下文压缩 |
-| `src/model/` | Responses 协议类型、HTTP/SSE 客户端和提供商适配层 |
+| `src/model/` | 模型目录、provider 注册表、Responses 协议和 HTTP/SSE 传输层 |
 | `src/tools/` | 内置文件工具和工具定义 |
 | `scripts/` | 构建和发布辅助脚本 |

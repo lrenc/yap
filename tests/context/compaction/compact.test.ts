@@ -1,242 +1,332 @@
 import { describe, expect, test } from 'bun:test';
-import { Context } from '../../../src/context/context.ts';
-import { compact } from '../../../src/context/compaction/compact.ts';
-import type { CompactionBudget } from '../../../src/context/types.ts';
-import { estimateTokens } from '../../../src/context/tokens.ts';
-import {
-  buildRequest,
-  clientWithCreate,
-  textResponse,
-} from '../helpers.ts';
+import { compact } from '@/context/compaction/compact.ts';
+import { getCompactionBudget } from '@/context/compaction/budget.ts';
+import { History } from '@/run/history.ts';
+import { summaryMessages } from '@/context/messages.ts';
+import { estimateInput } from '@/context/usage/estimates.ts';
+import type {
+  ResponsesClient,
+  ResponseCreateParams,
+  ResponsesResponse,
+} from '@/model/api/responses/types.ts';
+import type {
+  AgentModel,
+  ModelIdentity,
+} from '@/model/types.ts';
 
-const budget: CompactionBudget = {
-  reserveTokens: 16_384,
-  keepRecentTokens: 0,
-  maxSummaryTokens: 4_096,
-  threshold: 100_000,
-  margin: 0,
+const model: AgentModel = {
+  id: 'test',
+  name: 'Test',
+  providerId: 'test',
+  api: 'responses',
+  client: undefined as never,
+  contextWindow: 3_000,
+  reasoningEfforts: ['none', 'low'],
+  params: { max_output_tokens: 200 },
+  compaction: {
+    inputLimitRatio: 0.05,
+    triggerRatio: 0.9,
+    keepRecentMinRatio: 0.03,
+    keepRecentTargetRatio: 0.05,
+    summaryMaxTokens: 100,
+    summaryReasoningEffort: 'low',
+    safetyMarginTokens: 0,
+  },
 };
-const requestConfig = { instructions: 'Be concise' };
+const source: ModelIdentity = {
+  providerId: model.providerId,
+  api: model.api,
+  modelId: model.id,
+};
 
-function contextWithTurns(): Context {
-  const context = new Context();
-  context.addUserMessage('old user');
-  context.addResponse(textResponse('old', 'old response '.repeat(100)));
-  context.addUserMessage('pending user');
-  return context;
+function response(id: string, text: string): ResponsesResponse {
+  return {
+    id,
+    status: 'completed',
+    output: [{
+      type: 'message',
+      id: `${id}_message`,
+      role: 'assistant',
+      content: [{ type: 'output_text', text }],
+    }],
+  };
+}
+
+function toolResponse(id: string, callId: string): ResponsesResponse {
+  return {
+    id,
+    status: 'completed',
+    output: [{
+      type: 'function_call',
+      id: `${id}_call`,
+      call_id: callId,
+      name: 'read',
+      arguments: '{}',
+    }],
+  };
 }
 
 describe('compact', () => {
-  test('returns an error result when planning fails', async () => {
+  test('summarizes native history without tools or high reasoning', async () => {
+    let summaryRequest: ResponseCreateParams | undefined;
+    const client: ResponsesClient = {
+      endpoint: 'https://example.test/responses',
+      async create(params) {
+        summaryRequest = structuredClone(params);
+        return response('summary', 'brief continuation');
+      },
+      async stream() {
+        throw new Error('not used');
+      },
+    };
+    const history = new History();
+    history.addUserMessage('old request');
+    history.addResponse(
+      response('old', 'a'.repeat(3_000)),
+      source,
+    );
+    history.endTurn();
+    history.addUserMessage('next');
+    const params: ResponseCreateParams = {
+      model: model.id,
+      instructions: 'Be concise',
+      input: history.toInput(source),
+      tools: [{
+        type: 'function',
+        name: 'read',
+        description: 'Read',
+        parameters: { type: 'object' },
+      }],
+      max_output_tokens: model.params.max_output_tokens,
+    };
+    const budget = getCompactionBudget({
+      contextWindow: model.contextWindow,
+      maxOutputTokens: model.params.max_output_tokens,
+      config: model.compaction,
+    });
+
     const result = await compact({
-      context: new Context(),
+      history,
+      model: { ...model, client },
       budget,
-      client: clientWithCreate(async () => textResponse()),
-      modelId: 'test-model',
-      contextWindow: 128_000,
+      params,
       signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
+    });
+
+    expect(result).toEqual({ status: 'completed' });
+    expect(history.contextStart).toBe(2);
+    expect(summaryRequest).toMatchObject({
+      model: 'test',
+      max_output_tokens: 100,
+      reasoning: { effort: 'low' },
+    });
+    expect(summaryRequest).not.toHaveProperty('tools');
+    expect(typeof summaryRequest?.input).toBe('string');
+    expect(summaryRequest?.input).toContain('<conversation>');
+    expect(summaryRequest?.input).toContain('[User]: old request');
+    expect(summaryRequest?.input).toContain('[Assistant]:');
+    expect(summaryRequest?.input).toContain('a'.repeat(100));
+    expect(history.toInput(source)).toMatchObject([
+      { role: 'developer' },
+      { role: 'user', content: 'brief continuation' },
+      { role: 'user', content: 'next' },
+    ]);
+  });
+
+  test('does not commit an oversized or failed summary', async () => {
+    const client: ResponsesClient = {
+      endpoint: 'https://example.test/responses',
+      async create() {
+        return response('summary', 'x'.repeat(1_000));
+      },
+      async stream() {
+        throw new Error('not used');
+      },
+    };
+    const history = new History();
+    history.addUserMessage('old');
+    history.addResponse(
+      response('old', 'a'.repeat(3_000)),
+      source,
+    );
+    history.endTurn();
+    history.addUserMessage('next');
+    const budget = getCompactionBudget({
+      contextWindow: model.contextWindow,
+      maxOutputTokens: model.params.max_output_tokens,
+      config: model.compaction,
+    });
+
+    const result = await compact({
+      history,
+      model: { ...model, client },
+      budget,
+      params: {
+        model: model.id,
+        input: history.toInput(source),
+      },
+      signal: new AbortController().signal,
     });
 
     expect(result.status).toBe('error');
-    expect(result.status === 'error' && result.error).toBeInstanceOf(Error);
+    expect(history.contextStart).toBe(0);
   });
 
-  test('commits a successful compaction', async () => {
-    const context = contextWithTurns();
-    const result = await compact({
-      context,
-      budget,
-      client: clientWithCreate(async () => textResponse(
-        'summary',
-        'short summary',
-      )),
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
-    });
-
-    expect(result).toEqual({ status: 'completed' });
-    expect(context.contextStart).toBe(2);
-    const input = context.toInput();
-    expect(input).toHaveLength(3);
-    expect(input[0]).toMatchObject({ role: 'developer' });
-    expect(input[1]).toEqual({
-      role: 'user',
-      content: 'short summary',
-    });
-    expect(input[2]).toEqual({
-      role: 'user',
-      content: 'pending user',
-    });
-  });
-
-  test('reserves budget for escaped summary content', async () => {
-    const context = new Context();
-    context.addUserMessage('old user 1');
-    context.addResponse(textResponse('old-1', 'old response '.repeat(40)));
-    context.addUserMessage('old user 2');
-    context.addResponse(textResponse('old-2', 'recent'));
-    context.addUserMessage('pending user');
-    const summary = `C:${'\\a'.repeat(14)}`;
-    const result = await compact({
-      context,
-      budget: {
-        reserveTokens: 0,
-        keepRecentTokens: 30,
-        maxSummaryTokens: 10,
-        threshold: 230,
-        margin: 0,
+  test('summarizes a split turn and preserves the exact request', async () => {
+    const requests: ResponseCreateParams[] = [];
+    const client: ResponsesClient = {
+      endpoint: 'https://example.test/responses',
+      async create(params) {
+        requests.push(structuredClone(params));
+        return response(`summary-${requests.length}`, `checkpoint ${requests.length}`);
       },
-      client: clientWithCreate(async () => textResponse(
-        'summary',
-        summary,
-      )),
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
-    });
-
-    expect(result).toEqual({ status: 'completed' });
-    expect(context.contextStart).toBeGreaterThan(0);
-    expect(context.toInput()[1]).toEqual({
-      role: 'user',
-      content: summary,
-    });
-  });
-
-  test('reserves the latest tool response and output', async () => {
-    const context = new Context();
-    const call = {
-      type: 'function_call' as const,
-      id: 'call-item',
+      async stream() {
+        throw new Error('not used');
+      },
+    };
+    const history = new History();
+    history.addUserMessage('old request');
+    history.addResponse(
+      response('old', 'a'.repeat(1_600)),
+      source,
+    );
+    history.endTurn();
+    history.addUserMessage('read both files');
+    history.addResponse(toolResponse('tool-1', 'call-1'), source);
+    history.addTool({
+      type: 'function_call',
       call_id: 'call-1',
       name: 'read',
       arguments: '{}',
-    };
-    context.addUserMessage('old user');
-    context.addResponse(textResponse('old', 'o'.repeat(20_000)));
-    context.addUserMessage('use the tool');
-    context.addResponse({
-      id: 'tool-response',
-      status: 'completed',
-      output: [call],
+    }, 'first result'.repeat(20));
+    history.addResponse(toolResponse('tool-2', 'call-2'), source);
+    history.addTool({
+      type: 'function_call',
+      call_id: 'call-2',
+      name: 'read',
+      arguments: '{}',
+    }, 'second result'.repeat(20));
+    const budget = getCompactionBudget({
+      contextWindow: model.contextWindow,
+      maxOutputTokens: model.params.max_output_tokens,
+      config: model.compaction,
     });
-    context.addToolResult(call, 'x'.repeat(20_000));
-    const budget: CompactionBudget = {
-      reserveTokens: 0,
-      keepRecentTokens: 20_000,
-      maxSummaryTokens: 4_096,
-      threshold: 13_616,
-      margin: 0,
-    };
 
     const result = await compact({
-      context,
+      history,
+      model: { ...model, client },
       budget,
-      client: clientWithCreate(async () => textResponse(
-        'summary',
-        'short summary',
-      )),
-      modelId: 'test-model',
-      contextWindow: 30_000,
+      params: {
+        model: model.id,
+        instructions: 'Be concise',
+        input: history.toInput(source),
+      },
       signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
     });
 
     expect(result).toEqual({ status: 'completed' });
-    expect(context.requiredInput()).toHaveLength(2);
-    expect(estimateTokens(buildRequest(context.toInput())))
-      .toBeLessThanOrEqual(budget.threshold);
+    expect(requests).toHaveLength(2);
+    expect(history.summary).toContain('## Current Request');
+    expect(history.summary).toContain('read both files');
+    expect(history.summary).toContain('checkpoint 1');
+    expect(history.summary).toContain('checkpoint 2');
+    expect(JSON.stringify(history.toInput(source))).toContain('call-2');
+
+    history.addResponse(toolResponse('tool-3', 'call-3'), source);
+    history.addTool({
+      type: 'function_call',
+      call_id: 'call-3',
+      name: 'read',
+      arguments: '{}',
+    }, 'third result'.repeat(20));
+    const second = await compact({
+      history,
+      model: { ...model, client },
+      budget,
+      params: {
+        model: model.id,
+        instructions: 'Be concise',
+        input: history.toInput(source),
+      },
+      signal: new AbortController().signal,
+    });
+
+    expect(second).toEqual({ status: 'completed' });
+    expect(requests).toHaveLength(3);
+    expect(history.summary.match(/## Current Request/g)).toHaveLength(1);
+    expect(history.summary).toContain('read both files');
   });
 
-  test('does not commit when the summary is too large', async () => {
-    const context = contextWithTurns();
+  test('rejects compacted input exactly at the trigger threshold', async () => {
+    const summary = 'x'.repeat(300);
+    const tools: ResponseCreateParams['tools'] = [{
+      type: 'function',
+      name: 'read',
+      description: 'Read',
+      parameters: { type: 'object' },
+    }];
+    const budget = getCompactionBudget({
+      contextWindow: model.contextWindow,
+      maxOutputTokens: model.params.max_output_tokens,
+      config: model.compaction,
+    });
+    let content = '';
+    let after = 0;
+    for (let size = 1; size < budget.triggerAt * 4; size++) {
+      content = 'n'.repeat(size);
+      after = estimateInput({
+        instructions: 'Be concise',
+        input: [
+          ...summaryMessages(summary),
+          { role: 'user', content },
+        ],
+        tools,
+      });
+      if (after >= budget.triggerAt) {
+        break;
+      }
+    }
+    expect(after).toBe(budget.triggerAt);
+
+    const history = new History();
+    history.addUserMessage('old');
+    history.addResponse(
+      response('old', 'a'.repeat(3_000)),
+      source,
+    );
+    history.endTurn();
+    history.addUserMessage(content);
+    const client: ResponsesClient = {
+      endpoint: 'https://example.test/responses',
+      async create() {
+        return response('summary', summary);
+      },
+      async stream() {
+        throw new Error('not used');
+      },
+    };
+
     const result = await compact({
-      context,
+      history,
+      model: { ...model, client },
       budget,
-      client: clientWithCreate(async () => textResponse(
-        'summary',
-        'x'.repeat(budget.maxSummaryTokens * 4),
-      )),
-      modelId: 'test-model',
-      contextWindow: 128_000,
+      params: {
+        model: model.id,
+        instructions: 'Be concise',
+        input: history.toInput(source),
+        tools,
+        max_output_tokens: model.params.max_output_tokens,
+      },
       signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
     });
 
     expect(result.status).toBe('error');
-    expect(context.contextStart).toBe(0);
-  });
-
-  test('does not commit when compacted input does not shrink', async () => {
-    const context = new Context();
-    context.addUserMessage('a');
-    context.addResponse(textResponse('small', 'b'));
-    context.addUserMessage('c');
-    const result = await compact({
-      context,
-      budget,
-      client: clientWithCreate(async () => textResponse(
-        'summary',
-        'x'.repeat(3_000),
-      )),
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
-    });
-
-    expect(result.status).toBe('error');
-    expect(
-      result.status === 'error' ? result.error : undefined,
-    ).toHaveProperty('message', 'Compacted input must shrink and fit the budget');
-    expect(context.contextStart).toBe(0);
-  });
-
-  test('returns an error when summary generation fails', async () => {
-    const context = contextWithTurns();
-    const result = await compact({
-      context,
-      budget,
-      client: clientWithCreate(async () => {
-        throw new Error('network');
-      }),
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      signal: new AbortController().signal,
-      requestConfig,
-      buildRequest,
-    });
-
-    expect(result.status).toBe('error');
-    expect(context.contextStart).toBe(0);
-  });
-
-  test('returns cancelled after abort', async () => {
-    const context = contextWithTurns();
-    const controller = new AbortController();
-    controller.abort();
-    const result = await compact({
-      context,
-      budget,
-      client: clientWithCreate(async () => textResponse()),
-      modelId: 'test-model',
-      contextWindow: 128_000,
-      signal: controller.signal,
-      requestConfig,
-      buildRequest,
-    });
-
-    expect(result.status).toBe('cancelled');
-    expect(context.contextStart).toBe(0);
+    if (result.status === 'completed') {
+      throw new Error('Compaction should not accept the trigger threshold');
+    }
+    expect(String(result.error)).toContain(
+      'Compacted input must shrink and fit the budget',
+    );
+    expect(history.contextStart).toBe(0);
   });
 });

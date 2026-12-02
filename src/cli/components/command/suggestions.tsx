@@ -1,49 +1,47 @@
 import { Text } from 'ink';
-import type { CommandInfo } from '../../../app/commands.ts';
+import type { Command } from '../../../app/commands.ts';
 import { useTheme } from '../../theme/index.ts';
-import { Panel } from './panel.tsx';
-import { SelectList } from '../select-list.tsx';
+import List from './list.tsx';
+import Panel from './panel.tsx';
 
-const VISIBLE_COMMANDS = 5;
+const max = 5;
 
-export function Suggestions({
-  input,
-  commands,
-  selectedIndex,
-}: {
-  input: string;
-  commands: readonly CommandInfo[];
-  selectedIndex: number;
-}) {
+interface SuggestionsProps {
+  value: string;
+  matches: readonly Command[];
+  index: number;
+}
+
+export default function Suggestions({
+  value,
+  matches,
+  index,
+}: SuggestionsProps) {
   const theme = useTheme();
-  if (!input.startsWith('/') || /\s/u.test(input)) {
+  if (
+    !value.startsWith('/')
+    || value.startsWith('//')
+    || /\s/u.test(value)
+  ) {
     return null;
   }
-  const suggestions = commands.slice(0, VISIBLE_COMMANDS);
-  const visibleRows = Math.max(1, suggestions.length);
-
+  const found = matches.slice(0, max);
   return (
-    <Panel
-      height={VISIBLE_COMMANDS}
-    >
-      {suggestions.length > 0 ? (
-        <SelectList
+    <Panel height={max}>
+      {found.length > 0 ? (
+        <List
           labelWidth={12}
-          items={suggestions.map(command => ({
-            key: command.name,
+          items={found.map(command => ({
+            id: command.name,
             label: command.name,
-            detail: command.description,
+            detail: command.text,
           }))}
-          selectedIndex={selectedIndex}
+          index={index}
         />
       ) : (
-        <Text color={theme.colors.text.muted}>No matching commands</Text>
-      )}
-      {Array.from(
-        { length: VISIBLE_COMMANDS - visibleRows },
-        (_value, index) => (
-          <Text key={`padding-${index}`}> </Text>
-        ),
+        <Text color={theme.colors.text.muted}>
+          No matching commands
+        </Text>
       )}
     </Panel>
   );

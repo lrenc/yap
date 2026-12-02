@@ -3,19 +3,14 @@ import {
   applyChatEvent,
   INITIAL_CHAT_STATE,
   type ChatEvent,
-} from '../../../src/cli/state/chat.ts';
+} from '@/cli/state/chat.ts';
 
-function apply(
-  events: readonly ChatEvent[],
-) {
-  return events.reduce(
-    applyChatEvent,
-    INITIAL_CHAT_STATE,
-  );
+function apply(events: readonly ChatEvent[]) {
+  return events.reduce(applyChatEvent, INITIAL_CHAT_STATE);
 }
 
 describe('chat state', () => {
-  test('streams and finalizes assistant text without duplication', () => {
+  test('merges deltas and finalizes assistant text once', () => {
     const state = apply([
       {
         type: 'userMessage',
@@ -27,6 +22,7 @@ describe('chat state', () => {
         type: 'turnStart',
         turn: 1,
         modelId: 'test-model',
+        startedAt: 100,
         runId: 1,
         sessionId: 1,
       },
@@ -48,7 +44,6 @@ describe('chat state', () => {
         type: 'textDone',
         turn: 1,
         text: 'hello',
-        parts: [{ type: 'outputText', text: 'hello' }],
         runId: 1,
         sessionId: 1,
       },
@@ -56,88 +51,80 @@ describe('chat state', () => {
 
     expect(state.active).toBeNull();
     expect(state.activity).toBeNull();
-    expect(state.completed.map(item => item.type)).toEqual([
-      'user',
-      'assistant',
+    expect(state.completed).toMatchObject([
+      { type: 'user', content: 'hello', status: 'running' },
+      {
+        id: 'assistant:1:1:1',
+        type: 'assistant',
+        content: 'hello',
+        refusal: false,
+      },
     ]);
-    expect(state.completed.at(-1)).toEqual({
-      id: 'assistant:1:1:1',
-      type: 'assistant',
-      content: 'hello',
-      refusal: false,
-    });
   });
 
-  test('tracks the user message lifecycle until the run finishes', () => {
-    const running = apply([{
-      type: 'userMessage',
-      content: 'hello',
+  test('uses final text when it differs from streamed deltas', () => {
+    const state = apply([
+      {
+        type: 'textDelta',
+        turn: 1,
+        delta: 'first\nsec',
+        runId: 2,
+        sessionId: 3,
+      },
+      {
+        type: 'textDone',
+        turn: 1,
+        text: 'first\nsecond\nthird',
+        runId: 2,
+        sessionId: 3,
+      },
+    ]);
+
+    expect(state.completed).toEqual([{
+      id: 'assistant:3:2:1',
+      type: 'assistant',
+      content: 'first\nsecond\nthird',
+      refusal: false,
+    }]);
+  });
+
+  test('combines refusal and text deltas into one refusal message', () => {
+    let state = apply([{
+      type: 'textDelta',
+      turn: 1,
+      delta: 'first\r\n',
       runId: 1,
       sessionId: 1,
     }]);
-    expect(running.completed[0]).toMatchObject({
-      id: 'user:1:1',
-      status: 'running',
-    });
-
-    const completed = applyChatEvent(running, {
-      type: 'done',
-      result: {
-        stopReason: 'completed',
-        response: null,
-        turns: 1,
-      },
+    state = applyChatEvent(state, {
+      type: 'refusalDelta',
+      turn: 1,
+      delta: 'refused',
       runId: 1,
       sessionId: 1,
     });
-    expect(completed.completed[0]).toMatchObject({
-      id: 'user:1:1',
-      status: 'completed',
+
+    expect(state.active).toMatchObject({
+      text: 'first\r\nrefused',
+      refusal: true,
+    });
+
+    state = applyChatEvent(state, {
+      type: 'textDone',
+      turn: 1,
+      text: 'first\r\nrefused',
+      parts: [{ type: 'refusal', refusal: 'refused' }],
+      runId: 1,
+      sessionId: 1,
+    });
+    expect(state.completed[0]).toMatchObject({
+      type: 'assistant',
+      content: 'first\r\nrefused',
+      refusal: true,
     });
   });
 
-  test('maps unsuccessful run outcomes to failed and stopped', () => {
-    const failed = apply([
-      {
-        type: 'userMessage',
-        content: 'failed',
-        runId: 1,
-        sessionId: 1,
-      },
-      {
-        type: 'done',
-        result: {
-          stopReason: 'error',
-          response: null,
-          turns: 1,
-          error: new Error('provider failed'),
-        },
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-    expect(failed.completed[0]).toMatchObject({ status: 'failed' });
-
-    for (const stopReason of ['cancelled', 'interrupted', 'stalled'] as const) {
-      const stopped = apply([
-        {
-          type: 'userMessage',
-          content: stopReason,
-          runId: 1,
-          sessionId: 1,
-        },
-        {
-          type: 'done',
-          result: { stopReason, response: null, turns: 0 },
-          runId: 1,
-          sessionId: 1,
-        },
-      ]);
-      expect(stopped.completed[0]).toMatchObject({ status: 'stopped' });
-    }
-  });
-
-  test('updates the user message matching the completed run', () => {
+  test('updates each user message from its own run result', () => {
     const state = apply([
       {
         type: 'userMessage',
@@ -147,7 +134,11 @@ describe('chat state', () => {
       },
       {
         type: 'done',
-        result: { stopReason: 'completed', response: null, turns: 1 },
+        result: {
+          stopReason: 'completed',
+          response: null,
+          turns: 1,
+        },
         runId: 1,
         sessionId: 1,
       },
@@ -162,7 +153,7 @@ describe('chat state', () => {
         result: {
           stopReason: 'error',
           response: null,
-          turns: 1,
+          turns: 0,
           error: new Error('failed'),
         },
         runId: 2,
@@ -177,165 +168,31 @@ describe('chat state', () => {
       ]);
   });
 
-  test('uses the final response text when deltas are incomplete', () => {
-    const state = apply([
-      {
-        type: 'textDelta',
-        turn: 1,
-        delta: 'hel',
-        runId: 1,
-        sessionId: 1,
-      },
-      {
-        type: 'textDone',
-        turn: 1,
-        text: 'hello',
-        parts: [{ type: 'outputText', text: 'hello' }],
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-
-    expect(state.completed.at(-1)).toMatchObject({
-      type: 'assistant',
-      content: 'hello',
-      refusal: false,
-    });
+  test('maps cancelled and stalled results to stopped messages', () => {
+    for (const stopReason of ['cancelled', 'interrupted', 'stalled'] as const) {
+      const state = apply([
+        {
+          type: 'userMessage',
+          content: stopReason,
+          runId: 1,
+          sessionId: 1,
+        },
+        {
+          type: 'done',
+          result: {
+            stopReason,
+            response: null,
+            turns: 0,
+          },
+          runId: 1,
+          sessionId: 1,
+        },
+      ]);
+      expect(state.completed[0]).toMatchObject({ status: 'stopped' });
+    }
   });
 
-  test('uses multiline final text when it differs from deltas', () => {
-    const state = apply([
-      {
-        type: 'textDelta',
-        turn: 1,
-        delta: 'first\nsec',
-        runId: 1,
-        sessionId: 1,
-      },
-      {
-        type: 'textDone',
-        turn: 1,
-        text: 'first\nsecond\nthird',
-        parts: [{ type: 'outputText', text: 'first\nsecond\nthird' }],
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-
-    expect(state.completed).toHaveLength(1);
-    expect(state.completed[0]).toMatchObject({
-      type: 'assistant',
-      content: 'first\nsecond\nthird',
-      refusal: false,
-    });
-  });
-
-  test('keeps multiline Markdown active until text_done', () => {
-    const streaming = apply([
-      {
-        type: 'textDelta',
-        turn: 1,
-        delta: 'first line\nsecond',
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-
-    expect(streaming.completed).toEqual([]);
-    expect(streaming.active?.text).toBe('first line\nsecond');
-
-    const completed = applyChatEvent(streaming, {
-      type: 'textDone',
-      turn: 1,
-      text: 'first line\nsecond',
-      parts: [{ type: 'outputText', text: 'first line\nsecond' }],
-      runId: 1,
-      sessionId: 1,
-    });
-    expect(completed.active).toBeNull();
-    expect(completed.completed).toEqual([{
-      id: 'assistant:1:1:1',
-      type: 'assistant',
-      content: 'first line\nsecond',
-      refusal: false,
-    }]);
-  });
-
-  test('preserves refusal styling for multiline Markdown', () => {
-    const state = apply([{
-      type: 'refusalDelta',
-      turn: 1,
-      delta: 'blocked\nrest',
-      runId: 1,
-      sessionId: 1,
-    }]);
-
-    expect(state.active?.refusal).toBe(true);
-    expect(state.active?.text).toBe('blocked\nrest');
-    expect(state.completed).toEqual([]);
-
-    const completed = applyChatEvent(state, {
-      type: 'textDone',
-      turn: 1,
-      text: 'blocked\nrest',
-      parts: [{ type: 'outputText', text: 'blocked\nrest' }],
-      runId: 1,
-      sessionId: 1,
-    });
-    expect(completed.completed.at(-1)).toEqual({
-      id: 'assistant:1:1:1',
-      type: 'assistant',
-      content: 'blocked\nrest',
-      refusal: true,
-    });
-  });
-
-  test('preserves CRLF in the Markdown source', () => {
-    const state = apply([{
-      type: 'textDelta',
-      turn: 1,
-      delta: 'first\r\nsecond',
-      runId: 1,
-      sessionId: 1,
-    }]);
-
-    expect(state.completed).toEqual([]);
-    expect(state.active?.text).toBe('first\r\nsecond');
-  });
-
-  test('combines text and refusal deltas into one Markdown message', () => {
-    let state = apply([{
-      type: 'textDelta',
-      turn: 1,
-      delta: 'normal\n',
-      runId: 1,
-      sessionId: 1,
-    }]);
-    state = applyChatEvent(state, {
-      type: 'refusalDelta',
-      turn: 1,
-      delta: 'refused',
-      runId: 1,
-      sessionId: 1,
-    });
-    state = applyChatEvent(state, {
-      type: 'textDone',
-      turn: 1,
-      text: 'normal\nrefused',
-      parts: [{ type: 'refusal', refusal: 'refused' }],
-      runId: 1,
-      sessionId: 1,
-    });
-
-    expect(state.completed).toEqual([{
-      id: 'assistant:1:1:1',
-      type: 'assistant',
-      content: 'normal\nrefused',
-      refusal: true,
-    }]);
-  });
-
-  test('tracks tool activity and preserves failed output', () => {
+  test('tracks tool activity and retains failed output', () => {
     const call = {
       type: 'function_call' as const,
       call_id: 'call_1',
@@ -345,6 +202,13 @@ describe('chat state', () => {
     const started = apply([{
       type: 'toolStart',
       call,
+      startedAt: 100,
+      info: {
+        target: 'README.md',
+        args: [{ key: 'offset', value: '1' }],
+        facts: [],
+        bytes: 0,
+      },
       runId: 1,
       sessionId: 1,
     }]);
@@ -353,27 +217,146 @@ describe('chat state', () => {
       type: 'tool',
       name: 'read_file',
       callId: 'call_1',
+      target: 'README.md',
+      args: [{ key: 'offset', value: '1' }],
+      startedAt: 100,
     });
 
     const ended = applyChatEvent(started, {
       type: 'toolEnd',
       call,
       status: 'error',
-      output: 'failed to read the file',
+      output: 'failed\nto read the file',
+      durationMs: 12,
+      info: {
+        target: 'README.md',
+        args: [{ key: 'offset', value: '1' }],
+        facts: ['lines 1-5 of 10'],
+        bytes: 22,
+      },
+      runId: 1,
+      sessionId: 1,
+    });
+    expect(ended).toMatchObject({
+      activity: null,
+      completed: [{
+        id: 'tool:1:1:call_1',
+        type: 'tool',
+        name: 'read_file',
+        status: 'error',
+        view: {
+          target: 'README.md',
+          args: [{ key: 'offset', value: '1' }],
+          facts: ['lines 1-5 of 10'],
+          bytes: 22,
+          durationMs: 12,
+          preview: 'failed\nto read the file',
+        },
+      }],
+    });
+  });
+
+  test('keeps successful tool metrics without a result preview', () => {
+    const call = {
+      type: 'function_call' as const,
+      call_id: 'call_2',
+      name: 'read_file',
+      arguments: '{"path":"README.md"}',
+    };
+    const state = apply([{
+      type: 'toolEnd',
+      call,
+      status: 'completed',
+      output: 'file contents',
+      durationMs: 8,
+      info: {
+        target: 'README.md',
+        args: [],
+        facts: ['lines 1-1 of 1'],
+        bytes: 13,
+      },
+      runId: 1,
+      sessionId: 1,
+    }]);
+
+    expect(state.completed[0]).toMatchObject({
+      type: 'tool',
+      status: 'completed',
+      view: {
+        facts: ['lines 1-1 of 1'],
+        bytes: 13,
+        durationMs: 8,
+      },
+    });
+    expect(
+      (state.completed[0] as Extract<
+        (typeof state.completed)[number],
+        { type: 'tool' }
+      >).view.preview,
+    ).toBeUndefined();
+  });
+
+  test('formats complete nested JSON errors', () => {
+    const issue = JSON.stringify([{
+      expected: 'number',
+      code: 'invalid_type',
+      path: ['offset'],
+      message: 'Invalid input: expected number, received undefined',
+    }]);
+    const state = apply([{
+      type: 'toolEnd',
+      call: {
+        type: 'function_call',
+        call_id: 'call_3',
+        name: 'read_file',
+        arguments: '{}',
+      },
+      status: 'error',
+      output: JSON.stringify({ error: issue }),
+      info: {
+        args: [],
+        facts: [],
+        bytes: 26,
+      },
+      runId: 1,
+      sessionId: 1,
+    }]);
+
+    const entry = state.completed[0];
+    expect(entry?.type).toBe('tool');
+    if (entry?.type !== 'tool') {
+      return;
+    }
+    expect(entry.view.preview).toContain('"expected": "number"');
+    expect(entry.view.preview).toContain(
+      '"message": "Invalid input: expected number, received undefined"',
+    );
+    expect(entry.view.preview).toContain('\n');
+  });
+
+  test('tracks context compaction activity', () => {
+    const started = apply([{
+      type: 'compactionStart',
+      startedAt: 100,
+      runId: 1,
+      sessionId: 1,
+    }]);
+
+    expect(started.activity).toEqual({
+      type: 'compacting',
+      startedAt: 100,
+    });
+
+    const ended = applyChatEvent(started, {
+      type: 'compactionEnd',
+      status: 'completed',
       runId: 1,
       sessionId: 1,
     });
     expect(ended.activity).toBeNull();
-    expect(ended.completed.at(-1)).toEqual({
-      id: 'tool:1:1:call_1',
-      type: 'tool',
-      name: 'read_file',
-      status: 'error',
-      summary: 'failed to read the file',
-    });
   });
 
-  test('finalizes partial text and reports run errors', () => {
+  test('keeps partial assistant text and reports run errors', () => {
     const state = apply([
       {
         type: 'textDelta',
@@ -411,59 +394,8 @@ describe('chat state', () => {
     ]);
   });
 
-  test('keeps completed lines when a run fails before text_done', () => {
-    const state = apply([
-      {
-        type: 'textDelta',
-        turn: 1,
-        delta: 'first line\npartial',
-        runId: 1,
-        sessionId: 1,
-      },
-      {
-        type: 'done',
-        result: {
-          stopReason: 'error',
-          response: null,
-          turns: 1,
-          error: new Error('provider failed'),
-        },
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-
-    expect(state.completed[0]).toMatchObject({
-      type: 'assistant',
-      content: 'first line\npartial',
-    });
-  });
-
-  test('does not report follow-up interruption as an error', () => {
-    const state = apply([
-      {
-        type: 'done',
-        result: {
-          stopReason: 'interrupted',
-          response: null,
-          turns: 0,
-        },
-        runId: 1,
-        sessionId: 1,
-      },
-    ]);
-
-    expect(state.completed).toEqual([]);
-  });
-
-  test('clears active output at a session boundary', () => {
+  test('clears active state at session boundaries', () => {
     const active = apply([
-      {
-        type: 'userMessage',
-        content: 'previous',
-        runId: 1,
-        sessionId: 1,
-      },
       {
         type: 'textDelta',
         turn: 1,
@@ -476,14 +408,7 @@ describe('chat state', () => {
         sessionId: 1,
       },
     ]);
-
     expect(active.active).toBeNull();
     expect(active.activity).toBeNull();
-    expect(active.completed).toEqual([{
-      id: 'user:1:1',
-      type: 'user',
-      content: 'previous',
-      status: 'running',
-    }]);
   });
 });

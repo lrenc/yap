@@ -4,8 +4,12 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "resolveJsonModule": true,
+    "paths": {
+      "@package.json": ["./package.json"],
+      "@/*": ["./src/*"]
+    },
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "types": ["node", "bun"],
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,

@@ -1,47 +1,69 @@
-import { describe, expect, test } from 'bun:test';
-import { Agent, type AgentOptions } from '../../src/agent/agent.ts';
-import type { AgentRuntimeConfig } from '../../src/agent/ports.ts';
-import type { AgentEvent } from '../../src/agent/run/types.ts';
+import { afterEach, describe, expect, test } from 'bun:test';
+import fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Agent } from '@/agent/agent.ts';
+import { DEFAULT_PROMPT } from '@/prompt/default.ts';
+import { PromptStore } from '@/prompt/store.ts';
+import { SettingsStore } from '@/settings/store.ts';
 import type {
-  OpenAIClient,
-  OpenAIResponse,
+  ResponsesClient,
+  ResponsesResponse,
   ResponseCreateParams,
-  ResponseStreamEvent,
-} from '../../src/model/provider/openai/types.ts';
-import type { AgentTool } from '../../src/tools/types.ts';
+} from '@/model/api/responses/types.ts';
+import type {
+  AgentModel,
+  CompactionConfig,
+  Model,
+} from '@/model/types.ts';
+import type { Tool } from '@/tools/types.ts';
 
-function response(text: string): OpenAIResponse {
+const testCompaction: CompactionConfig = {
+  inputLimitRatio: 0.05,
+  triggerRatio: 0.9,
+  keepRecentMinRatio: 0.03,
+  keepRecentTargetRatio: 0.05,
+  summaryMaxTokens: 8_192,
+  safetyMarginTokens: 4_096,
+};
+
+const catalog: Model[] = [{
+  id: 'test-model',
+  name: 'Test Model',
+  providerId: 'test',
+  contextWindow: 128_000,
+  reasoningEfforts: ['low', 'high'],
+  params: { max_output_tokens: 1_024 },
+  compaction: testCompaction,
+}];
+
+function response(text: string): ResponsesResponse {
   return {
-    id: 'response_1',
+    id: 'response',
     status: 'completed',
     output: [{
       type: 'message',
-      id: 'message_1',
+      id: 'message',
       role: 'assistant',
       content: [{ type: 'output_text', text }],
     }],
   };
 }
 
-function client(
-  onStream: (params: ResponseCreateParams) => void = () => {},
-): OpenAIClient {
+function createClient(
+  requests: ResponseCreateParams[] = [],
+): ResponsesClient {
   return {
-    endpoint: 'https://example.test/v1/responses',
-    async create() {
+    endpoint: 'https://example.test/responses',
+    async create(params) {
+      requests.push(structuredClone(params));
       return response('reply');
     },
-    async stream(params): Promise<AsyncGenerator<ResponseStreamEvent>> {
-      onStream(params);
-      return (async function* events(): AsyncGenerator<ResponseStreamEvent> {
+    async stream(params) {
+      requests.push(structuredClone(params));
+      return (async function* events() {
         yield {
-          type: 'response.output_text.delta',
-          item_id: 'message_1',
-          output_index: 0,
-          delta: 'reply',
-        };
-        yield {
-          type: 'response.completed',
+          type: 'response.completed' as const,
           response: response('reply'),
         };
       })();
@@ -49,331 +71,202 @@ function client(
   };
 }
 
-function testTool(name = 'echo'): AgentTool {
+function agentModel(client: ResponsesClient): AgentModel {
   return {
-    name,
-    description: 'Echo the input',
-    parameters: {},
-    async execute() {
-      return 'ok';
-    },
+    ...catalog[0]!,
+    api: 'responses',
+    client,
+    params: structuredClone(catalog[0]!.params),
   };
 }
 
-async function collect(
-  stream: AsyncIterable<AgentEvent>,
-): Promise<AgentEvent[]> {
-  const events: AgentEvent[] = [];
-  for await (const event of stream) {
-    events.push(event);
+async function collect(stream: AsyncIterable<unknown>): Promise<void> {
+  for await (const _event of stream) {
+    // Consume the run so the Session can finish.
   }
-  return events;
-}
-
-function createAgent(
-  overrides: AgentOptions = {},
-  onStream?: (params: ResponseCreateParams) => void,
-): Agent {
-  const testClient = client(onStream);
-  return new Agent({
-    cwd: process.cwd(),
-    settings: {
-      config: {
-        activeModelId: 'deepseek-flash',
-        modelSettings: {},
-      },
-      warnings: [],
-      load: async () => {},
-      setModel: async () => {},
-      setReasoningEffort: async () => {},
-      setActivePrompt: async () => {},
-    },
-    secrets: {
-      warnings: [],
-      load: async () => {},
-      getApiKey: async () => 'test-key',
-      setApiKey: async () => {},
-      clearApiKey: async () => {},
-    },
-    prompts: {
-      warnings: [],
-      loadSelected: async () => ({
-        content: 'Be concise',
-        missingPrompt: undefined,
-      }),
-      list: async () => [],
-      create: async () => {},
-      update: async () => {},
-      delete: async () => {},
-      read: async () => undefined,
-    },
-    clients: {
-      async getModel(modelId) {
-        return {
-          id: modelId,
-          contextWindow: 128_000,
-          reasoningEfforts: [],
-          params: {
-            max_output_tokens: 1_024,
-          },
-          client: testClient,
-        };
-      },
-    },
-    ...overrides,
-  });
 }
 
 describe('Agent', () => {
-  test('owns its model catalog and stores defensive tool copies', () => {
-    const tool = testTool();
-    const tools = [tool];
-    const agent = createAgent({ tools });
+  let root: string | undefined;
 
-    expect(agent.instructions).toBe('');
-    expect(agent.models.some(model => model.id === 'deepseek-flash')).toBe(true);
-    expect(agent.tools).toEqual([tool]);
-    expect(agent.tools).not.toBe(tools);
+  afterEach(async () => {
+    if (root) {
+      await fs.rm(root, { recursive: true, force: true });
+      root = undefined;
+    }
   });
 
-  test('rejects duplicate tool names', () => {
-    expect(() => createAgent({
-      tools: [testTool(), testTool()],
-    })).toThrow('Tool names must be unique');
-  });
-
-  test('owns lazy session and run lifecycles', async () => {
-    const agent = createAgent({ tools: [] });
-
-    expect(agent.hasSession).toBe(false);
-    expect(agent.currentSessionId).toBeUndefined();
-    expect(agent.newSession()).toBeUndefined();
-
-    const first = agent.runStream('first');
-    expect(first.sessionId).toBe(1);
-    expect(first.runId).toBe(1);
-    expect(agent.currentSessionId).toBe(1);
-    await collect(first.stream);
-
-    const second = agent.runStream('second');
-    expect(second.sessionId).toBe(1);
-    expect(second.runId).toBe(2);
-    await collect(second.stream);
-
-    expect(agent.newSession()).toBe(1);
-    expect(agent.hasSession).toBe(false);
-
-    const third = agent.runStream('third');
-    expect(third.sessionId).toBe(2);
-    expect(third.runId).toBe(3);
-    await collect(third.stream);
-  });
-
-  test('cancels the current session before starting a new one', async () => {
-    const agent = createAgent({ tools: [] });
-    const first = agent.runStream('first');
-
-    expect(agent.newSession()).toBe(first.sessionId);
-
-    const events = await collect(first.stream);
-    expect(events.at(-1)).toMatchObject({
-      type: 'done',
-      result: {
-        stopReason: 'cancelled',
-      },
-    });
-  });
-
-  test('cannot start or mutate work after disposal', () => {
-    const agent = createAgent({ tools: [] });
-    agent.dispose();
-
-    expect(() => agent.runStream('again'))
-      .toThrow('Agent has been disposed');
-    expect(() => agent.newSession())
-      .toThrow('Agent has been disposed');
-    expect(() => agent.setModel('deepseek-flash'))
-      .toThrow('Agent has been disposed');
-    expect(() => agent.dispose()).not.toThrow();
-  });
-
-  test('does not create a session for empty input', () => {
-    const agent = createAgent({ tools: [] });
-
-    expect(() => agent.runStream('   ')).toThrow('Message must not be empty');
-    expect(agent.hasSession).toBe(false);
-  });
-
-  test('uses Agent instructions when no explicit Prompt is selected', async () => {
-    const instructions: string[] = [];
-    const agent = createAgent({
-      instructions: 'Agent instructions',
-      prompts: {
-        warnings: [],
-        loadSelected: async () => ({
-          content: 'Built-in default',
-          missingPrompt: undefined,
-        }),
-        list: async () => [],
-        create: async () => {},
-        update: async () => {},
-        delete: async () => {},
-        read: async () => undefined,
-      },
-    }, params => instructions.push(params.instructions ?? ''));
-
-    await collect(agent.runStream('hello').stream);
-
-    expect(instructions).toEqual(['Agent instructions']);
-  });
-
-  test('gives an explicit Prompt precedence over Agent instructions', async () => {
-    const instructions: string[] = [];
-    const agent = createAgent({
-      instructions: 'Agent instructions',
-      settings: {
-        config: {
-          activeModelId: 'deepseek-flash',
-          modelSettings: {},
-          activePrompt: 'reviewer',
+  test('admits only a known model with a configured API key', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-admit-'));
+    const settings = new SettingsStore(root, catalog);
+    await settings.load();
+    const client = createClient();
+    const agent = new Agent({
+      settings,
+      models: catalog,
+      clients: {
+        async getModel() {
+          return agentModel(client);
         },
-        warnings: [],
-        load: async () => {},
-        setModel: async () => {},
-        setReasoningEffort: async () => {},
-        setActivePrompt: async () => {},
       },
-      prompts: {
-        warnings: [],
-        loadSelected: async () => ({
-          content: 'Selected Prompt',
-          missingPrompt: undefined,
-        }),
-        list: async () => [],
-        create: async () => {},
-        update: async () => {},
-        delete: async () => {},
-        read: async () => undefined,
+    });
+    const context = {
+      input: 'hello',
+      signal: new AbortController().signal,
+    };
+
+    expect(await agent.admit(context)).toEqual({
+      type: 'blocked',
+      block: {
+        type: 'missingApiKey',
+        message: 'waiting for API key',
       },
-    }, params => instructions.push(params.instructions ?? ''));
+    });
 
-    await collect(agent.runStream('hello').stream);
+    await settings.setApiKey('test', 'secret');
+    expect(await agent.admit(context)).toEqual({ type: 'ready' });
 
-    expect(instructions).toEqual(['Selected Prompt']);
-  });
-
-  test('uses Agent instructions when the selected Prompt is missing', async () => {
-    const instructions: string[] = [];
-    const agent = createAgent({
-      instructions: 'Agent instructions',
-      settings: {
-        config: {
-          activeModelId: 'deepseek-flash',
-          modelSettings: {},
-          activePrompt: 'missing',
+    const unknown = new Agent({
+      settings,
+      models: [],
+      clients: {
+        async getModel() {
+          throw new Error('not reached');
         },
-        warnings: [],
-        load: async () => {},
-        setModel: async () => {},
-        setReasoningEffort: async () => {},
-        setActivePrompt: async () => {},
       },
-      prompts: {
-        warnings: [],
-        loadSelected: async () => ({
-          content: 'Built-in default',
-          missingPrompt: 'missing',
-        }),
-        list: async () => [],
-        create: async () => {},
-        update: async () => {},
-        delete: async () => {},
-        read: async () => undefined,
-      },
-    }, params => instructions.push(params.instructions ?? ''));
-
-    await collect(agent.runStream('hello').stream);
-
-    expect(instructions).toEqual(['Agent instructions']);
+    });
+    expect(await unknown.admit(context)).toMatchObject({
+      type: 'rejected',
+      error: expect.any(Error),
+    });
   });
 
-  test('resolves a run from one configuration snapshot', async () => {
-    let request: ResponseCreateParams | undefined;
-    let markModelStarted!: () => void;
-    const modelStarted = new Promise<void>(resolve => {
-      markModelStarted = resolve;
+  test('rejects admission after disposal and before settings load', async () => {
+    const unloaded = new Agent({
+      models: catalog,
+      clients: {
+        async getModel() {
+          throw new Error('not reached');
+        },
+      },
     });
-    let releaseModel!: () => void;
-    const modelGate = new Promise<void>(resolve => {
-      releaseModel = resolve;
+    expect(await unloaded.admit({
+      input: 'hello',
+      signal: new AbortController().signal,
+    })).toMatchObject({
+      type: 'rejected',
+      error: expect.any(Error),
     });
-    const config: AgentRuntimeConfig = {
-      activeModelId: 'deepseek-flash',
-      activePrompt: 'old',
-      modelSettings: {
-        'deepseek-flash': { reasoningEffort: 'low' },
-        'deepseek-v4-pro': { reasoningEffort: 'max' },
+
+    const controller = new AbortController();
+    controller.abort();
+    await expect(unloaded.admit({
+      input: 'hello',
+      signal: controller.signal,
+    })).rejects.toMatchObject({ name: 'AbortError' });
+
+    unloaded.dispose();
+    unloaded.dispose();
+    unloaded.cancel();
+    expect(() => unloaded.runStream('hello'))
+      .toThrow('Agent has been disposed');
+    expect(() => unloaded.newSession())
+      .toThrow('Agent has been disposed');
+  });
+
+  test('validates messages and unique model and tool identities', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-validate-'));
+    const settings = new SettingsStore(root, catalog);
+    await settings.load();
+    const client = createClient();
+    const create = (models: readonly Model[], tools: readonly Tool[] = []) => (
+      new Agent({
+        settings,
+        models,
+        tools,
+        clients: {
+          async getModel() {
+            return agentModel(client);
+          },
+        },
+      })
+    );
+
+    expect(() => create(catalog).runStream('  '))
+      .toThrow('Message must not be empty');
+    expect(() => create([catalog[0]!, catalog[0]!]))
+      .toThrow('Model IDs must be unique');
+
+    const tool: Tool = {
+      name: 'echo',
+      description: 'Echo',
+      parameters: { type: 'object' },
+      async execute() {
+        return 'ok';
       },
     };
-    const testClient = client(params => {
-      request = params;
-    });
-    const agent = createAgent({
-      instructions: 'Agent instructions',
-      settings: {
-        config,
-        warnings: [],
-        load: async () => {},
-        setModel: async modelId => {
-          config.activeModelId = modelId;
-        },
-        setReasoningEffort: async () => {},
-        setActivePrompt: async name => {
-          config.activePrompt = name;
-        },
-      },
-      prompts: {
-        warnings: [],
-        loadSelected: async name => ({
-          content: `Prompt: ${name ?? 'default'}`,
-          missingPrompt: undefined,
-        }),
-        list: async () => [],
-        create: async () => {},
-        update: async () => {},
-        delete: async () => {},
-        read: async () => undefined,
-      },
+    expect(() => create(catalog, [tool, tool]))
+      .toThrow('Tool names must be unique');
+  });
+
+  test('warns once about a missing Prompt and continues with defaults', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-prompt-'));
+    const settings = new SettingsStore(root, catalog);
+    const requests: ResponseCreateParams[] = [];
+    const notices: Array<[string, string]> = [];
+    await settings.load();
+    await settings.setApiKey('test', 'secret');
+    await settings.setPrompt('missing');
+    const client = createClient(requests);
+    const agent = new Agent({
+      settings,
+      prompts: new PromptStore(join(root, 'prompts')),
+      models: catalog,
       clients: {
-        async getModel(modelId) {
-          markModelStarted();
-          await modelGate;
-          return {
-            id: modelId,
-            contextWindow: 128_000,
-            reasoningEfforts: [],
-            params: {
-              max_output_tokens: 1_024,
-            },
-            client: testClient,
-          };
+        async getModel() {
+          return agentModel(client);
+        },
+      },
+      onNotice(message, level) {
+        notices.push([message, level]);
+        throw new Error('observer failure');
+      },
+    });
+
+    await collect(agent.runStream('first').stream);
+    await collect(agent.runStream('second').stream);
+
+    expect(notices).toEqual([[
+      'Prompt "missing" is missing; using default.',
+      'warning',
+    ]]);
+    expect(requests.map(request => request.instructions))
+      .toEqual([DEFAULT_PROMPT, DEFAULT_PROMPT]);
+  });
+
+  test('only overrides reasoning after the user customizes it', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-reasoning-'));
+    const settings = new SettingsStore(root, catalog);
+    const requests: ResponseCreateParams[] = [];
+    await settings.load();
+    await settings.setApiKey('test', 'secret');
+    const client = createClient(requests);
+    const agent = new Agent({
+      settings,
+      prompts: new PromptStore(join(root, 'prompts')),
+      models: catalog,
+      clients: {
+        async getModel() {
+          return agentModel(client);
         },
       },
     });
 
-    const run = agent.runStream('hello');
-    await modelStarted;
-    await agent.setModel('deepseek-v4-pro');
-    await agent.setActivePrompt(undefined);
-    releaseModel();
-    await collect(run.stream);
+    await collect(agent.runStream('default').stream);
+    await settings.setReasoningEffort('test-model', 'high');
+    await collect(agent.runStream('custom').stream);
 
-    expect(request).toMatchObject({
-      model: 'deepseek-flash',
-      instructions: 'Prompt: old',
-      reasoning: {
-        effort: 'low',
-      },
-    });
+    expect(requests[0]?.reasoning).toBeUndefined();
+    expect(requests[1]?.reasoning).toEqual({ effort: 'high' });
   });
 });

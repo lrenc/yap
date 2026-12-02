@@ -6,7 +6,7 @@ import {
   layoutInput,
   moveVerticalCursor,
   normalizeCursor,
-} from '../../../src/cli/state/input.ts';
+} from '@/cli/state/input.ts';
 
 const neutralKey: Key = {
   upArrow: false,

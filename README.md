@@ -86,11 +86,15 @@ On the first run:
 | Command | Description |
 | --- | --- |
 | `/config` | Manage the API key and reasoning effort. |
-| `/model [id]` | Open the model picker or select a model directly. |
-| `/prompt [name\|default]` | Manage prompts or select one directly. |
+| `/model` | Open the model picker. |
+| `/prompt` | Manage and select prompts. |
 | `/new` | Start a new conversation. |
 
 Type `/` to open the command palette.
+
+Commands must match exactly. Text containing a command plus additional content
+is sent as a message. Other text beginning with `/` is also sent as a message.
+Prefix `/` with another `/` to send exact command text literally.
 
 ## Interaction and Run Control
 
@@ -117,15 +121,14 @@ Supported models:
 - DeepSeek Pro (`deepseek-v4-pro`)
 - GLM-5.3 (`glm-5.3`)
 
-Select a model directly with `/model <id>` or use `/model` without an argument
-to open the picker.
+Use `/model` to open the model picker.
 
 ## Prompts
 
 Prompts are plain Markdown files and can be created, edited, selected, or
-deleted with `/prompt`. Names are limited to 16 characters, must be safe file
-names, and cannot use the reserved name `default`. Selecting `default` restores
-the built-in system Prompt.
+deleted with `/prompt`. Names are limited to 16 characters, cannot contain
+whitespace, must be safe file names, and cannot use the reserved name
+`default`. Selecting `default` restores the built-in system Prompt.
 
 ## Configuration and Data
 
@@ -186,8 +189,8 @@ For coverage, run `bun run test:coverage`.
 | --- | --- |
 | `src/cli/` | Terminal client, input handling, and Markdown rendering |
 | `src/app/` | Harness input flow, terminal commands, and Agent lifecycle orchestration |
-| `src/agent/` | Agent configuration and capabilities, Session/Run lifecycle, model catalog, and local settings |
+| `src/agent/` | Agent configuration and capabilities, Session/Run lifecycle, and local settings |
 | `src/context/` | Conversation history, tokens, and context compaction |
-| `src/model/` | Responses protocol types, HTTP/SSE clients, and provider adapters |
+| `src/model/` | Model catalog, provider registry, Responses protocol, and HTTP/SSE transport |
 | `src/tools/` | Built-in file tools and tool definitions |
 | `scripts/` | Build and release helper scripts |

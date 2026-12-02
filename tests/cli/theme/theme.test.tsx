@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { Text } from 'ink';
 import { render } from 'ink-testing-library';
 import {
@@ -6,55 +6,51 @@ import {
   ThemeProvider,
   useTheme,
   type Theme,
-} from '../../../src/cli/theme/index.ts';
+} from '@/cli/theme/index.ts';
+import { palette } from '@/cli/theme/palette.ts';
+
+function ColorName() {
+  const theme = useTheme();
+  return <Text>{theme.colors.text.primary}</Text>;
+}
 
 describe('ThemeProvider', () => {
-  let rendered: ReturnType<typeof render> | null = null;
-
-  afterEach(() => {
-    rendered?.unmount();
-    rendered = null;
-  });
-
-  test('provides the dark theme by default', async () => {
-    let received: Theme | undefined;
-    rendered = render(
+  test('provides the dark theme by default', () => {
+    const output = render(
       <ThemeProvider>
-        <ThemeProbe onTheme={theme => {
-          received = theme;
-        }} />
+        <ColorName />
       </ThemeProvider>,
-    );
-    await new Promise(resolve => setTimeout(resolve, 0));
+    ).lastFrame();
 
-    expect(received).toBe(darkTheme);
+    expect(output).toContain(darkTheme.colors.text.primary);
   });
 
-  test('allows a complete custom theme', async () => {
-    const custom: Theme = {
-      colors: {
-        ...structuredClone(darkTheme.colors),
-        feedback: {
-          ...darkTheme.colors.feedback,
-          error: '#123456',
-        },
-      },
-    };
-    let received: Theme | undefined;
-    rendered = render(
-      <ThemeProvider theme={custom}>
-        <ThemeProbe onTheme={theme => {
-          received = theme;
-        }} />
+  test('provides a complete custom theme', () => {
+    const theme: Theme = structuredClone(darkTheme);
+    theme.colors.text.primary = '#123456';
+    const output = render(
+      <ThemeProvider theme={theme}>
+        <ColorName />
       </ThemeProvider>,
-    );
-    await new Promise(resolve => setTimeout(resolve, 0));
+    ).lastFrame();
 
-    expect(received?.colors.feedback.error).toBe('#123456');
+    expect(output).toContain('#123456');
+  });
+
+  test('balances the logo blue family with yellow accents', () => {
+    expect(darkTheme.colors.markdown.heading).toBe(palette.logoBlue);
+    expect(darkTheme.colors.markdown.subheading).toBe(
+      palette.logoBlueLight,
+    );
+    expect(darkTheme.colors.markdown.link).toBe(palette.logoBlue);
+    expect(darkTheme.colors.markdown.cursor).toBe(palette.logoBlue);
+    expect(darkTheme.colors.markdown.strong).toBe(palette.yellow);
+    expect(darkTheme.colors.markdown.inlineCode).toBe(palette.yellow);
+    expect(darkTheme.colors.markdown.codeText).toBe(
+      palette.logoWhite,
+    );
+    expect(darkTheme.colors.markdown.treeBranch).toBe(
+      palette.logoBlueMuted,
+    );
   });
 });
-
-function ThemeProbe({ onTheme }: { onTheme: (theme: Theme) => void }) {
-  onTheme(useTheme());
-  return <Text>theme</Text>;
-}

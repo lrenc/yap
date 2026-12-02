@@ -1,53 +1,46 @@
-import { resolve } from 'node:path';
-import { FileSecretStore } from './settings/secrets.ts';
-import { PromptRepository } from './settings/prompts.ts';
-import { SettingsStore } from './settings/store.ts';
+import { join, resolve } from 'node:path';
 import { ClientFactory } from './clients.ts';
-import { models } from './models.ts';
-import { readDirectoryTool } from '../tools/files/read-directory.ts';
-import { readFileTool } from '../tools/files/read-file.ts';
-import { Session } from './session/session.ts';
+import { models as defaultModels } from '../model/models.ts';
+import { DEFAULT_PROMPT } from '../prompt/default.ts';
+import { PromptStore } from '../prompt/store.ts';
+import { Session } from '../session/session.ts';
+import { SettingsStore } from '../settings/store.ts';
 import type { AdmissionContext, AdmissionResult } from './admission.ts';
-import type {
-  AgentPrompts,
-  AgentRuntimeConfig,
-  AgentSecrets,
-  AgentSettings,
-} from './ports.ts';
-import type { SessionRun } from './session/types.ts';
-import type { RunConfigSnapshot } from './types.ts';
 import type { Model } from '../model/types.ts';
-import type { AgentTool } from '../tools/types.ts';
+import type { RunConfigSnapshot } from '../run/types.ts';
+import type { SessionRun } from '../session/types.ts';
+import type { Tool } from '../tools/types.ts';
 
 type NoticeLevel = 'info' | 'warning' | 'error';
 
 export interface AgentOptions {
   cwd?: string;
-  instructions?: string;
-  settings?: AgentSettings;
-  secrets?: AgentSecrets;
-  prompts?: AgentPrompts;
-  tools?: AgentTool[] | undefined;
+  settings?: SettingsStore;
+  prompts?: PromptStore;
+  models?: readonly Model[];
+  tools?: readonly Tool[];
   clients?: Pick<ClientFactory, 'getModel'>;
   onNotice?: (message: string, level: NoticeLevel) => void;
 }
 
-interface AgentRun extends SessionRun {
-  readonly sessionId: number;
+export interface AgentRun extends SessionRun {
+  sessionId: number;
 }
 
+/**
+ * 管理 Agent 配置、当前 Session 与 Run 的生命周期
+ */
 export class Agent {
-  readonly cwd: string;
-  readonly instructions: string;
-  readonly models: readonly Model[];
-  readonly tools: AgentTool[];
+  cwd: string;
+  models: readonly Model[];
+  tools: readonly Tool[];
 
-  readonly #settings: AgentSettings;
-  readonly #secrets: AgentSecrets;
-  readonly #prompts: AgentPrompts;
-  readonly #clients: Pick<ClientFactory, 'getModel'>;
-  readonly #onNotice: (message: string, level: NoticeLevel) => void;
-  readonly #warnings = new Set<string>();
+  #settings: SettingsStore;
+  #prompts: PromptStore;
+  #clients: Pick<ClientFactory, 'getModel'>;
+  #onNotice: (message: string, level: NoticeLevel) => void;
+  #warnings = new Set<string>();
+  #unavailableTools = new Set<string>();
 
   #session: Session | null = null;
   #nextSessionId = 0;
@@ -55,170 +48,57 @@ export class Agent {
   #missingPrompt: string | undefined;
   #disposed = false;
 
-  constructor({
-    cwd = process.cwd(),
-    instructions = '',
-    settings = new SettingsStore(),
-    secrets = new FileSecretStore(),
-    prompts = new PromptRepository(),
-    tools,
-    clients,
-    onNotice,
-  }: AgentOptions = {}) {
-    this.cwd = resolve(cwd);
-    this.instructions = instructions;
-    this.#settings = settings;
-    this.#secrets = secrets;
-    this.#prompts = prompts;
-    this.models = models;
-    this.tools = tools
-      ? [...tools]
-      : [
-        readFileTool(this.cwd),
-        readDirectoryTool(this.cwd),
-      ];
-
-    const modelIds = new Set<string>();
-    for (const model of this.models) {
-      if (modelIds.has(model.id)) {
-        throw new Error('Model IDs must be unique');
-      }
-      modelIds.add(model.id);
-    }
-
-    const toolNames = new Set<string>();
-    for (const tool of this.tools) {
-      if (toolNames.has(tool.name)) {
-        throw new Error('Tool names must be unique');
-      }
-      toolNames.add(tool.name);
-    }
-
-    this.#clients = clients ?? new ClientFactory(this.#secrets);
-    this.#onNotice = onNotice ?? (() => {});
+  /**
+   * 创建 Agent 并初始化运行时依赖
+   */
+  constructor(options: AgentOptions) {
+    this.cwd = resolve(options.cwd ?? process.cwd());
+    this.#settings = options.settings ?? new SettingsStore();
+    this.#prompts = options.prompts ?? new PromptStore(
+      join(this.#settings.directory, 'prompts'),
+    );
+    this.models = options.models ?? defaultModels;
+    this.tools = [...(options.tools ?? [])];
+    assertUnique(this.models.map(model => model.id), 'Model IDs');
+    assertUnique(this.tools.map(tool => tool.name), 'Tool names');
+    this.#clients = options.clients ?? new ClientFactory(
+      this.#settings,
+      this.models,
+    );
+    this.#onNotice = options.onNotice ?? (() => {});
   }
 
-  get config(): AgentRuntimeConfig | null {
+  /**
+   * 判断指定提供者是否已配置 API Key
+   */
+  #hasApiKey(providerId: string): boolean {
     try {
-      return this.#settings.config;
+      return Boolean(this.#settings.getApiKey(providerId));
     } catch {
-      return null;
+      return false;
     }
   }
 
-  get settingsWarnings(): readonly string[] {
-    return this.#settings.warnings;
-  }
-
-  get secretWarnings(): readonly string[] {
-    return this.#secrets.warnings;
-  }
-
-  get currentModel(): Model | null {
-    const config = this.config;
-    return config
-      ? this.models.find(model => model.id === config.activeModelId) ?? null
-      : null;
-  }
-
-  get hasSession(): boolean {
-    return this.#session !== null;
-  }
-
-  get currentSessionId(): number | undefined {
-    return this.#session?.id;
-  }
-
-  loadSettings(): Promise<void> {
+  /**
+   * 检查当前配置是否允许接收新的 Run
+   */
+  async admit(context: AdmissionContext): Promise<AdmissionResult> {
     this.#assertActive();
-    return this.#settings.load();
-  }
-
-  loadSecrets(): Promise<void> {
-    this.#assertActive();
-    return this.#secrets.load();
-  }
-
-  setModel(modelId: string): Promise<void> {
-    this.#assertActive();
-    return this.#settings.setModel(modelId);
-  }
-
-  setReasoningEffort(
-    modelId: string,
-    effort: string | undefined,
-  ): Promise<void> {
-    this.#assertActive();
-    return this.#settings.setReasoningEffort(modelId, effort);
-  }
-
-  setActivePrompt(name: string | undefined): Promise<void> {
-    this.#assertActive();
-    return this.#settings.setActivePrompt(name);
-  }
-
-  createPrompt(name: string, content: string): Promise<void> {
-    this.#assertActive();
-    return this.#prompts.create(name, content);
-  }
-
-  updatePrompt(name: string, content: string): Promise<void> {
-    this.#assertActive();
-    return this.#prompts.update(name, content);
-  }
-
-  deletePrompt(name: string): Promise<void> {
-    this.#assertActive();
-    return this.#prompts.delete(name);
-  }
-
-  listPrompts(): Promise<string[]> {
-    this.#assertActive();
-    return this.#prompts.list();
-  }
-
-  readPrompt(name: string): Promise<string | undefined> {
-    this.#assertActive();
-    return this.#prompts.read(name);
-  }
-
-  reportPromptWarnings(): void {
-    this.#assertActive();
-    this.#reportPromptWarnings();
-  }
-
-  setApiKey(providerId: string, apiKey: string): Promise<void> {
-    this.#assertActive();
-    return this.#secrets.setApiKey(providerId, apiKey);
-  }
-
-  clearApiKey(providerId: string): Promise<void> {
-    this.#assertActive();
-    return this.#secrets.clearApiKey(providerId);
-  }
-
-  async hasApiKey(providerId: string): Promise<boolean> {
-    this.#assertActive();
-    return Boolean(await this.#secrets.getApiKey(providerId));
-  }
-
-  async admit(_context: AdmissionContext): Promise<AdmissionResult> {
-    this.#assertActive();
-    const modelId = this.#settings.config.activeModelId;
-    let model: Model;
+    context.signal.throwIfAborted();
+    let model: Model | null = null;
     try {
-      model = this.#requireModel(modelId);
+      const id = this.#settings.state.model.id;
+      model = this.models.find(item => item.id === id) ?? null;
     } catch (error) {
       return { type: 'rejected', error };
     }
-
-    let key: string | undefined;
-    try {
-      key = await this.#secrets.getApiKey(model.providerId);
-    } catch {
-      key = undefined;
+    if (!model) {
+      return {
+        type: 'rejected',
+        error: new Error('Unknown model; select a model with /model.'),
+      };
     }
-    if (!key) {
+    if (!this.#hasApiKey(model.providerId)) {
       return {
         type: 'blocked',
         block: {
@@ -230,17 +110,30 @@ export class Agent {
     return { type: 'ready' };
   }
 
+  /**
+   * 预加载当前选中的 Prompt
+   */
   async prepare(): Promise<void> {
     this.#assertActive();
-    await this.#loadPrompt(this.config?.activePrompt);
+    await this.#loadPrompt(this.#settings.state.prompt);
   }
 
+  /**
+   * 更新当前运行中不可用的工具
+   */
+  setUnavailableTools(names: Iterable<string>): void {
+    this.#unavailableTools = new Set(names);
+  }
+
+  /**
+   * 提交用户消息并返回 Session、Run 和事件流
+   */
   runStream(input: string): AgentRun {
     this.#assertActive();
     if (!input.trim()) {
       throw new Error('Message must not be empty');
     }
-    const session = this.#session ??= new Session({ tools: this.tools }, {
+    const session = this.#session ??= new Session({
       id: ++this.#nextSessionId,
       resolveRunConfig: signal => this.#resolveConfig(signal),
       allocateRunId: () => ++this.#nextRunId,
@@ -253,6 +146,9 @@ export class Agent {
     };
   }
 
+  /**
+   * 结束当前 Session 并返回其 ID
+   */
   newSession(): number | undefined {
     this.#assertActive();
     const session = this.#session;
@@ -264,13 +160,18 @@ export class Agent {
     return session.id;
   }
 
+  /**
+   * 取消当前 Session 中运行和排队中的任务
+   */
   cancel(): void {
-    if (this.#disposed) {
-      return;
+    if (!this.#disposed) {
+      this.#session?.cancel();
     }
-    this.#session?.cancel();
   }
 
+  /**
+   * 释放 Agent 并取消当前 Session
+   */
   dispose(): void {
     if (this.#disposed) {
       return;
@@ -281,83 +182,104 @@ export class Agent {
     session?.cancel();
   }
 
-  #requireModel(modelId: string): Model {
-    const model = this.models.find(item => item.id === modelId);
-    if (!model) {
-      throw new Error('Unknown model; select a model with /model.');
-    }
-    return model;
-  }
-
-  #assertActive(): void {
-    if (this.#disposed) {
-      throw new Error('Agent has been disposed');
-    }
-  }
-
+  /**
+   * 为 Run 生成一次性的配置快照
+   */
   async #resolveConfig(signal: AbortSignal): Promise<RunConfigSnapshot> {
     signal.throwIfAborted();
-    const config = this.#settings.config;
-    const { activeModelId, activePrompt } = config;
-    const reasoningEffort =
-      config.modelSettings[activeModelId]?.reasoningEffort;
-    const [prompt, model] = await Promise.all([
-      this.#loadPrompt(activePrompt, signal),
-      this.#clients.getModel(activeModelId),
+    const state = this.#settings.state;
+    const modelId = state.model.id;
+    const disabled = new Set([
+      ...state.disabledTools,
+      ...this.#unavailableTools,
     ]);
+    const tools = this.tools.filter(tool => !disabled.has(tool.name));
+    const content = await this.#loadPrompt(state.prompt, signal);
     signal.throwIfAborted();
-    const instructions = activePrompt !== undefined
-      && prompt.missingPrompt === undefined
-      ? prompt.content
-      : this.instructions.length > 0
-        ? this.instructions
-        : prompt.content;
-    const snapshot: RunConfigSnapshot = {
-      model,
+    const instructions = content || DEFAULT_PROMPT;
+    const reasoningEffort = state.customReasoningEffort
+      ? state.reasoningEffort
+      : undefined;
+    return {
+      model: await this.#clients.getModel(modelId),
       instructions,
+      tools,
+      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
     };
-    if (reasoningEffort !== undefined) {
-      snapshot.reasoningEffort = reasoningEffort;
-    }
-    return snapshot;
   }
 
-  async #loadPrompt(name: string | undefined, signal?: AbortSignal) {
+  /**
+   * 读取选中的 Prompt，不存在或读取失败时返回 undefined
+   */
+  async #loadPrompt(
+    name: string | null,
+    signal?: AbortSignal,
+  ): Promise<string | undefined> {
+    if (name === null) {
+      this.#missingPrompt = undefined;
+      return;
+    }
     try {
-      const prompt = await this.#prompts.loadSelected(name);
+      const content = await this.#prompts.read(name);
       signal?.throwIfAborted();
-      if (
-        prompt.missingPrompt
-        && this.#missingPrompt !== prompt.missingPrompt
-      ) {
+      if (content === undefined && this.#missingPrompt !== name) {
         this.#notify(
-          `Prompt "${prompt.missingPrompt}" is missing; using default.`,
+          `Prompt "${name}" is missing; using default.`,
           'warning',
+          false,
         );
       }
-      this.#missingPrompt = prompt.missingPrompt;
-      return prompt;
-    } finally {
-      if (!signal?.aborted) {
-        this.#reportPromptWarnings();
-      }
+      this.#missingPrompt = content === undefined ? name : undefined;
+      return content;
+    } catch (error) {
+      signal?.throwIfAborted();
+      this.#notify(
+        error instanceof Error ? error.message : 'Cannot read the Prompt.',
+        'error',
+      );
+      return;
     }
   }
 
-  #reportPromptWarnings(): void {
-    for (const warning of this.#prompts.warnings) {
-      if (!this.#warnings.has(warning)) {
-        this.#warnings.add(warning);
-        this.#notify(warning, 'warning');
-      }
+  /**
+   * 向观察者发送带级别且可去重的通知
+   */
+  #notify(
+    message: string,
+    level: NoticeLevel,
+    once = true,
+  ): void {
+    const key = `${level}:${message}`;
+    if (once && this.#warnings.has(key)) {
+      return;
     }
-  }
-
-  #notify(message: string, level: NoticeLevel): void {
+    this.#warnings.add(key);
     try {
       this.#onNotice(message, level);
     } catch {
       // Observers own their errors.
     }
+  }
+
+  /**
+   * 确保 Agent 尚未被释放
+   */
+  #assertActive(): void {
+    if (this.#disposed) {
+      throw new Error('Agent has been disposed');
+    }
+  }
+}
+
+/**
+ * 校验标识符列表不包含重复项
+ */
+function assertUnique(values: readonly string[], name: string): void {
+  const seen = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) {
+      throw new Error(`${name} must be unique`);
+    }
+    seen.add(value);
   }
 }

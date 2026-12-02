@@ -1,42 +1,39 @@
 import { useState } from 'react';
 import { useInput } from 'ink';
 import type { Model } from '../../../model/types.ts';
-import { formatError } from '../../error.ts';
-import { useLock } from '../../hooks/use-lock.ts';
-import { useSelection } from '../../hooks/use-selection.ts';
-import { SelectList } from '../select-list.tsx';
-import { Panel, PanelStatus } from './panel.tsx';
+import useLock from '../../hooks/useLock.ts';
+import List from './list.tsx';
+import Panel, { Status } from './panel.tsx';
 
-interface ModelPanelProps {
+interface ModelProps {
   models: readonly Model[];
-  currentModelId: string;
-  onSave: (modelId: string) => Promise<void>;
+  current: string;
+  onSave: (id: string) => Promise<void>;
   onClose: () => void;
 }
 
-export function ModelPanel({
+export default function ModelPanel({
   models,
-  currentModelId,
+  current,
   onSave,
   onClose,
-}: ModelPanelProps) {
-  const initial = Math.max(
-    0,
-    models.findIndex(model => model.id === currentModelId),
-  );
-  const selection = useSelection(models.length, initial);
+}: ModelProps) {
+  const start = Math.max(0, models.findIndex(model => model.id === current));
+  const [index, setIndex] = useState(start);
+  const [error, setError] = useState<string | null>(null);
   const saveLock = useLock();
-  const [error, setError] = useState<string | undefined>();
 
-  const select = async () => {
-    const model = models[selection.current()];
+  const save = async () => {
+    const model = models[index];
     if (!model) {
       return;
     }
-    setError(undefined);
+    setError(null);
     const saved = await saveLock.run(
       () => onSave(model.id),
-      cause => setError(formatError(cause, 'Cannot save model.')),
+      cause => setError(
+        cause instanceof Error ? cause.message : 'Cannot save model',
+      ),
     );
     if (saved) {
       onClose();
@@ -52,34 +49,29 @@ export function ModelPanel({
       return;
     }
     if (key.upArrow) {
-      selection.previous();
+      setIndex(value => Math.max(0, value - 1));
       return;
     }
     if (key.downArrow) {
-      selection.next();
+      setIndex(value => Math.min(models.length - 1, value + 1));
       return;
     }
     if (key.return) {
-      void select();
+      void save();
     }
   });
 
   return (
-    <Panel
-      footer='↑/↓ move · Enter select'
-    >
-      <SelectList
+    <Panel footer='↑/↓ move · Enter select'>
+      <List
+        index={index}
         items={models.map(model => ({
-          key: model.id,
+          id: model.id,
           label: model.name,
-          checked: model.id === currentModelId,
+          checked: model.id === current,
         }))}
-        selectedIndex={selection.index}
       />
-      <PanelStatus
-        busy={saveLock.locked}
-        error={error}
-      />
+      <Status busy={saveLock.locked} error={error} />
     </Panel>
   );
 }

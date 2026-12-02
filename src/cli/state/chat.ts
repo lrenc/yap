@@ -1,21 +1,9 @@
-import { formatError } from '../error.ts';
-import type { AgentEvent, AgentResult, ToolOutcome } from '../../agent/run/types.ts';
-
-export type ChatEvent =
-  | {
-    type: 'userMessage';
-    content: string;
-    runId: number;
-    sessionId: number;
-  }
-  | (AgentEvent & {
-    runId: number;
-    sessionId: number;
-  })
-  | {
-    type: 'sessionBoundary';
-    sessionId: number;
-  };
+import type {
+  AgentEvent,
+  AgentResult,
+  ToolSummary,
+  ToolOutcome,
+} from '../../run/types.ts';
 
 export type UserMessageStatus =
   | 'queued'
@@ -24,6 +12,13 @@ export type UserMessageStatus =
   | 'completed'
   | 'failed'
   | 'stopped';
+
+export type ToolStatus = ToolOutcome['status'];
+
+export interface ToolView extends ToolSummary {
+  durationMs?: number;
+  preview?: string;
+}
 
 export type ChatEntry =
   | {
@@ -42,8 +37,8 @@ export type ChatEntry =
     id: string;
     type: 'tool';
     name: string;
-    status: ToolOutcome['status'];
-    summary: string | undefined;
+    status: ToolStatus;
+    view: ToolView;
   }
   | {
     id: string;
@@ -61,13 +56,15 @@ interface ActiveResponse {
 }
 
 export type ChatActivity =
-  | { type: 'thinking' }
-  | { type: 'compacting' }
-  | { type: 'waiting'; modelId: string }
+  | { type: 'thinking'; startedAt: number }
+  | { type: 'compacting'; startedAt: number }
   | {
     type: 'tool';
     name: string;
     callId: string;
+    target?: string;
+    args: ToolSummary['args'];
+    startedAt: number;
   };
 
 export interface ChatState {
@@ -75,6 +72,22 @@ export interface ChatState {
   active: ActiveResponse | null;
   activity: ChatActivity | null;
 }
+
+export type ChatEvent =
+  | {
+    type: 'userMessage';
+    content: string;
+    runId: number;
+    sessionId: number;
+  }
+  | (AgentEvent & {
+    runId: number;
+    sessionId: number;
+  })
+  | {
+    type: 'sessionBoundary';
+    sessionId: number;
+  };
 
 export const INITIAL_CHAT_STATE: ChatState = {
   completed: [],
@@ -87,6 +100,23 @@ export function applyChatEvent(
   event: ChatEvent,
 ): ChatState {
   switch (event.type) {
+    case 'compactionStart': {
+      return {
+        ...state,
+        activity: {
+          type: 'compacting',
+          startedAt: event.startedAt,
+        },
+      };
+    }
+    case 'compactionEnd': {
+      return state.activity?.type === 'compacting'
+        ? {
+          ...state,
+          activity: null,
+        }
+        : state;
+    }
     case 'userMessage': {
       return appendItem(state, {
         id: userId(event.sessionId, event.runId),
@@ -98,7 +128,10 @@ export function applyChatEvent(
     case 'turnStart': {
       return {
         ...state,
-        activity: { type: 'thinking' },
+        activity: {
+          type: 'thinking',
+          startedAt: event.startedAt,
+        },
       };
     }
     case 'textDelta': {
@@ -117,6 +150,11 @@ export function applyChatEvent(
           type: 'tool',
           name: event.call.name,
           callId: event.call.call_id,
+          ...(event.info.target === undefined
+            ? {}
+            : { target: event.info.target }),
+          args: [...event.info.args],
+          startedAt: event.startedAt,
         },
       };
     }
@@ -125,37 +163,26 @@ export function applyChatEvent(
         && state.activity.callId === event.call.call_id
         ? state.activity
         : undefined;
+      const preview = event.status === 'completed'
+        ? undefined
+        : previewToolOutput(event.output);
       return {
         ...appendItem(state, {
           id: `tool:${event.sessionId}:${event.runId}:${event.call.call_id}`,
           type: 'tool',
           name: event.call.name,
           status: event.status,
-          summary: event.status === 'completed'
-            ? undefined
-            : summarizeToolOutput(event.output),
+          view: {
+            ...event.info,
+            args: [...event.info.args],
+            facts: [...event.info.facts],
+            ...(event.durationMs === undefined
+              ? {}
+              : { durationMs: event.durationMs }),
+            ...(preview === undefined ? {} : { preview }),
+          },
         }),
         activity: current ? null : state.activity,
-      };
-    }
-    case 'compactionStart': {
-      return {
-        ...state,
-        activity: { type: 'compacting' },
-      };
-    }
-    case 'compactionEnd': {
-      return {
-        ...state,
-        activity: null,
-      };
-    }
-    case 'queue': {
-      return {
-        ...state,
-        activity: event.waitingFor === undefined
-          ? null
-          : { type: 'waiting', modelId: event.waitingFor },
       };
     }
     case 'done': {
@@ -173,10 +200,7 @@ export function applyChatEvent(
 
 function updateActive(
   state: ChatState,
-  event: Extract<
-    ChatEvent,
-    { type: 'textDelta' | 'refusalDelta' }
-  >,
+  event: Extract<ChatEvent, { type: 'textDelta' | 'refusalDelta' }>,
   refusal: boolean,
 ): ChatState {
   const sameTurn = state.active?.runId === event.runId
@@ -247,7 +271,11 @@ function finishRun(
       refusal: active.refusal,
     }]
     : entries;
-  const notice = resultNotice(event.result, event.sessionId, event.runId);
+  const notice = resultNotice(
+    event.result,
+    event.sessionId,
+    event.runId,
+  );
   return {
     completed: notice ? [...completed, notice] : completed,
     active: sameRun ? null : state.active,
@@ -266,7 +294,7 @@ function resultNotice(
       id,
       type: 'notice',
       level: 'error',
-      message: formatError(result.error, 'Conversation failed.'),
+      message: errorMessage(result.error, 'Conversation failed.'),
     };
   }
   if (result.stopReason === 'stalled') {
@@ -288,14 +316,57 @@ function resultNotice(
   return null;
 }
 
-function summarizeToolOutput(output: string): string | undefined {
-  const normalized = output.replace(/\s+/gu, ' ').trim();
-  if (!normalized) {
+const MAX_ERROR_LENGTH = 16 * 1024;
+
+function previewToolOutput(output: string): string | undefined {
+  const text = errorText(output) ?? output.trim();
+  if (!text) {
     return undefined;
   }
-  return normalized.length > 160
-    ? `${normalized.slice(0, 157)}...`
-    : normalized;
+  if (text.length <= MAX_ERROR_LENGTH) {
+    return text;
+  }
+  return `${text.slice(0, MAX_ERROR_LENGTH)}\n[Error truncated]`;
+}
+
+function errorText(output: string): string | undefined {
+  try {
+    const value: unknown = JSON.parse(output);
+    if (
+      typeof value === 'object'
+      && value !== null
+      && 'error' in value
+      && typeof value.error === 'string'
+    ) {
+      return formatError(value.error);
+    }
+  } catch {
+    return;
+  }
+  return;
+}
+
+function formatError(value: string): string {
+  const text = value.trim();
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed === 'object' && parsed !== null) {
+      return JSON.stringify(parsed, null, 2);
+    }
+  } catch {
+    return text;
+  }
+  return text;
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+  if (typeof error === 'string' && error) {
+    return error;
+  }
+  return fallback;
 }
 
 function assistantId(

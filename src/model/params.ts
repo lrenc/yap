@@ -1,22 +1,32 @@
-import type {
-  AgentModel,
-  AgentModelParams,
-  ModelSelection,
-} from './types.ts';
+import type { Model, ModelParams } from './types.ts';
 
+/**
+ * 返回模型声明的默认推理强度
+ */
+export function defaultEffort(model: Model): string {
+  return model.params.reasoning?.effort
+    ?? model.reasoningEfforts[0]
+    ?? 'none';
+}
+
+/**
+ * 构造与模型目录隔离的请求参数副本
+ */
 export function buildModelParams(
-  model: AgentModel,
-  selection: Pick<ModelSelection, 'reasoningEffort'>,
-): AgentModelParams {
-  const { reasoningEffort } = selection;
-  if (reasoningEffort === undefined) {
-    return { ...model.params };
+  model: Model,
+  effort?: string,
+): ModelParams {
+  if (effort === undefined) {
+    return structuredClone(model.params);
+  }
+  if (!model.reasoningEfforts.includes(effort)) {
+    throw new Error(`Unsupported reasoning effort: ${effort}`);
   }
   return {
-    ...model.params,
+    ...structuredClone(model.params),
     reasoning: {
       ...model.params.reasoning,
-      effort: reasoningEffort,
+      effort,
     },
   };
 }

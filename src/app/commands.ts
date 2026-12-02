@@ -1,148 +1,74 @@
-import type { Model } from '../model/types.ts';
+import type { Panel } from './types.ts';
 
-type CommandResult =
-  | { type: 'notice'; level: 'error'; message: string }
-  | { type: 'panelRequest'; panel: 'model' | 'config' | 'prompt' }
-  | { type: 'newSession' }
-  | { type: 'noop' };
-
-type Dependencies = {
-  models: readonly Model[];
-  settings: {
-    setModel(modelId: string): Promise<void>;
-    setActivePrompt(name: string | undefined): Promise<void>;
-  };
-  prompts: {
-    read(name: string): Promise<string | undefined>;
-  };
-};
-
-export interface CommandInfo {
-  readonly name: string;
-  readonly usage: string;
-  readonly description: string;
-}
-
-const COMMANDS: readonly CommandInfo[] = [
+export const commands = [
   {
     name: '/model',
-    usage: '/model [id]',
-    description: 'Select a model',
+    text: 'Select a model',
   },
   {
     name: '/config',
-    usage: '/config',
-    description: 'Configure credentials and reasoning effort',
+    text: 'Open configuration settings',
   },
   {
     name: '/prompt',
-    usage: '/prompt [name|default]',
-    description: 'Select or manage Prompts',
+    text: 'Manage Prompts',
+  },
+  {
+    name: '/tools',
+    text: 'Manage tools',
   },
   {
     name: '/new',
-    usage: '/new',
-    description: 'Start a new conversation',
+    text: 'Start a new chat',
   },
-];
+] as const;
 
-const HELP = `Commands: ${COMMANDS.map(command => command.usage).join(', ')}.`;
+export type Name = (typeof commands)[number]['name'];
+export type Command = (typeof commands)[number];
 
-function failure(message: string): CommandResult {
+export type Input =
+  | {
+    type: 'command';
+    name: Name;
+  }
+  | {
+    type: 'message';
+    text: string;
+  };
+
+const names = new Set<string>(commands.map(item => item.name));
+const panels: Partial<Record<Name, Panel>> = {
+  '/model': { type: 'model' },
+  '/config': { type: 'config' },
+  '/prompt': { type: 'prompt' },
+  '/tools': { type: 'tools' },
+};
+
+export function parse(raw: string): Input {
+  const text = raw.trimEnd();
+  if (names.has(text)) {
+    return {
+      type: 'command',
+      name: text as Name,
+    };
+  }
   return {
-    type: 'notice',
-    level: 'error',
-    message: `${message}\n${HELP}`,
+    type: 'message',
+    text: raw.startsWith('//') ? raw.slice(1) : raw,
   };
 }
 
-export function isCommand(input: string): boolean {
-  return input.startsWith('/');
+export function panel(name: Name): Panel | null {
+  return panels[name] ?? null;
 }
 
-export function suggestCommands(input: string): readonly CommandInfo[] {
-  if (!isCommand(input) || /\s/u.test(input)) {
+export function match(value: string): Command[] {
+  if (
+    !value.startsWith('/')
+    || value.startsWith('//')
+    || /\s/u.test(value)
+  ) {
     return [];
   }
-  return COMMANDS.filter(command => command.name.startsWith(input));
-}
-
-export async function executeCommand(
-  input: string,
-  { models, settings, prompts }: Dependencies,
-): Promise<CommandResult> {
-  if (!isCommand(input)) {
-    return { type: 'noop' };
-  }
-  const [command, ...args] = input.trimEnd().split(/\s+/u);
-  const argument = args[0];
-  try {
-    switch (command) {
-      case '/model': {
-        if (args.length > 1) {
-          return failure('/model accepts at most one model ID.');
-        }
-        if (argument === undefined) {
-          return {
-            type: 'panelRequest',
-            panel: 'model',
-          };
-        }
-        if (!models.some(model => model.id === argument)) {
-          return failure(
-            `Unknown model ID. Available models: ${models.map(model => model.id).join(', ')}.`
-          );
-        }
-        await settings.setModel(argument);
-        return { type: 'noop' };
-      }
-      case '/config': {
-        if (args.length > 0) {
-          return failure('/config does not accept arguments.');
-        }
-        return {
-          type: 'panelRequest',
-          panel: 'config',
-        };
-      }
-      case '/prompt': {
-        if (args.length > 1) {
-          return failure('/prompt accepts at most one Prompt name.');
-        }
-        if (argument === undefined) {
-          return {
-            type: 'panelRequest',
-            panel: 'prompt',
-          };
-        }
-        if (
-          argument !== 'default'
-          && await prompts.read(argument) === undefined
-        ) {
-          return failure(
-            'Prompt not found. Use /prompt to choose an existing Prompt.'
-          );
-        }
-        await settings.setActivePrompt(
-          argument === 'default' ? undefined : argument
-        );
-        return { type: 'noop' };
-      }
-      case '/new': {
-        if (args.length > 0) {
-          return failure('/new does not accept arguments.');
-        }
-        return {
-          type: 'newSession',
-        };
-      }
-      default: {
-        return failure('Unknown command.');
-      }
-    }
-  } catch (error) {
-    return failure(
-      error instanceof Error ? error.message : 'Command failed.'
-    );
-  }
+  return commands.filter(item => item.name.startsWith(value));
 }

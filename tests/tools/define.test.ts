@@ -1,13 +1,20 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { defineTool } from '../../src/tools/define.ts';
+import { defineTool } from '@/tools/define.ts';
 
 describe('defineTool', () => {
   test('generates a JSON schema and parses arguments before execution', async () => {
     let received = 0;
+    const display = {
+      target() {
+        return 'value';
+      },
+    };
     const tool = defineTool({
       name: 'double',
       description: 'Double a number',
+      requirements: [{ command: 'node' }],
+      display,
       parameters: z.object({
         value: z.coerce.number(),
       }),
@@ -24,6 +31,8 @@ describe('defineTool', () => {
       },
       required: ['value'],
     });
+    expect(tool.display).toBe(display);
+    expect(tool.requirements).toEqual([{ command: 'node' }]);
     expect(await tool.execute(
       { value: '21' },
       new AbortController().signal,

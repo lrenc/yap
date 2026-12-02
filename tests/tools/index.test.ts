@@ -1,0 +1,42 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createTools } from '@/tools/index.ts';
+import { ToolResultStore } from '@/tools/results/store.ts';
+
+describe('createTools', () => {
+  let root: string | undefined;
+
+  afterEach(async () => {
+    if (root) {
+      await fs.rm(root, { recursive: true, force: true });
+      root = undefined;
+    }
+  });
+
+  test('creates the default tools rooted at the workspace', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-tools-'));
+    await fs.writeFile(join(root, 'entry.txt'), 'content', 'utf8');
+    const results = new ToolResultStore(join(root, '.results'));
+    const tools = createTools({
+      directory: root,
+      results,
+    });
+    const readFile = tools.find(tool => tool.name === 'read_file');
+
+    expect(tools.map(tool => tool.name)).toEqual([
+      'read_file',
+      'read_directory',
+      'search_content',
+    ]);
+    expect(await readFile?.execute({
+      path: 'entry.txt',
+      offset: null,
+      limit: null,
+    }, new AbortController().signal)).toMatchObject({
+      output: 'content',
+    });
+    await results.cleanup();
+  });
+});

@@ -1,0 +1,108 @@
+import type { SettingsState } from '../../settings/types.ts';
+import type {
+  AppEvent,
+  Panel,
+  QueuedMessage,
+} from '../../app/types.ts';
+import type { QueueBlock } from '../../agent/admission.ts';
+import {
+  applyChatEvent,
+  INITIAL_CHAT_STATE,
+  type ChatState,
+} from './chat.ts';
+
+export interface Feedback {
+  id: number;
+  level: 'info' | 'warning' | 'error';
+  message: string;
+}
+
+export interface AppState {
+  ready: boolean;
+  settings: SettingsState | null;
+  panel: Panel | null;
+  toolWarning: string | null;
+  feedback: readonly Feedback[];
+  chat: ChatState;
+  queuedMessages: readonly QueuedMessage[];
+  blocked: QueueBlock | null;
+  pending: number;
+  nextFeedbackId: number;
+}
+
+export const INITIAL_APP_STATE: AppState = {
+  ready: false,
+  settings: null,
+  panel: null,
+  toolWarning: null,
+  feedback: [],
+  chat: INITIAL_CHAT_STATE,
+  queuedMessages: [],
+  blocked: null,
+  pending: 0,
+  nextFeedbackId: 1,
+};
+
+export function reduceAppEvent(
+  state: AppState,
+  event: AppEvent,
+): AppState {
+  if (event.type === 'ready') {
+    return { ...state, ready: true };
+  }
+  if (event.type === 'initialized') {
+    return {
+      ...state,
+      feedback: state.feedback.filter(item => item.level !== 'error'),
+    };
+  }
+  if (event.type === 'settings') {
+    return { ...state, settings: event.state };
+  }
+  if (event.type === 'panel') {
+    return { ...state, panel: event.panel };
+  }
+  if (event.type === 'toolWarning') {
+    return { ...state, toolWarning: event.message };
+  }
+  if (event.type === 'notice') {
+    const feedback: Feedback = {
+      id: state.nextFeedbackId,
+      level: event.level,
+      message: event.message,
+    };
+    return {
+      ...state,
+      feedback: [...state.feedback.slice(-4), feedback],
+      nextFeedbackId: state.nextFeedbackId + 1,
+    };
+  }
+  if (event.type === 'inputQueue') {
+    return {
+      ...state,
+      pending: event.pending,
+      queuedMessages: event.messages,
+      blocked: event.blocked,
+    };
+  }
+  if (event.type === 'userMessage') {
+    const { queueId, ...chatEvent } = event;
+    return {
+      ...state,
+      queuedMessages: state.queuedMessages.filter(
+        message => message.id !== queueId,
+      ),
+      chat: applyChatEvent(state.chat, chatEvent),
+    };
+  }
+  if (event.type === 'sessionBoundary') {
+    return {
+      ...state,
+      chat: applyChatEvent(state.chat, event),
+    };
+  }
+  return {
+    ...state,
+    chat: applyChatEvent(state.chat, event),
+  };
+}

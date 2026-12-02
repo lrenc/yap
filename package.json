@@ -29,7 +29,7 @@
   },
   "scripts": {
     "start": "bun src/cli/index.tsx",
-    "build": "sh scripts/build.sh",
+    "build": "sh build.sh",
     "prepack": "bun run build",
     "prepublishOnly": "bun run typecheck && bun test",
     "test": "bun test",

@@ -1,6 +1,6 @@
 export interface QueueBlock {
-  readonly type: string;
-  readonly message: string;
+  type: string;
+  message: string;
 }
 
 export type AdmissionResult =
@@ -9,8 +9,8 @@ export type AdmissionResult =
   | { type: 'rejected'; error: unknown };
 
 export interface AdmissionContext {
-  readonly input: string;
-  readonly signal: AbortSignal;
+  input: string;
+  signal: AbortSignal;
 }
 
 export type RunAdmission = (

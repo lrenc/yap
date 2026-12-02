@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 import { Box, Text } from 'ink';
 import { render } from 'ink-testing-library';
-import { Scroller } from '../../../src/cli/components/scroller.tsx';
+import { Scroller } from '@/cli/components/scroller/index.tsx';
 
 function lines(count: number) {
   return Array.from(
@@ -55,8 +55,7 @@ describe('Scroller', () => {
 
   test('leaves short content in its natural position', async () => {
     rendered = render(view(lines(3)));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     const frame = rendered.lastFrame() ?? '';
     expect(frame.indexOf('line 3')).toBeLessThan(
@@ -67,8 +66,7 @@ describe('Scroller', () => {
 
   test('keeps the footer fixed while scrolling a long transcript', async () => {
     rendered = render(view(lines(20)));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     const initial = rendered.lastFrame() ?? '';
     expect(initial).toContain('line 20');
@@ -76,36 +74,49 @@ describe('Scroller', () => {
     expect(initial.split('\n').at(-1)).toBe('composer');
 
     rendered.stdin.write('\x1b[5~');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     const scrolled = rendered.lastFrame() ?? '';
     expect(scrolled).not.toContain('line 20');
     expect(scrolled.split('\n').at(-1)).toBe('composer');
   });
 
+  test('supports page down and returning to the first row', async () => {
+    rendered = render(view(lines(20)));
+    await waitForStable(() => rendered?.lastFrame());
+
+    rendered.stdin.write('\x1b[5~');
+    await waitForStable(() => rendered?.lastFrame());
+    expect(rendered.lastFrame()).not.toContain('line 20');
+
+    rendered.stdin.write('\x1b[1;5H');
+    await waitForStable(() => rendered?.lastFrame());
+    expect(rendered.lastFrame()).toContain('line 1');
+
+    rendered.stdin.write('\x1b[6~');
+    await waitForStable(() => rendered?.lastFrame());
+    expect(rendered.lastFrame()).not.toContain('line 1\n');
+  });
+
   test('follows new output until the reader scrolls away', async () => {
     rendered = render(view(lines(10)));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     rendered.rerender(view(lines(11)));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
     expect(rendered.lastFrame()).toContain('line 11');
 
     rendered.stdin.write('\x1b[5~');
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
     rendered.rerender(view(lines(12)));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
     expect(rendered.lastFrame()).not.toContain('line 12');
   });
 
   test('scrolls the transcript with the mouse wheel', async () => {
     const wheelEvents = new EventEmitter();
     rendered = render(view(lines(20), wheelEvents));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     wheelEvents.emit('wheel', -1);
     await new Promise(resolve => setTimeout(resolve, 20));
@@ -117,8 +128,7 @@ describe('Scroller', () => {
   test('moves one row for a slow wheel turn and then stops', async () => {
     const wheelEvents = new EventEmitter();
     rendered = render(view(lines(40), wheelEvents));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
     expect(rendered.lastFrame()).toContain('line 40');
 
     wheelEvents.emit('wheel', -1);
@@ -131,11 +141,10 @@ describe('Scroller', () => {
     expect(rendered.lastFrame()).toContain('line 39');
   });
 
-  test('does not build a long scroll backlog after input stops', async () => {
+  test('limits the wheel backlog after input stops', async () => {
     const wheelEvents = new EventEmitter();
     rendered = render(view(lines(40), wheelEvents));
-    await new Promise(resolve => setTimeout(resolve, 0));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await waitForStable(() => rendered?.lastFrame());
 
     for (let count = 0; count < 20; count += 1) {
       wheelEvents.emit('wheel', -1);
@@ -200,5 +209,4 @@ describe('Scroller', () => {
     await waitForStable(() => rendered?.lastFrame());
     expect(changes.at(-1)).toBe(false);
   });
-
 });
