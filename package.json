@@ -1,6 +1,6 @@
 {
   "name": "@lrenc/yap",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "A focused terminal AI assistant",
   "license": "MIT",
   "repository": {
@@ -21,8 +21,7 @@
     "dist",
     "README.md",
     "README.zh-CN.md",
-    "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22"

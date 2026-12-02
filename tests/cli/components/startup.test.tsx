@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { render } from 'ink-testing-library';
+import packageJson from '@package.json' with { type: 'json' };
 import StartUp from '@/cli/components/startup/index.tsx';
 import { ThemeProvider } from '@/cli/theme/index.ts';
 
@@ -19,7 +20,7 @@ describe('StartUp', () => {
     process.env.TERM_PROGRAM = 'iTerm.app';
     const output = frame();
 
-    expect(output).toContain('v0.0.2');
+    expect(output).toContain(`v${packageJson.version}`);
     expect(output).toContain(
       '/ commands · Enter send · Drag text to copy · Ctrl+C exit',
     );

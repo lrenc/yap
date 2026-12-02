@@ -15,7 +15,7 @@ export const models: Model[] = [
     id: 'deepseek-flash',
     name: 'DeepSeek Flash',
     providerId: 'deepseek',
-    contextWindow: 64_000,
+    contextWindow: 1_000_000,
     reasoningEfforts: ['none', 'low', 'high', 'max'],
     params: {
       max_output_tokens: 16_384,

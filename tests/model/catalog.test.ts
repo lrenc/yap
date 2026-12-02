@@ -57,7 +57,7 @@ describe('model catalog', () => {
       'deepseek-v4-pro',
       'glm-5.4',
     ]);
-    expect(requireModel('deepseek-flash').contextWindow).toBe(64_000);
+    expect(requireModel('deepseek-flash').contextWindow).toBe(1_000_000);
     expect(requireModel('deepseek-v4-pro').contextWindow).toBe(1_000_000);
     expect(requireModel('glm-5.4').contextWindow).toBe(1_000_000);
     expect(requireModel('deepseek-flash').params.max_output_tokens)
