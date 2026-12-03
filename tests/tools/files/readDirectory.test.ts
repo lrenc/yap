@@ -17,7 +17,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readDirectoryTool } from '@/tools/files/readDirectory.ts';
 import { readFileTool } from '@/tools/files/readFile.ts';
-import { searchContentTool } from '@/tools/files/searchContent.ts';
 import { ToolResultStore } from '@/tools/results/store.ts';
 import type { ToolResult } from '@/tools/types.ts';
 
@@ -195,16 +194,6 @@ describe('readDirectoryTool', () => {
       offset: null,
       limit: null,
     }, new AbortController().signal) as ToolResult;
-    const searched = await searchContentTool(root).execute({
-      path: details.result.path,
-      pattern: 'item-100.txt',
-      glob: null,
-      ignoreCase: null,
-      literal: true,
-      context: null,
-      limit: null,
-    }, new AbortController().signal);
-
     expect(result.output).toContain(
       '100 entries limit reached. Refine the path',
     );
@@ -216,9 +205,7 @@ describe('readDirectoryTool', () => {
       throw new Error('Expected a saved directory listing');
     }
     expect(read.output).toBe(full);
-    expect(output(searched)).toBe(
-      `${details.result.path}:101: item-100.txt`,
-    );
+    expect(full).toContain('item-100.txt');
     expect(full).not.toContain('.results');
     await results.cleanup();
   });

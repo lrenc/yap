@@ -23,6 +23,7 @@ function output(result: string | ToolResult): string {
 
 describe('searchContentTool', () => {
   let root = '';
+  const testWithRipgrep = Bun.which('rg') ? test : test.skip;
 
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), 'yap-search-content-'));
@@ -32,7 +33,7 @@ describe('searchContentTool', () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  test('searches directories recursively with a glob filter', async () => {
+  testWithRipgrep('searches directories recursively with a glob filter', async () => {
     await mkdir(join(root, 'src'));
     await writeFile(
       join(root, 'src', 'entry.ts'),
@@ -61,7 +62,7 @@ describe('searchContentTool', () => {
     });
   });
 
-  test('searches a single file with context and case-insensitive matching', async () => {
+  testWithRipgrep('searches a single file with context and case-insensitive matching', async () => {
     await writeFile(
       join(root, 'notes.txt'),
       'before\nVALUE here\nafter\nvalue again\n',
@@ -86,7 +87,7 @@ describe('searchContentTool', () => {
     ].join('\n'));
   });
 
-  test('treats the pattern literally when requested', async () => {
+  testWithRipgrep('treats the pattern literally when requested', async () => {
     await writeFile(
       join(root, 'matches.txt'),
       'a.b\na-b\na.b\n',
@@ -109,7 +110,7 @@ describe('searchContentTool', () => {
     ].join('\n'));
   });
 
-  test('allows a whitespace literal', async () => {
+  testWithRipgrep('allows a whitespace literal', async () => {
     await writeFile(join(root, 'spaces.txt'), 'one two\n');
     const tool = searchContentTool(root);
 
@@ -126,7 +127,7 @@ describe('searchContentTool', () => {
     expect(output(result)).toBe('spaces.txt:1: one two');
   });
 
-  test('does not search repository metadata', async () => {
+  testWithRipgrep('does not search repository metadata', async () => {
     await mkdir(join(root, '.git'));
     await writeFile(join(root, '.git', 'secret.txt'), 'needle\n');
     await writeFile(join(root, 'visible.txt'), 'needle\n');
@@ -145,7 +146,7 @@ describe('searchContentTool', () => {
     expect(output(result)).toBe('visible.txt:1: needle');
   });
 
-  test('searches a saved result through its ordinary file path', async () => {
+  testWithRipgrep('searches a saved result through its ordinary file path', async () => {
     const results = new ToolResultStore(join(root, '.results'));
     const artifact = await results.save({
       tool: 'read_directory',
@@ -169,7 +170,7 @@ describe('searchContentTool', () => {
     await results.cleanup();
   });
 
-  test('stops at the match limit and reports it', async () => {
+  testWithRipgrep('stops at the match limit and reports it', async () => {
     await writeFile(
       join(root, 'many.txt'),
       Array.from({ length: 300 }, (_, index) => (
@@ -198,7 +199,7 @@ describe('searchContentTool', () => {
     });
   });
 
-  test('stops before the output grows past the byte limit', async () => {
+  testWithRipgrep('stops before the output grows past the byte limit', async () => {
     const text = `needle ${'x'.repeat(400)}`;
     await writeFile(
       join(root, 'wide.txt'),
@@ -225,7 +226,7 @@ describe('searchContentTool', () => {
     );
   });
 
-  test('reports no matches without treating it as an error', async () => {
+  testWithRipgrep('reports no matches without treating it as an error', async () => {
     await writeFile(join(root, 'empty.txt'), 'content\n');
     const tool = searchContentTool(root);
 

@@ -151,18 +151,18 @@ describe('App', () => {
     const ui = observe(app);
     await app.start();
 
-    expect(app.enabledTools.map(tool => tool.name)).toEqual([
+    const available = [
       'read_file',
       'read_directory',
-      'search_content',
-    ]);
+      ...(Bun.which('rg') ? ['search_content'] : []),
+    ];
+    expect(app.enabledTools.map(tool => tool.name)).toEqual(available);
     await app.setToolEnabled('read_file', false);
 
     expect(ui.state.settings?.disabledTools).toEqual(['read_file']);
-    expect(app.enabledTools.map(tool => tool.name)).toEqual([
-      'read_directory',
-      'search_content',
-    ]);
+    expect(app.enabledTools.map(tool => tool.name)).toEqual(
+      available.filter(name => name !== 'read_file'),
+    );
     await expect(app.setToolEnabled('missing', true))
       .rejects.toThrow('Unknown tool: missing');
     app.submit('/tools');
