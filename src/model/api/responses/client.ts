@@ -1,7 +1,7 @@
-import { isObject, isSafeInteger } from '../../../utils/guards.ts';
-import { postJson } from '../../transport/http.ts';
-import { readSSE } from '../../transport/sse.ts';
-import { cancellable } from '../../transport/stream.ts';
+import { isObject, isSafeInteger } from '@/utils/guards.ts';
+import { postJson } from '@/model/transport/http.ts';
+import { readSSE } from '@/model/transport/sse.ts';
+import { cancellable } from '@/model/transport/stream.ts';
 import { ResponsesError } from './errors.ts';
 import type {
   AdapterRequest,

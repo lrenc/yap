@@ -1,6 +1,6 @@
-import type { QueueBlock } from '../agent/admission.ts';
-import type { AgentEvent } from '../run/types.ts';
-import type { SettingsState } from '../settings/types.ts';
+import type { QueueBlock } from '@/agent/admission.ts';
+import type { AgentEvent } from '@/run/types.ts';
+import type { SettingsState } from '@/settings/types.ts';
 
 export type Panel =
   | { type: 'model' }

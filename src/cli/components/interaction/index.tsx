@@ -1,7 +1,7 @@
 import { Box, Text, useWindowSize } from 'ink';
-import Input from '../input/index.tsx';
-import { useTheme } from '../../theme/index.ts';
-import type { DraftChangeReason } from '../../types.ts';
+import Input from '@/cli/components/input/index.tsx';
+import { useTheme } from '@/cli/theme/index.ts';
+import type { DraftChangeReason } from '@/cli/types.ts';
 
 interface InteractionProps {
   value: string;

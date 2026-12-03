@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { readText, writeText } from '../../utils/file.ts';
-import { ensureDirectory } from '../../utils/secure.ts';
+import { readText, writeText } from '@/utils/file.ts';
+import { ensureDirectory } from '@/utils/secure.ts';
 import type { ToolResultArtifact } from './types.ts';
 
 /**

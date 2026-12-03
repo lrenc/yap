@@ -1,12 +1,12 @@
 import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { defineTool } from '../define.ts';
-import { pathResolver, pathSchema } from '../internal/path.ts';
-import { MAX_OUTPUT_BYTES } from '../internal/limits.ts';
-import { truncateLines } from '../internal/truncate.ts';
-import type { ToolResultStore } from '../results/store.ts';
-import type { Tool } from '../types.ts';
+import { defineTool } from '@/tools/define.ts';
+import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
+import { truncateLines } from '@/tools/internal/truncate.ts';
+import type { ToolResultStore } from '@/tools/results/store.ts';
+import type { Tool } from '@/tools/types.ts';
 
 const MAX_ENTRIES = 100;
 const nameCollator = new Intl.Collator(undefined, {

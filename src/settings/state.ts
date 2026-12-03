@@ -1,5 +1,5 @@
-import { defaultEffort } from '../model/params.ts';
-import type { Model } from '../model/types.ts';
+import { defaultEffort } from '@/model/params.ts';
+import type { Model } from '@/model/types.ts';
 import type { Config } from './schema.ts';
 import type { ApiKeyStatus, SettingsState } from './types.ts';
 

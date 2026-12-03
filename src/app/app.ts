@@ -1,22 +1,22 @@
 import { join, resolve } from 'node:path';
-import { Agent, type AgentOptions } from '../agent/agent.ts';
+import { Agent, type AgentOptions } from '@/agent/agent.ts';
 import type {
   AdmissionResult,
   QueueBlock,
   RunAdmission,
-} from '../agent/admission.ts';
-import type { AgentEvent } from '../run/types.ts';
-import { models as defaults } from '../model/models.ts';
-import type { Model } from '../model/types.ts';
-import { PromptStore } from '../prompt/store.ts';
-import { SettingsStore } from '../settings/store.ts';
+} from '@/agent/admission.ts';
+import type { AgentEvent } from '@/run/types.ts';
+import { models as defaults } from '@/model/models.ts';
+import type { Model } from '@/model/types.ts';
+import { PromptStore } from '@/prompt/store.ts';
+import { SettingsStore } from '@/settings/store.ts';
 import {
   checkToolRequirements,
   createTools,
   ToolResultStore,
   type Tool,
   type ToolRequirementIssue,
-} from '../tools/index.ts';
+} from '@/tools/index.ts';
 import { parse, panel, type Input } from './commands.ts';
 import type {
   AppEvent,

@@ -1,9 +1,9 @@
-import type { FunctionCall } from '../model/api/responses/types.ts';
+import type { FunctionCall } from '@/model/api/responses/types.ts';
 import type {
   Tool,
   ToolDiff,
   ToolDiffLine,
-} from '../tools/types.ts';
+} from '@/tools/types.ts';
 import type { ToolArg, ToolSummary } from './types.ts';
 
 const TARGET_KEYS = [

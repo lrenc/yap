@@ -4,8 +4,8 @@ import {
   finishMarkdown,
   startMarkdown,
   type MarkdownBuffer,
-} from '../components/markdown/stream.ts';
-import type { MarkdownBlock } from '../components/markdown/types.ts';
+} from '@/cli/components/markdown/stream.ts';
+import type { MarkdownBlock } from '@/cli/components/markdown/types.ts';
 
 const MIN_DELAY = 40;
 const MAX_DELAY = 160;

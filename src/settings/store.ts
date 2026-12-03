@@ -1,10 +1,10 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { models as defaultModels } from '../model/models.ts';
-import type { Model } from '../model/types.ts';
-import { isValidName } from '../prompt/check.ts';
-import { readJson, writeJsonAtom } from '../utils/file.ts';
-import { ensureDirectory, repairPermissions } from '../utils/secure.ts';
+import { models as defaultModels } from '@/model/models.ts';
+import type { Model } from '@/model/types.ts';
+import { isValidName } from '@/prompt/check.ts';
+import { readJson, writeJsonAtom } from '@/utils/file.ts';
+import { ensureDirectory, repairPermissions } from '@/utils/secure.ts';
 import { createState } from './state.ts';
 import {
   configSchema, secretSchema,

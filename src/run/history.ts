@@ -3,15 +3,15 @@ import type {
   ResponseCreateParams,
   ResponseInputItem,
   ResponsesResponse,
-} from '../model/api/responses/types.ts';
+} from '@/model/api/responses/types.ts';
 import {
   projectHistory,
-} from '../context/history.ts';
-import { summaryMessages } from '../context/messages.ts';
+} from '@/context/history.ts';
+import { summaryMessages } from '@/context/messages.ts';
 import {
   estimateContext,
-} from '../context/usage/estimates.ts';
-import type { ModelIdentity } from '../model/types.ts';
+} from '@/context/usage/estimates.ts';
+import type { ModelIdentity } from '@/model/types.ts';
 import type {
   HistoryEntry,
   RequestInfo,

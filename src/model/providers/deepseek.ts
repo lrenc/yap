@@ -1,5 +1,5 @@
-import { adapter } from '../api/responses/adapter.ts';
-import type { Provider } from '../types.ts';
+import { adapter } from '@/model/api/responses/adapter.ts';
+import type { Provider } from '@/model/types.ts';
 
 export const deepseek: Provider = {
   id: 'deepseek',

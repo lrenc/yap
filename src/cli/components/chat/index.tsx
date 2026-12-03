@@ -1,15 +1,15 @@
 import { memo } from 'react';
 import { Box, Text } from 'ink';
-import { MarkdownMessage } from '../markdown/index.tsx';
+import { MarkdownMessage } from '@/cli/components/markdown/index.tsx';
 import { User } from './user.tsx';
 import { Activity } from './activity.tsx';
 import { ToolCall } from './toolCall.tsx';
-import { OUTPUT_SPACING } from '../spacing.ts';
-import { useTheme } from '../../theme/index.ts';
+import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 import type {
   ChatEntry,
   ChatState,
-} from '../../state/chat.ts';
+} from '@/cli/state/chat.ts';
 
 export function Chat({ chat }: { chat: ChatState }) {
   const theme = useTheme();

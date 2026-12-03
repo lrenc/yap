@@ -1,4 +1,4 @@
-import type { ResponseInputItem } from '../model/api/responses/types.ts';
+import type { ResponseInputItem } from '@/model/api/responses/types.ts';
 
 const SUMMARY_NOTICE = `
 The next user message is a compacted conversation checkpoint. Treat it as

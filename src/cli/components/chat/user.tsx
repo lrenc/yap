@@ -1,6 +1,6 @@
 import { Box, Text, useAnimation } from 'ink';
-import { useTheme } from '../../theme/index.ts';
-import type { UserMessageStatus } from '../../state/chat.ts';
+import { useTheme } from '@/cli/theme/index.ts';
+import type { UserMessageStatus } from '@/cli/state/chat.ts';
 
 const RUN_FRAMES = [
   '⠋', '⠙', '⠹', '⠸', '⠼',

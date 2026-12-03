@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Box, Text } from 'ink';
-import { OUTPUT_SPACING } from '../spacing.ts';
-import { useTheme } from '../../theme/index.ts';
+import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 import type {
   ChatActivity,
   ChatEntry,
   ToolStatus,
-} from '../../state/chat.ts';
-import type { ToolDiff } from '../../../tools/types.ts';
+} from '@/cli/state/chat.ts';
+import type { ToolDiff } from '@/tools/types.ts';
 
 type ToolItem = Extract<ChatEntry, { type: 'tool' }>;
 type ToolActivity = Extract<ChatActivity, { type: 'tool' }>;

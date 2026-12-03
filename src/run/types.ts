@@ -3,12 +3,12 @@ import type {
   ResponseOutputItem,
   ResponsesResponse,
   ResponseUsage,
-} from '../model/api/responses/types.ts';
+} from '@/model/api/responses/types.ts';
 import type {
   AgentModel,
   ModelIdentity,
-} from '../model/types.ts';
-import type { Tool, ToolDiff } from '../tools/types.ts';
+} from '@/model/types.ts';
+import type { Tool, ToolDiff } from '@/tools/types.ts';
 
 export interface RequestInfo {
   model: string;

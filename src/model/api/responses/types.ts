@@ -1,4 +1,4 @@
-import type { Fetch } from '../../transport/http.ts';
+import type { Fetch } from '@/model/transport/http.ts';
 
 export interface ResponsesClientOptions {
   apiKey: string;

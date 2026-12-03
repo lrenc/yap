@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { isObject } from '../utils/guards.ts';
-import type { FunctionCall } from '../model/api/responses/types.ts';
+import { isObject } from '@/utils/guards.ts';
+import type { FunctionCall } from '@/model/api/responses/types.ts';
 
 /**
  * 连续无进展后要求模型停止调用工具并总结当前任务状态

@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Text } from 'ink';
-import { useTheme } from '../../theme/index.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 import LogoCell from './cell.tsx';
 
 const logoRows: readonly [string, string][] = [

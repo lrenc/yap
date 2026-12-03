@@ -1,13 +1,13 @@
-import { isObject, isSafeInteger } from '../../utils/guards.ts';
-import { ResponsesError } from '../api/responses/errors.ts';
+import { isObject, isSafeInteger } from '@/utils/guards.ts';
+import { ResponsesError } from '@/model/api/responses/errors.ts';
 import type {
   AdapterRequest,
   FunctionTool,
   ResponseInputItem,
   ResponseOutputMessage,
   ResponsesAdapter,
-} from '../api/responses/types.ts';
-import type { Provider } from '../types.ts';
+} from '@/model/api/responses/types.ts';
+import type { Provider } from '@/model/types.ts';
 
 type MutableRequest = AdapterRequest & {
   tools?: FunctionTool[];

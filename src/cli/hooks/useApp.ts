@@ -1,11 +1,11 @@
 import { useEffect, useReducer } from 'react';
-import type { App } from '../../app/app.ts';
-import type { AppEvent } from '../../app/types.ts';
+import type { App } from '@/app/app.ts';
+import type { AppEvent } from '@/app/types.ts';
 import {
   INITIAL_APP_STATE,
   reduceAppEvent,
   type AppState,
-} from '../state/app.ts';
+} from '@/cli/state/app.ts';
 
 type Action =
   | { type: 'reset' }

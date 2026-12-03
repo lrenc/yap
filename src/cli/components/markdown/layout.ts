@@ -1,4 +1,4 @@
-import { OUTPUT_SPACING } from '../spacing.ts';
+import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
 
 export function blockSpacing(compact: boolean): {
   paddingLeft?: number;

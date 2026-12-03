@@ -2,21 +2,21 @@ import { Buffer } from 'node:buffer';
 import {
   isObject,
   isPositiveInteger,
-} from '../../utils/guards.ts';
+} from '@/utils/guards.ts';
 import {
   projectHistory,
   sameIdentity,
-} from '../history.ts';
+} from '@/context/history.ts';
 import type {
   FunctionTool,
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../model/api/responses/types.ts';
-import type { ModelIdentity } from '../../model/types.ts';
+} from '@/model/api/responses/types.ts';
+import type { ModelIdentity } from '@/model/types.ts';
 import type {
   HistoryEntry,
   RequestInfo,
-} from '../../run/types.ts';
+} from '@/run/types.ts';
 
 const ITEM_OVERHEAD = 4;
 

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { buildModelParams } from '../model/params.ts';
+import { buildModelParams } from '@/model/params.ts';
 import type {
   ResponseCreateParams,
   ResponseInputItem,
-} from '../model/api/responses/types.ts';
+} from '@/model/api/responses/types.ts';
 import type {
   RequestInfo,
   RunConfigSnapshot,

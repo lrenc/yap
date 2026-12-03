@@ -1,5 +1,5 @@
 import { Box, Text } from 'ink';
-import { useTheme } from '../../theme/index.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 
 export interface NoticeItem {
   key: string;

@@ -1,4 +1,4 @@
-import type { ResponseInputItem } from '../../model/api/responses/types.ts';
+import type { ResponseInputItem } from '@/model/api/responses/types.ts';
 
 export interface CompactionPlan {
   historyLength: number;

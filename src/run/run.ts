@@ -7,15 +7,15 @@ import {
   captureRequest,
   captureRunConfig,
 } from './request.ts';
-import { compact } from '../context/compaction/compact.ts';
+import { compact } from '@/context/compaction/compact.ts';
 import {
   getCompactionBudget,
   type CompactionBudget,
-} from '../context/compaction/budget.ts';
+} from '@/context/compaction/budget.ts';
 import {
   estimateText,
   usageTokens,
-} from '../context/usage/estimates.ts';
+} from '@/context/usage/estimates.ts';
 import { functionCalls, responseText } from './response.ts';
 import { RunStream } from './stream.ts';
 import { executeTool } from './toolCall.ts';
@@ -27,9 +27,9 @@ import type {
   ResponseInputItem,
   ResponsesClient,
   ResponsesResponse,
-} from '../model/api/responses/types.ts';
-import type { ModelIdentity } from '../model/types.ts';
-import type { Tool } from '../tools/types.ts';
+} from '@/model/api/responses/types.ts';
+import type { ModelIdentity } from '@/model/types.ts';
+import type { Tool } from '@/tools/types.ts';
 import type {
   RunConfigResolver,
   RunConfigSnapshot,

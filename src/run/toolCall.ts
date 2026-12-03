@@ -1,5 +1,5 @@
-import type { FunctionCall } from '../model/api/responses/types.ts';
-import type { Tool, ToolResult } from '../tools/types.ts';
+import type { FunctionCall } from '@/model/api/responses/types.ts';
+import type { Tool, ToolResult } from '@/tools/types.ts';
 import type { ToolOutcome } from './types.ts';
 
 export async function executeTool({ tools, call, signal }: {

@@ -1,7 +1,7 @@
 import { Box, Text } from 'ink';
 import { MarkdownCursor } from './cursor.tsx';
 import { blockSpacing } from './layout.ts';
-import { useTheme } from '../../theme/index.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 
 export function MarkdownTree({
   text,

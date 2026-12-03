@@ -3,10 +3,10 @@ import { stat } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
-import { defineTool } from '../define.ts';
-import { MAX_OUTPUT_BYTES } from '../internal/limits.ts';
-import { pathResolver, pathSchema } from '../internal/path.ts';
-import type { Tool } from '../types.ts';
+import { defineTool } from '@/tools/define.ts';
+import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
+import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import type { Tool } from '@/tools/types.ts';
 
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 200;

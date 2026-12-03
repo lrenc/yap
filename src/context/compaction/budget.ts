@@ -1,4 +1,4 @@
-import type { CompactionConfig } from '../../model/types.ts';
+import type { CompactionConfig } from '@/model/types.ts';
 
 export interface CompactionBudget {
   inputLimit: number;

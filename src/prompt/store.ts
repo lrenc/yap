@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { readText, writeTextAtom } from '../utils/file.ts';
-import { ensureDirectory, repairPermissions } from '../utils/secure.ts';
+import { readText, writeTextAtom } from '@/utils/file.ts';
+import { ensureDirectory, repairPermissions } from '@/utils/secure.ts';
 import { isValidContent, isValidName } from './check.ts';
 
 export class PromptStore {

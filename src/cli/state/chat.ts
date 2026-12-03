@@ -3,7 +3,7 @@ import type {
   AgentResult,
   ToolSummary,
   ToolOutcome,
-} from '../../run/types.ts';
+} from '@/run/types.ts';
 
 export type UserMessageStatus =
   | 'queued'

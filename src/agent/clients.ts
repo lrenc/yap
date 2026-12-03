@@ -1,8 +1,8 @@
-import { requireProvider } from '../model/registry.ts';
-import { createProviderClient } from '../model/client.ts';
-import type { ResponsesClient } from '../model/api/responses/types.ts';
-import type { AgentModel, Model } from '../model/types.ts';
-import type { SettingsStore } from '../settings/store.ts';
+import { requireProvider } from '@/model/registry.ts';
+import { createProviderClient } from '@/model/client.ts';
+import type { ResponsesClient } from '@/model/api/responses/types.ts';
+import type { AgentModel, Model } from '@/model/types.ts';
+import type { SettingsStore } from '@/settings/store.ts';
 
 interface CachedClient {
   key: string;

@@ -1,11 +1,11 @@
-import { History } from '../run/history.ts';
-import { Run } from '../run/run.ts';
+import { History } from '@/run/history.ts';
+import { Run } from '@/run/run.ts';
 import type {
   AgentEvent,
   AgentResult,
   RunConfigResolver,
   RunOptions,
-} from '../run/types.ts';
+} from '@/run/types.ts';
 import type {
   SessionRun,
   SessionOptions,

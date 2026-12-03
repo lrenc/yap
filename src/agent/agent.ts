@@ -1,15 +1,15 @@
 import { join, resolve } from 'node:path';
 import { ClientFactory } from './clients.ts';
-import { models as defaultModels } from '../model/models.ts';
-import { DEFAULT_PROMPT } from '../prompt/default.ts';
-import { PromptStore } from '../prompt/store.ts';
-import { Session } from '../session/session.ts';
-import { SettingsStore } from '../settings/store.ts';
+import { models as defaultModels } from '@/model/models.ts';
+import { DEFAULT_PROMPT } from '@/prompt/default.ts';
+import { PromptStore } from '@/prompt/store.ts';
+import { Session } from '@/session/session.ts';
+import { SettingsStore } from '@/settings/store.ts';
 import type { AdmissionContext, AdmissionResult } from './admission.ts';
-import type { Model } from '../model/types.ts';
-import type { RunConfigSnapshot } from '../run/types.ts';
-import type { SessionRun } from '../session/types.ts';
-import type { Tool } from '../tools/types.ts';
+import type { Model } from '@/model/types.ts';
+import type { RunConfigSnapshot } from '@/run/types.ts';
+import type { SessionRun } from '@/session/types.ts';
+import type { Tool } from '@/tools/types.ts';
 
 type NoticeLevel = 'info' | 'warning' | 'error';
 

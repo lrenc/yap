@@ -1,6 +1,6 @@
 import stringWidth from 'string-width';
 import type { Key } from 'ink';
-import type { Draft } from '../types.ts';
+import type { Draft } from '@/cli/types.ts';
 
 interface CursorStop {
   column: number;

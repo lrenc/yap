@@ -3,10 +3,10 @@ import { Box, Text, useInput } from 'ink';
 import {
   isValidContent,
   isValidName,
-} from '../../../prompt/check.ts';
-import useLock from '../../hooks/useLock.ts';
-import { useTheme } from '../../theme/index.ts';
-import Input from '../input/index.tsx';
+} from '@/prompt/check.ts';
+import useLock from '@/cli/hooks/useLock.ts';
+import { useTheme } from '@/cli/theme/index.ts';
+import Input from '@/cli/components/input/index.tsx';
 import List from './list.tsx';
 import Panel, { Status } from './panel.tsx';
 

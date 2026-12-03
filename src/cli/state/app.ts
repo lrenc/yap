@@ -1,10 +1,10 @@
-import type { SettingsState } from '../../settings/types.ts';
+import type { SettingsState } from '@/settings/types.ts';
 import type {
   AppEvent,
   Panel,
   QueuedMessage,
-} from '../../app/types.ts';
-import type { QueueBlock } from '../../agent/admission.ts';
+} from '@/app/types.ts';
+import type { QueueBlock } from '@/agent/admission.ts';
 import {
   applyChatEvent,
   INITIAL_CHAT_STATE,

@@ -7,8 +7,8 @@ import {
   isMacOS,
   isWindows,
 } from '@/utils/env.ts';
-import { useTheme } from '../../theme/index.ts';
-import Logo from '../logo/index.tsx';
+import { useTheme } from '@/cli/theme/index.ts';
+import Logo from '@/cli/components/logo/index.tsx';
 
 const version = `v${info.version}`;
 

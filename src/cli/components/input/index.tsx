@@ -1,5 +1,5 @@
 import stringWidth from 'string-width';
-import { useTheme } from '../../theme/index.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 import {
   useState,
   useRef,
@@ -23,8 +23,8 @@ import {
   editInput,
   moveVerticalCursor,
   type InputLayout,
-} from '../../state/input.ts';
-import type { Draft, DraftChangeReason } from '../../types.ts';
+} from '@/cli/state/input.ts';
+import type { Draft, DraftChangeReason } from '@/cli/types.ts';
 
 const DEFAULT_MAX_ROWS = 8;
 const EMPTY_LAYOUT: InputLayout = {

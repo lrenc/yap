@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Text } from 'ink';
-import { useTheme, type Theme } from '../../theme/index.ts';
+import { useTheme, type Theme } from '@/cli/theme/index.ts';
 import type { InlineNode } from './types.ts';
 
 type MarkdownColors = Theme['colors']['markdown'];

@@ -2,11 +2,11 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
 import { z } from 'zod';
-import { defineTool } from '../define.ts';
-import { pathResolver, pathSchema } from '../internal/path.ts';
-import { TextPage } from '../internal/textPage.ts';
-import { MAX_OUTPUT_BYTES } from '../internal/limits.ts';
-import type { Tool } from '../types.ts';
+import { defineTool } from '@/tools/define.ts';
+import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import { TextPage } from '@/tools/internal/textPage.ts';
+import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
+import type { Tool } from '@/tools/types.ts';
 
 const MAX_READ_LINES = 300;
 

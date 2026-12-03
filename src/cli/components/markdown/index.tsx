@@ -3,7 +3,7 @@ import { Box, Text } from 'ink';
 import { MarkdownBlockView } from './block.tsx';
 import { MarkdownCursor } from './cursor.tsx';
 import { blockSpacing } from './layout.ts';
-import { useMarkdown } from '../../hooks/useMarkdown.ts';
+import { useMarkdown } from '@/cli/hooks/useMarkdown.ts';
 import type { MarkdownBlock } from './types.ts';
 
 interface MarkdownMessageProps {

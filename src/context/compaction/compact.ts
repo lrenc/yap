@@ -1,17 +1,17 @@
 import { planCompaction } from './plan.ts';
 import { summarize } from './summary.ts';
-import { estimateInput } from '../usage/estimates.ts';
-import { summaryMessages } from '../messages.ts';
+import { estimateInput } from '@/context/usage/estimates.ts';
+import { summaryMessages } from '@/context/messages.ts';
 import { allocateCompactionBudget } from './budget.ts';
 import type {
   ResponseCreateParams,
   ResponseInputItem,
-} from '../../model/api/responses/types.ts';
+} from '@/model/api/responses/types.ts';
 import type {
   AgentModel,
   ModelIdentity,
-} from '../../model/types.ts';
-import type { History } from '../../run/history.ts';
+} from '@/model/types.ts';
+import type { History } from '@/run/history.ts';
 import type { CompactionBudget } from './budget.ts';
 import type { CompactionResult } from './types.ts';
 

@@ -1,7 +1,7 @@
-import { projectHistory } from '../history.ts';
-import { estimateEntries } from '../usage/estimates.ts';
-import type { ModelIdentity } from '../../model/types.ts';
-import type { HistoryEntry } from '../../run/types.ts';
+import { projectHistory } from '@/context/history.ts';
+import { estimateEntries } from '@/context/usage/estimates.ts';
+import type { ModelIdentity } from '@/model/types.ts';
+import type { HistoryEntry } from '@/run/types.ts';
 import type { CompactionPlan } from './types.ts';
 
 interface Candidate {

@@ -1,8 +1,8 @@
 import { Box, Text, useAnimation } from 'ink';
-import { useTheme } from '../../theme/index.ts';
-import { OUTPUT_SPACING } from '../spacing.ts';
+import { useTheme } from '@/cli/theme/index.ts';
+import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
 import { RunningTool } from './toolCall.tsx';
-import type { ChatActivity } from '../../state/chat.ts';
+import type { ChatActivity } from '@/cli/state/chat.ts';
 
 const FRAME_INTERVAL = 100;
 const PULSE_SPEED = 320;

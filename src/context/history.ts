@@ -2,9 +2,9 @@ import type {
   FunctionCallOutput,
   ResponseInputItem,
   ResponseOutputItem,
-} from '../model/api/responses/types.ts';
-import type { ModelIdentity } from '../model/types.ts';
-import type { HistoryEntry } from '../run/types.ts';
+} from '@/model/api/responses/types.ts';
+import type { ModelIdentity } from '@/model/types.ts';
+import type { HistoryEntry } from '@/run/types.ts';
 
 export function projectHistory(
   entries: readonly HistoryEntry[],

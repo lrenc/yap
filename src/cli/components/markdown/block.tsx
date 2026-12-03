@@ -5,8 +5,8 @@ import { InlineContent } from './inline.tsx';
 import { blockSpacing } from './layout.ts';
 import { MarkdownCursor } from './cursor.tsx';
 import { MarkdownTree } from './tree.tsx';
-import { OUTPUT_INSET } from '../spacing.ts';
-import { useTheme, type Theme } from '../../theme/index.ts';
+import { OUTPUT_INSET } from '@/cli/components/spacing.ts';
+import { useTheme, type Theme } from '@/cli/theme/index.ts';
 import type { InlineNode, MarkdownBlock } from './types.ts';
 
 interface BlockProps {

@@ -9,8 +9,8 @@ import {
 } from 'ink';
 import { homedir } from 'node:os';
 import { sep } from 'node:path';
-import { App } from '../app/app.ts';
-import { match } from '../app/commands.ts';
+import { App } from '@/app/app.ts';
+import { match } from '@/app/commands.ts';
 import { copyToClipboard } from './clipboard.ts';
 import {
   ConfigPanel,

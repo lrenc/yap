@@ -1,4 +1,4 @@
-import type { FunctionCall, ResponseOutputItem } from '../model/api/responses/types.ts';
+import type { FunctionCall, ResponseOutputItem } from '@/model/api/responses/types.ts';
 
 export function responseText(
   output: readonly ResponseOutputItem[],

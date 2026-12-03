@@ -1,4 +1,4 @@
-import type { Model } from '../model/types.ts';
+import type { Model } from '@/model/types.ts';
 
 export type ApiKeyStatus = 'configured' | 'missing' | 'error';
 
