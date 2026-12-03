@@ -35,6 +35,7 @@ export interface ToolDefinition<T extends z.ZodObject> {
   name: string;
   description: string;
   parameters: T;
+  defaults?: Partial<z.input<T>>;
   requirements?: readonly ToolRequirement[];
   display?: ToolDisplay;
   execute(

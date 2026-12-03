@@ -325,16 +325,29 @@ export function searchContentTool(directory = process.cwd()): Tool {
         `Maximum matching lines to return, from 1 to ${MAX_LIMIT}. Pass null for ${DEFAULT_LIMIT}.`,
       ),
     }),
+    defaults: {
+      glob: null,
+      ignoreCase: null,
+      literal: null,
+      context: null,
+      limit: null,
+    },
     display: {
       target(args) {
         if (typeof args !== 'object' || args === null) {
           return;
         }
         const path = 'path' in args ? args.path : undefined;
-        if (path === null || path === 'null') {
-          return '.';
+        const target = path === null || path === 'null'
+          ? '.'
+          : typeof path === 'string'
+            ? path
+            : undefined;
+        const pattern = 'pattern' in args ? args.pattern : undefined;
+        if (typeof pattern !== 'string') {
+          return target;
         }
-        return typeof path === 'string' ? path : undefined;
+        return `${pattern} in ${target ?? '.'}`;
       },
       facts({ details }) {
         if (

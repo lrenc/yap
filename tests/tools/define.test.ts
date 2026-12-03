@@ -61,6 +61,37 @@ describe('defineTool', () => {
     expect(called).toBe(false);
   });
 
+  test('applies tool defaults without making schema fields optional', async () => {
+    const tool = defineTool({
+      name: 'defaults',
+      description: 'Apply local argument defaults',
+      parameters: z.object({
+        value: z.string(),
+        label: z.string().nullable(),
+        count: z.number().int().nullable(),
+      }),
+      defaults: {
+        label: null,
+        count: null,
+      },
+      async execute(args) {
+        return JSON.stringify(args);
+      },
+    });
+
+    expect(tool.parameters).toMatchObject({
+      required: ['value', 'label', 'count'],
+    });
+    expect(await tool.execute(
+      { value: 'one' },
+      new AbortController().signal,
+    )).toBe('{"value":"one","label":null,"count":null}');
+    expect(await tool.execute(
+      { value: 'two', label: 'null', count: 'null' },
+      new AbortController().signal,
+    )).toBe('{"value":"two","label":"null","count":null}');
+  });
+
   test('does not execute after cancellation', async () => {
     let called = false;
     const tool = defineTool({

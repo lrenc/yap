@@ -11,6 +11,7 @@ export function defineTool<T extends z.ZodObject>(
     name,
     description,
     parameters,
+    defaults,
     requirements,
     display,
   } = definition;
@@ -25,9 +26,51 @@ export function defineTool<T extends z.ZodObject>(
     ...(display === undefined ? {} : { display }),
     async execute(args, signal) {
       signal.throwIfAborted();
-      const parsed = await parameters.parseAsync(args);
+      const parsed = await parameters.parseAsync(
+        withDefaults(args, parameters, defaults),
+      );
       signal.throwIfAborted();
       return definition.execute(parsed, signal);
     },
   };
+}
+
+function withDefaults(
+  args: unknown,
+  parameters: z.ZodObject,
+  defaults: Record<string, unknown> | undefined,
+): unknown {
+  if (
+    defaults === undefined
+    || typeof args !== 'object'
+    || args === null
+    || Array.isArray(args)
+  ) {
+    return args;
+  }
+  const input = {
+    ...defaults,
+    ...args,
+  };
+  for (const key of Object.keys(defaults)) {
+    if (
+      input[key] === 'null'
+      && defaults[key] === null
+      && !schemaAcceptsStringNull(parameters.shape[key])
+    ) {
+      input[key] = null;
+    }
+  }
+  return input;
+}
+
+function schemaAcceptsStringNull(schema: z.ZodType | undefined): boolean {
+  if (schema === undefined) {
+    return true;
+  }
+  try {
+    return schema.safeParse('null').success;
+  } catch {
+    return true;
+  }
 }

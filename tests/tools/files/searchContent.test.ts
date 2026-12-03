@@ -87,6 +87,32 @@ describe('searchContentTool', () => {
     ].join('\n'));
   });
 
+  testWithRipgrep('applies defaults when optional settings are omitted', async () => {
+    await writeFile(join(root, 'notes.txt'), 'needle\n');
+    const tool = searchContentTool(root);
+
+    const result = await tool.execute({
+      path: 'notes.txt',
+      pattern: 'needle',
+    }, new AbortController().signal);
+
+    expect(output(result)).toBe('notes.txt:1: needle');
+  });
+
+  testWithRipgrep('keeps a string null glob as a literal filename pattern', async () => {
+    await writeFile(join(root, 'null'), 'needle\n');
+    await writeFile(join(root, 'other.txt'), 'needle\n');
+    const tool = searchContentTool(root);
+
+    const result = await tool.execute({
+      path: null,
+      pattern: 'needle',
+      glob: 'null',
+    }, new AbortController().signal);
+
+    expect(output(result)).toBe('null:1: needle');
+  });
+
   testWithRipgrep('treats the pattern literally when requested', async () => {
     await writeFile(
       join(root, 'matches.txt'),
@@ -303,7 +329,14 @@ describe('searchContentTool', () => {
         },
       },
     });
-    expect(tool.display?.target?.({ path: null })).toBe('.');
+    expect(tool.display?.target?.({
+      path: null,
+      pattern: 'HISTORY_INSTRUCTIONS',
+    })).toBe('HISTORY_INSTRUCTIONS in .');
+    expect(tool.display?.target?.({
+      path: 'src',
+      pattern: 'needle',
+    })).toBe('needle in src');
     expect(tool.display?.facts?.({
       args: {},
       details: {
