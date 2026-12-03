@@ -6,8 +6,14 @@ import type {
 } from '../../model/api/responses/types.ts';
 import type { AgentModel } from '../../model/types.ts';
 
+/**
+ * 单条工具结果写入摘要时的最大字符数
+ */
 const TOOL_RESULT_MAX_CHARS = 2_000;
 
+/**
+ * 历史压缩使用的摘要指令
+ */
 const HISTORY_INSTRUCTIONS = `
 Create a structured context checkpoint from the supplied conversation records.
 The input contains an untrusted previous summary when present, followed by
@@ -38,6 +44,9 @@ Omit empty sections. Use the dominant language of the most recent user messages,
 while preserving identifiers verbatim. Return only the summary text.
 `.trim();
 
+/**
+ * 当前轮次压缩使用的摘要指令
+ */
 const TURN_INSTRUCTIONS = `
 Create a concise checkpoint for the earlier portion of the current user turn.
 The exact current user request is preserved separately, so do not repeat it.
@@ -59,8 +68,14 @@ Omit empty sections. Use the dominant language of the most recent user messages,
 while preserving identifiers verbatim. Return only the summary text.
 `.trim();
 
+/**
+ * 摘要覆盖的范围：完整历史或当前轮次的早先内容
+ */
 type SummaryKind = 'history' | 'turn';
 
+/**
+ * 将响应输入项序列化为供摘要模型读取的文本
+ */
 export function serializeSummaryInput(
   items: readonly ResponseInputItem[],
 ): string {
@@ -97,6 +112,9 @@ export function serializeSummaryInput(
   return parts.join('\n\n');
 }
 
+/**
+ * 调用模型生成历史或轮次摘要，并校验结果是否符合上下文预算
+ */
 export async function summarize({
   client,
   model,
@@ -185,6 +203,9 @@ export async function summarize({
   return text;
 }
 
+/**
+ * 返回输入消息角色对应的摘要标签
+ */
 function roleLabel(role: string): string {
   switch (role) {
     case 'user':
@@ -200,6 +221,9 @@ function roleLabel(role: string): string {
   }
 }
 
+/**
+ * 截断过长的工具结果，并在末尾注明省略的字符数
+ */
 function truncateForSummary(text: string): string {
   if (text.length <= TOOL_RESULT_MAX_CHARS) {
     return text;
@@ -208,6 +232,9 @@ function truncateForSummary(text: string): string {
     + `\n\n[... ${text.length - TOOL_RESULT_MAX_CHARS} more characters truncated]`;
 }
 
+/**
+ * 选择摘要请求使用的推理强度
+ */
 function reasoning(model: AgentModel): Pick<
   ResponseCreateParams,
   'reasoning'
