@@ -108,6 +108,12 @@ describe('App runtime', () => {
 
     app.submit('/new');
     await app.whenIdle();
+    expect(ui.state.chat).toEqual({
+      completed: [],
+      active: null,
+      activity: null,
+    });
+
     app.submit('after new');
     await app.whenIdle();
 

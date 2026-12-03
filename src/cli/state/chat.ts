@@ -190,7 +190,7 @@ export function applyChatEvent(
     }
     case 'sessionBoundary': {
       return {
-        ...state,
+        completed: [],
         active: null,
         activity: null,
       };

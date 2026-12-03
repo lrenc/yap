@@ -30,9 +30,6 @@ actions, and extensible integrations.
 
 ## Features
 
-Checked capabilities are available now. Unchecked items describe the next
-harness capabilities on the implementation path.
-
 - [x] **Interruptible execution** — Cancel active work or queue follow-up
   messages.
 - [x] **Tool-aware Agent loop** — Run validated tools and detect stalled
@@ -46,7 +43,9 @@ harness capabilities on the implementation path.
 - [x] **Structured run events** — Follow model turns, tools, compaction, and
   completion state.
 - [x] **Terminal transcript** — Read streamed Markdown and browse earlier output.
-- [ ] **Safe workspace operations** — Add approval-controlled file, shell, and
+- [x] **Read-only workspace tools** — Inspect files and search content with
+  `read_directory`, `read_file`, and `search_content`.
+- [ ] **Safe workspace operations** — Add approval-controlled write, shell, and
   recovery tools.
 - [ ] **Durable sessions** — Save and resume conversations, state, and
   checkpoints.
@@ -88,6 +87,7 @@ On the first run:
 | `/config` | Manage the API key and reasoning effort. |
 | `/model` | Open the model picker. |
 | `/prompt` | Manage and select prompts. |
+| `/tools` | Enable or disable built-in tools. |
 | `/new` | Start a new conversation. |
 
 Type `/` to open the command palette.
@@ -96,39 +96,28 @@ Commands must match exactly. Text containing a command plus additional content
 is sent as a message. Other text beginning with `/` is also sent as a message.
 Prefix `/` with another `/` to send exact command text literally.
 
-## Interaction and Run Control
-
-Type a message and press Enter to send it. Use Shift+Enter or Alt+Enter for a
-new line. Follow-up messages can be entered while a run is active and become
-part of the current conversation. Escape cancels queued and running Agent work
-without exiting YAP. Ctrl+C exits.
-
-The transcript renders assistant Markdown, including headings, lists, quotes,
-tables, directory trees, code blocks, and inline formatting. It also shows
-streamed responses, tool activity, compaction, and errors. Use the mouse wheel
-or Page Up/Page Down to review earlier output. New output continues to follow
-the bottom until you scroll away. Use `/new` to start a fresh conversation
-context.
-
-YAP uses the terminal's alternate screen for its transcript. Exiting restores
-the previous terminal contents; use the transcript while YAP is open.
-
 ## Models
 
 Supported models:
 
 - DeepSeek Flash (`deepseek-flash`)
 - DeepSeek Pro (`deepseek-v4-pro`)
-- GLM-5.3 (`glm-5.3`)
+- GLM-5.4 (`glm-5.4`)
 
 Use `/model` to open the model picker.
+
+## Tools
+
+YAP includes read-only tools for listing directories, reading files, and
+searching file contents. `search_content` is built into YAP but relies on the
+external `rg` command from [ripgrep](https://github.com/BurntSushi/ripgrep).
+Install ripgrep and ensure `rg` is available on your `PATH`; otherwise, the
+tool is unavailable. Use `/tools` to enable or disable tools.
 
 ## Prompts
 
 Prompts are plain Markdown files and can be created, edited, selected, or
-deleted with `/prompt`. Names are limited to 16 characters, cannot contain
-whitespace, must be safe file names, and cannot use the reserved name
-`default`. Selecting `default` restores the built-in system Prompt.
+deleted with `/prompt`.
 
 ## Configuration and Data
 
@@ -146,14 +135,6 @@ YAP stores local data under `~/.yap` by default:
   Prompt.
 - `secrets.json` contains provider API keys.
 - `prompts/` contains user-created Prompt files.
-
-Settings files are written atomically with private file permissions where the
-platform supports them. API keys are stored as plaintext JSON rather than in an
-OS keychain, so protect the contents of `~/.yap`.
-
-YAP's settings and Prompts stay on the local machine. Conversation messages,
-tool results, and relevant file contents may be sent to the configured model
-provider when needed to process a request.
 
 ## Development
 
@@ -189,8 +170,11 @@ For coverage, run `bun run test:coverage`.
 | --- | --- |
 | `src/cli/` | Terminal client, input handling, and Markdown rendering |
 | `src/app/` | Harness input flow, terminal commands, and Agent lifecycle orchestration |
-| `src/agent/` | Agent configuration and capabilities, Session/Run lifecycle, and local settings |
-| `src/context/` | Conversation history, tokens, and context compaction |
+| `src/agent/` | Agent admission, model clients, and orchestration |
+| `src/run/` | Run lifecycle, streaming, history, and tool execution |
+| `src/session/` | Message queueing and run cancellation |
+| `src/settings/` | Local settings, API keys, and configuration |
+| `src/context/` | Conversation history, token estimates, and compaction |
 | `src/model/` | Model catalog, provider registry, Responses protocol, and HTTP/SSE transport |
-| `src/tools/` | Built-in file tools and tool definitions |
-| `scripts/` | Build and release helper scripts |
+| `src/tools/` | Built-in read-only workspace tools |
+| `build.sh` | CLI build script |

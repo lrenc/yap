@@ -394,13 +394,26 @@ describe('chat state', () => {
     ]);
   });
 
-  test('clears active state at session boundaries', () => {
-    const active = apply([
+  test('clears transcript and active state at session boundaries', () => {
+    const cleared = apply([
+      {
+        type: 'userMessage',
+        content: 'old conversation',
+        runId: 1,
+        sessionId: 1,
+      },
+      {
+        type: 'textDone',
+        turn: 1,
+        text: 'old reply',
+        runId: 1,
+        sessionId: 1,
+      },
       {
         type: 'textDelta',
         turn: 1,
         delta: 'unfinished',
-        runId: 1,
+        runId: 2,
         sessionId: 1,
       },
       {
@@ -408,7 +421,6 @@ describe('chat state', () => {
         sessionId: 1,
       },
     ]);
-    expect(active.active).toBeNull();
-    expect(active.activity).toBeNull();
+    expect(cleared).toEqual(INITIAL_CHAT_STATE);
   });
 });
