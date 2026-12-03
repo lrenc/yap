@@ -24,9 +24,11 @@ describe('createTools', () => {
       results,
     });
     const readFile = tools.find(tool => tool.name === 'read_file');
+    const editFile = tools.find(tool => tool.name === 'edit_file');
 
     expect(tools.map(tool => tool.name)).toEqual([
       'read_file',
+      'edit_file',
       'read_directory',
       'search_content',
     ]);
@@ -37,6 +39,16 @@ describe('createTools', () => {
     }, new AbortController().signal)).toMatchObject({
       output: 'content',
     });
+    expect(await editFile?.execute({
+      path: 'entry.txt',
+      old_text: 'content',
+      new_text: 'updated',
+    }, new AbortController().signal)).toMatchObject({
+      output: 'Edited entry.txt: 1 replacement (line 1).',
+    });
+    expect(await fs.readFile(join(root, 'entry.txt'), 'utf8')).toBe(
+      'updated',
+    );
     await results.cleanup();
   });
 });

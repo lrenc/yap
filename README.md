@@ -45,6 +45,8 @@ actions, and extensible integrations.
 - [x] **Terminal transcript** — Read streamed Markdown and browse earlier output.
 - [x] **Read-only workspace tools** — Inspect files and search content with
   `read_directory`, `read_file`, and `search_content`.
+- [x] **Precise file editing** — Replace exact UTF-8 text inside workspace
+  files with `edit_file`, using atomic writes that preserve file permissions.
 - [ ] **Safe workspace operations** — Add approval-controlled write, shell, and
   recovery tools.
 - [ ] **Durable sessions** — Save and resume conversations, state, and
@@ -108,9 +110,16 @@ Use `/model` to open the model picker.
 
 ## Tools
 
-YAP includes read-only tools for listing directories, reading files, and
-searching file contents. `search_content` is built into YAP but relies on the
-external `rg` command from [ripgrep](https://github.com/BurntSushi/ripgrep).
+By default, `edit_file` can modify existing UTF-8 files inside the workspace
+by replacing exact text. It requires a unique match unless `replace_all` is
+set, refuses Git metadata, binary files, files over 1 MiB, and writes
+atomically while preserving file mode bits.
+Successful edits show a compact diff of up to 12 lines in the terminal,
+plus added and removed line counts (`+N -M`). The preview is display-only
+and never enters the conversation context.
+
+`search_content` relies on the external `rg` command from
+[ripgrep](https://github.com/BurntSushi/ripgrep).
 Install ripgrep and ensure `rg` is available on your `PATH`; otherwise, the
 tool is unavailable. Use `/tools` to enable or disable tools.
 
@@ -176,5 +185,5 @@ For coverage, run `bun run test:coverage`.
 | `src/settings/` | Local settings, API keys, and configuration |
 | `src/context/` | Conversation history, token estimates, and compaction |
 | `src/model/` | Model catalog, provider registry, Responses protocol, and HTTP/SSE transport |
-| `src/tools/` | Built-in read-only workspace tools |
+| `src/tools/` | Built-in workspace read and edit tools |
 | `build.sh` | CLI build script |

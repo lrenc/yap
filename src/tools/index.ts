@@ -1,4 +1,5 @@
 import {
+  editFileTool,
   readDirectoryTool,
   readFileTool,
   searchContentTool,
@@ -20,6 +21,7 @@ export function createTools({
 }: CreateToolsOptions): Tool[] {
   return [
     readFileTool(directory),
+    editFileTool(directory),
     readDirectoryTool(directory, results),
     searchContentTool(directory),
   ];
@@ -31,6 +33,7 @@ export {
   type ToolRequirementIssue,
 } from './system.ts';
 export {
+  editFileTool,
   readDirectoryTool,
   readFileTool,
   searchContentTool,
@@ -39,6 +42,9 @@ export { ToolResultStore } from './results/index.ts';
 export type {
   Tool,
   ToolDefinition,
+  ToolDiff,
+  ToolDiffLine,
+  ToolDiffLineKind,
   ToolDisplay,
   ToolDisplayInput,
   ToolRequirement,

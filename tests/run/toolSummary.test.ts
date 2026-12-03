@@ -92,4 +92,50 @@ describe('captureToolSummary', () => {
       bytes: 0,
     });
   });
+
+  test('captures display-only diffs and hides replacement arguments', () => {
+    const tool: Tool = {
+      name: 'edit_file',
+      description: 'Edit a file',
+      parameters: { type: 'object' },
+      display: {
+        hideArgs: ['old_text', 'new_text'],
+        diff() {
+          return {
+            lines: [
+              { kind: 'removed', oldLine: 2, text: 'before' },
+              { kind: 'added', newLine: 2, text: 'after' },
+            ],
+            truncated: false,
+          };
+        },
+      },
+      async execute() {
+        return 'unused';
+      },
+    };
+
+    expect(captureToolSummary({
+      tool,
+      call: call(JSON.stringify({
+        path: 'file.txt',
+        old_text: 'before',
+        new_text: 'after',
+      })),
+      details: {},
+      output: 'Edited file.txt',
+    })).toEqual({
+      target: 'file.txt',
+      args: [],
+      facts: [],
+      bytes: 15,
+      diff: {
+        lines: [
+          { kind: 'removed', oldLine: 2, text: 'before' },
+          { kind: 'added', newLine: 2, text: 'after' },
+        ],
+        truncated: false,
+      },
+    });
+  });
 });

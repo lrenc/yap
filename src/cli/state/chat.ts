@@ -184,6 +184,9 @@ export function applyChatEvent(
             ...(event.durationMs === undefined
               ? {}
               : { durationMs: event.durationMs }),
+            ...(event.info.diff === undefined
+              ? {}
+              : { diff: structuredClone(event.info.diff) }),
             ...(preview === undefined ? {} : { preview }),
           },
         }),

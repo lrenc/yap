@@ -8,7 +8,7 @@ import type {
   AgentModel,
   ModelIdentity,
 } from '../model/types.ts';
-import type { Tool } from '../tools/types.ts';
+import type { Tool, ToolDiff } from '../tools/types.ts';
 
 export interface RequestInfo {
   model: string;
@@ -67,6 +67,7 @@ export interface ToolSummary {
   args: readonly ToolArg[];
   facts: readonly string[];
   bytes: number;
+  diff?: ToolDiff;
 }
 
 export type AgentTextPart =

@@ -274,6 +274,13 @@ describe('chat state', () => {
         args: [],
         facts: ['lines 1-1 of 1'],
         bytes: 13,
+        diff: {
+          lines: [
+            { kind: 'removed', oldLine: 1, text: 'before' },
+            { kind: 'added', newLine: 1, text: 'after' },
+          ],
+          truncated: false,
+        },
       },
       runId: 1,
       sessionId: 1,
@@ -286,6 +293,13 @@ describe('chat state', () => {
         facts: ['lines 1-1 of 1'],
         bytes: 13,
         durationMs: 8,
+        diff: {
+          lines: [
+            { kind: 'removed', oldLine: 1, text: 'before' },
+            { kind: 'added', newLine: 1, text: 'after' },
+          ],
+          truncated: false,
+        },
       },
     });
     expect(

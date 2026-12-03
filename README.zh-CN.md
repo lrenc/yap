@@ -32,6 +32,7 @@ YAP 是一个本地优先、面向终端的 AI Agent Harness。终端是主要�
 - [x] **结构化运行事件** — 展示模型响应、工具调用、上下文压缩和最终状态。
 - [x] **终端对话记录** — 以流式方式显示 Markdown，并可回看较早的输出。
 - [x] **只读工作区工具** — 使用 `read_directory`、`read_file` 和 `search_content` 查看文件和搜索内容。
+- [x] **精确文件编辑** — 使用 `edit_file` 在工作区内替换精确的 UTF-8 文本，并通过原子写入保留文件权限。
 - [ ] **安全工作区操作** — 在审批控制下提供文件写入、Shell 执行和恢复能力。
 - [ ] **持久化会话** — 保存并恢复对话、运行状态和检查点。
 - [ ] **项目上下文** — 加载项目规则，并检索与当前任务相关的仓库内容。
@@ -89,8 +90,15 @@ npx @lrenc/yap
 
 ## 工具
 
-YAP 内置只读工具，用于列出目录、读取文件和搜索文件内容。`search_content`
-是 YAP 内置工具，但依赖系统安装的
+YAP 内置工具用于列出目录、分页读取文件、搜索内容，以及精确编辑现有的
+UTF-8 文件。`edit_file` 仅允许修改工作区内的文件；默认要求 `old_text`
+唯一匹配，存在多个匹配时必须显式设置 `replace_all`。它不会覆盖整份文件，
+并会拒绝 `.git` 元数据、二进制文件和超过 1 MiB 的文件。写入通过原子替换
+完成，并保留文件的基础 mode 权限。
+成功编辑后，终端会显示一个最多 12 行的紧凑 diff，以及新增和减少的行数
+（`+N -M`）；这些内容只用于展示，不会写入对话上下文。
+
+`search_content` 是 YAP 内置工具，但依赖系统安装的
 [ripgrep](https://github.com/BurntSushi/ripgrep)。请先安装 ripgrep，并确保
 `rg` 命令位于 `PATH` 中，否则该工具不可用。可通过 `/tools` 启用或禁用工具。
 
@@ -157,5 +165,5 @@ bun run test:coverage
 | `src/settings/` | 本地设置、API Key 和配置 |
 | `src/context/` | 对话历史、token 估算和上下文压缩 |
 | `src/model/` | 模型目录、provider 注册表、Responses 协议和 HTTP/SSE 传输层 |
-| `src/tools/` | 内置只读工作区工具 |
+| `src/tools/` | 内置工作区读写工具 |
 | `build.sh` | CLI 构建脚本 |

@@ -8,7 +8,12 @@ import {
   Transcript,
   User,
 } from '@/cli/components/chat/index.tsx';
+import {
+  formatToolDetails,
+  sanitizeTerminalText,
+} from '@/cli/components/chat/toolCall.tsx';
 import type { ChatEntry, ChatState } from '@/cli/state/chat.ts';
+import { darkTheme } from '@/cli/theme/dark.ts';
 import { ThemeProvider } from '@/cli/theme/index.ts';
 
 describe('Chat', () => {
@@ -80,6 +85,98 @@ describe('Chat', () => {
     );
     expect(frame).toContain('streaming text▌');
     expect(frame).not.toContain('**');
+  });
+
+  test('renders edit diffs without replacement arguments', async () => {
+    const item: ChatEntry = {
+      id: 'edit',
+      type: 'tool',
+      name: 'edit_file',
+      status: 'completed',
+      view: {
+        target: 'src/example.ts',
+        args: [],
+        facts: ['1 replacement', 'line 12', '+1 -1'],
+        bytes: 42,
+        durationMs: 8,
+        diff: {
+          lines: [
+            { kind: 'removed', oldLine: 12, text: 'return before;' },
+            { kind: 'added', newLine: 12, text: 'return after;' },
+            { kind: 'context', oldLine: 13, newLine: 13, text: '}' },
+          ],
+          truncated: true,
+        },
+      },
+    };
+    rendered = render(
+      <ThemeProvider>
+        <Transcript items={[item]} />
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('edit_file src/example.ts');
+    expect(frame).toContain('1 replacement · line 12 · +1 -1 · 8 ms');
+    expect(frame).toContain('12 - return before;');
+    expect(frame).toContain('12 + return after;');
+    expect(frame).toContain('13   }');
+    expect(frame).toContain('… diff truncated');
+    expect(frame).not.toContain('old_text=');
+    expect(frame).not.toContain('42 B');
+  });
+
+  test('colors added and removed line counts', () => {
+    const parts = formatToolDetails(
+      ['1 replacement', 'line 12', '+2 -1'],
+      darkTheme.colors,
+    );
+
+    expect(parts).toContainEqual({
+      text: '+2',
+      color: darkTheme.colors.role.path,
+    });
+    expect(parts).toContainEqual({
+      text: '-1',
+      color: darkTheme.colors.feedback.error,
+    });
+  });
+
+  test('sanitizes terminal control characters in tool output', async () => {
+    const item: ChatEntry = {
+      id: 'unsafe-edit',
+      type: 'tool',
+      name: 'edit_file',
+      status: 'completed',
+      view: {
+        target: 'src/\u001B[31mexample.ts',
+        args: [],
+        facts: ['1 replacement', 'line 1', '+1 -0'],
+        bytes: 0,
+        diff: {
+          lines: [{
+            kind: 'added',
+            newLine: 1,
+            text: 'safe\u001B]8;;https://example.test\u0007\ttext',
+          }],
+          truncated: false,
+        },
+      },
+    };
+    rendered = render(
+      <ThemeProvider>
+        <Transcript items={[item]} />
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).not.toContain('\u001B');
+    expect(frame).not.toContain('\u0007');
+    expect(frame).toContain('safe');
+    expect(frame).toContain('text');
+    expect(sanitizeTerminalText('\t')).toBe('    ');
   });
 
   test('renders every activity state', async () => {
@@ -240,7 +337,7 @@ describe('Chat', () => {
 
   test('renders complete multiline tool errors', async () => {
     const error = [
-      'Validation failed:',
+      '\u001B[31mValidation failed:',
       ...Array.from({ length: 20 }, (_, index) => `detail-${index}`),
       'TAIL_MARKER',
     ].join('\n');
@@ -265,6 +362,7 @@ describe('Chat', () => {
     await renderTicks();
 
     const frame = rendered.lastFrame() ?? '';
+    expect(frame).not.toContain('\u001B');
     expect(frame).toContain('TAIL_MARKER');
     expect(frame.split('\n').length).toBeGreaterThan(10);
   });

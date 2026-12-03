@@ -1,5 +1,9 @@
 import type { FunctionCall } from '../model/api/responses/types.ts';
-import type { Tool } from '../tools/types.ts';
+import type {
+  Tool,
+  ToolDiff,
+  ToolDiffLine,
+} from '../tools/types.ts';
 import type { ToolArg, ToolSummary } from './types.ts';
 
 const TARGET_KEYS = [
@@ -29,17 +33,23 @@ export function captureToolSummary({
 }): ToolSummary {
   const args = parseArguments(call.arguments);
   const selectedTarget = selectTarget(tool, args);
-  const values = summarizeArgs(args);
-  const facts = summarizeFacts(tool, {
+  const values = summarizeArgs(
+    args,
+    new Set(tool?.display?.hideArgs ?? []),
+  );
+  const input = {
     args,
     details,
     output,
-  });
+  };
+  const facts = summarizeFacts(tool, input);
+  const diff = summarizeDiff(tool, input);
   return {
     ...(selectedTarget === undefined ? {} : { target: selectedTarget }),
     args: values.args,
     facts,
     bytes: Buffer.byteLength(output, 'utf8'),
+    ...(diff === undefined ? {} : { diff }),
   };
 }
 
@@ -77,7 +87,10 @@ function selectTarget(
   return;
 }
 
-function summarizeArgs(args: unknown): { args: ToolArg[] } {
+function summarizeArgs(
+  args: unknown,
+  hidden: ReadonlySet<string>,
+): { args: ToolArg[] } {
   if (!isRecord(args)) {
     return { args: [] };
   }
@@ -85,6 +98,7 @@ function summarizeArgs(args: unknown): { args: ToolArg[] } {
   for (const [key, value] of Object.entries(args)) {
     if (
       TARGET_KEYS.some(targetKey => targetKey === key)
+      || hidden.has(key)
       || value === null
       || value === undefined
     ) {
@@ -127,6 +141,42 @@ function summarizeFacts(
     }
   }
   return [];
+}
+
+function summarizeDiff(
+  tool: Tool | undefined,
+  input: {
+    args: unknown;
+    details: unknown;
+    output: string;
+  },
+): ToolDiff | undefined {
+  if (!tool?.display?.diff) {
+    return;
+  }
+  try {
+    const diff = tool.display.diff(input);
+    if (!diff || !Array.isArray(diff.lines)) {
+      return;
+    }
+    const lines: ToolDiffLine[] = diff.lines
+      .slice(0, 20)
+      .map(line => ({
+        kind: line.kind,
+        ...(line.oldLine === undefined ? {} : { oldLine: line.oldLine }),
+        ...(line.newLine === undefined ? {} : { newLine: line.newLine }),
+        text: line.text,
+      }));
+    if (lines.length === 0) {
+      return;
+    }
+    return {
+      lines,
+      truncated: diff.truncated || diff.lines.length > lines.length,
+    };
+  } catch {
+    return;
+  }
 }
 
 function formatValue(value: unknown): string | undefined {

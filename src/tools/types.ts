@@ -12,9 +12,25 @@ export interface ToolDisplayInput {
   output: string;
 }
 
+export type ToolDiffLineKind = 'context' | 'added' | 'removed';
+
+export interface ToolDiffLine {
+  kind: ToolDiffLineKind;
+  oldLine?: number;
+  newLine?: number;
+  text: string;
+}
+
+export interface ToolDiff {
+  lines: readonly ToolDiffLine[];
+  truncated: boolean;
+}
+
 export interface ToolDisplay {
   target?(args: unknown): string | undefined;
   facts?(input: ToolDisplayInput): readonly string[];
+  diff?(input: ToolDisplayInput): ToolDiff | undefined;
+  hideArgs?: readonly string[];
 }
 
 export interface ToolRequirement {

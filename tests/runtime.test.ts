@@ -23,7 +23,7 @@ import type {
 import { DEFAULT_PROMPT } from '@/prompt/default.ts';
 import { PromptStore } from '@/prompt/store.ts';
 import { SettingsStore } from '@/settings/store.ts';
-import type { Tool } from '@/tools/types.ts';
+import type { Tool, ToolDiff } from '@/tools/types.ts';
 import { createClient } from '@/model/api/responses/client.ts';
 import { adapter } from '@/model/api/responses/adapter.ts';
 
@@ -198,6 +198,66 @@ describe('runtime', () => {
     });
     expect(events.map(event => event.type))
       .not.toContain('compactionStart');
+  });
+
+  test('keeps tool display diffs out of model context', async () => {
+    const requests: ResponseCreateParams[] = [];
+    const value = client(params => {
+      requests.push(structuredClone(params));
+      return requests.length === 1
+        ? callResponse()
+        : textResponse('done');
+    });
+    const tool: Tool = {
+      name: 'echo',
+      description: 'Edit a value',
+      parameters: { type: 'object' },
+      display: {
+        facts() {
+          return ['+1 -0'];
+        },
+        diff({ details }) {
+          return (details as { diff?: ToolDiff }).diff;
+        },
+      },
+      async execute() {
+        return {
+          output: 'Edited file: 1 replacement (line 1).',
+          details: {
+            diff: {
+              lines: [{
+                kind: 'added' as const,
+                newLine: 1,
+                text: 'display-only code',
+              }],
+              truncated: false,
+            },
+          },
+        };
+      },
+    };
+    const run = createRun(value, { tools: [tool] });
+
+    await run.execute();
+    const events = await collect(run.stream);
+    const context = JSON.stringify(requests[1]?.input);
+
+    expect(context).toContain('Edited file: 1 replacement');
+    expect(context).not.toContain('+1 -0');
+    expect(context).not.toContain('display-only code');
+    expect(context).not.toContain('"kind":"added"');
+    expect(events.find(event => event.type === 'toolEnd')).toMatchObject({
+      info: {
+        facts: ['+1 -0'],
+        diff: {
+          lines: [{
+            kind: 'added',
+            newLine: 1,
+            text: 'display-only code',
+          }],
+        },
+      },
+    });
   });
 
   test('stops repeated tool loops and asks for a final summary', async () => {
