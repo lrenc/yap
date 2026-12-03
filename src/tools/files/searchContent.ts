@@ -410,15 +410,19 @@ export function searchContentTool(directory = process.cwd()): Tool {
       if (result.limitReached) {
         notices.push(
           `${limit ?? DEFAULT_LIMIT} matches limit reached. `
-          + 'Use a larger limit or refine the pattern',
+          + 'Increase limit, or narrow path, pattern, or glob',
         );
       }
       if (result.byteLimitReached) {
-        notices.push(`${MAX_OUTPUT_BYTES / 1024} KiB limit reached`);
+        notices.push(
+          `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. `
+          + 'Narrow path, pattern, or glob, or reduce context',
+        );
       }
       if (result.linesTruncated) {
         notices.push(
-          `Some lines truncated to ${MAX_LINE_CHARS} characters`,
+          `Some lines truncated to ${MAX_LINE_CHARS} characters. `
+          + 'Use read_file at the reported line number to inspect the full line',
         );
       }
       const content = result.lines.length === 0

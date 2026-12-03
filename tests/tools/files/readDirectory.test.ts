@@ -17,12 +17,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readDirectoryTool } from '@/tools/files/readDirectory.ts';
 import { readFileTool } from '@/tools/files/readFile.ts';
+import { searchContentTool } from '@/tools/files/searchContent.ts';
 import { ToolResultStore } from '@/tools/results/store.ts';
 import type { ToolResult } from '@/tools/types.ts';
 
 function output(result: string | ToolResult): string {
   return typeof result === 'string' ? result : result.output;
 }
+
+const testWithRipgrep = Bun.which('rg') ? test : test.skip;
 
 describe('readDirectoryTool', () => {
   let root = '';
@@ -200,6 +203,10 @@ describe('readDirectoryTool', () => {
     expect(result.output).toContain(
       `Full result saved to ${details.result.path}`,
     );
+    expect(result.output).toContain(
+      `Use search_content with path="${details.result.path}" `
+      + 'and literal=true to find omitted entries',
+    );
     expect(full?.trimEnd().split('\n')).toHaveLength(101);
     if (full === undefined) {
       throw new Error('Expected a saved directory listing');
@@ -209,6 +216,42 @@ describe('readDirectoryTool', () => {
     expect(full).not.toContain('.results');
     await results.cleanup();
   });
+
+  testWithRipgrep(
+    'guides the model to search a saved listing for omitted entries',
+    async () => {
+      for (let index = 0; index < 101; index += 1) {
+        await writeFile(
+          join(root, `item-${String(index).padStart(3, '0')}.txt`),
+          '',
+        );
+      }
+      const results = new ToolResultStore(join(root, '.results'));
+      const tool = readDirectoryTool(root, results);
+
+      const result = await tool.execute({
+        path: '.',
+        limit: null,
+      }, new AbortController().signal) as ToolResult;
+      const details = result.details as {
+        result: { path: string };
+      };
+      const searched = await searchContentTool(root).execute({
+        path: details.result.path,
+        pattern: 'item-100.txt',
+        glob: null,
+        ignoreCase: null,
+        literal: true,
+        context: null,
+        limit: null,
+      }, new AbortController().signal);
+
+      expect(output(searched)).toBe(
+        `${details.result.path}:101: item-100.txt`,
+      );
+      await results.cleanup();
+    },
+  );
 
   test('saves the complete listing when the byte limit is reached', async () => {
     const nameLength = 240;

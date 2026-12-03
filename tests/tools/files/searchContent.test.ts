@@ -218,7 +218,10 @@ describe('searchContentTool', () => {
     expect(result.output).toContain('many.txt:1: needle 1');
     expect(result.output).toContain('many.txt:2: needle 2');
     expect(result.output).not.toContain('needle 3');
-    expect(result.output).toContain('[2 matches limit reached');
+    expect(result.output).toContain(
+      '[2 matches limit reached. Increase limit, '
+      + 'or narrow path, pattern, or glob]',
+    );
     expect(result.details).toMatchObject({
       matches: 2,
       limitReached: true,
@@ -246,9 +249,38 @@ describe('searchContentTool', () => {
     expect(result.details).toMatchObject({
       byteLimitReached: true,
     });
-    expect(result.output).toContain('[16 KiB limit reached');
+    expect(result.output).toContain(
+      '[16 KiB limit reached. Narrow path, pattern, or glob, '
+      + 'or reduce context]',
+    );
     expect(Buffer.byteLength(result.output, 'utf8')).toBeLessThan(
       16 * 1024 + 100,
+    );
+  });
+
+  testWithRipgrep('points to read_file when a matching line is truncated', async () => {
+    await writeFile(
+      join(root, 'long.txt'),
+      `needle ${'x'.repeat(600)}\n`,
+    );
+    const tool = searchContentTool(root);
+
+    const result = await tool.execute({
+      path: 'long.txt',
+      pattern: 'needle',
+      glob: null,
+      ignoreCase: null,
+      literal: null,
+      context: null,
+      limit: null,
+    }, new AbortController().signal) as ToolResult;
+
+    expect(result.details).toMatchObject({
+      linesTruncated: true,
+    });
+    expect(result.output).toContain(
+      'Some lines truncated to 500 characters. '
+      + 'Use read_file at the reported line number to inspect the full line',
     );
   });
 

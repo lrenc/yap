@@ -51,4 +51,43 @@ describe('createTools', () => {
     );
     await results.cleanup();
   });
+
+  test.skipIf(!Bun.which('rg'))(
+    'does not spill oversized search results',
+    async () => {
+      root = await fs.mkdtemp(join(tmpdir(), 'yap-tools-search-'));
+      const line = `needle ${'x'.repeat(400)}`;
+      await fs.writeFile(
+        join(root, 'wide.txt'),
+        Array.from({ length: 100 }, () => line).join('\n'),
+        'utf8',
+      );
+      const results = new ToolResultStore(join(root, '.results'));
+      const search = createTools({
+        directory: root,
+        results,
+      }).find(tool => tool.name === 'search_content');
+
+      const result = await search?.execute({
+        path: 'wide.txt',
+        pattern: 'needle',
+        glob: null,
+        ignoreCase: null,
+        literal: null,
+        context: null,
+        limit: null,
+      }, new AbortController().signal);
+
+      expect(result).toMatchObject({
+        details: {
+          byteLimitReached: true,
+        },
+      });
+      expect(await fs.access(join(root, '.results')).then(
+        () => true,
+        () => false,
+      )).toBe(false);
+      await results.cleanup();
+    },
+  );
 });

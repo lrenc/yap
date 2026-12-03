@@ -88,7 +88,11 @@ export function readDirectoryTool(
         notices.push(`${MAX_OUTPUT_BYTES / 1024} KiB limit reached`);
       }
       if (artifact) {
-        notices.push(`Full result saved to ${artifact.path}`);
+        notices.push(
+          `Full result saved to ${artifact.path}. `
+          + `Use search_content with path="${artifact.path}" and literal=true `
+          + 'to find omitted entries',
+        );
       }
       const content = page.content.slice(0, -1);
       const output = notices.length > 0
