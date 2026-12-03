@@ -30,9 +30,9 @@
     "start": "bun src/cli/index.tsx",
     "build": "sh build.sh",
     "prepack": "bun run build",
-    "prepublishOnly": "bun run typecheck && bun test",
-    "test": "bun test",
-    "test:coverage": "bun test --coverage",
+    "prepublishOnly": "bun run typecheck && bun run test",
+    "test": "FORCE_COLOR=0 bun test",
+    "test:coverage": "FORCE_COLOR=0 bun test --coverage",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
