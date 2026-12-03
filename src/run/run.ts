@@ -12,7 +12,10 @@ import {
   getCompactionBudget,
   type CompactionBudget,
 } from '../context/compaction/budget.ts';
-import { estimateText } from '../context/usage/estimates.ts';
+import {
+  estimateText,
+  usageTokens,
+} from '../context/usage/estimates.ts';
 import { functionCalls, responseText } from './response.ts';
 import { RunStream } from './stream.ts';
 import { executeTool } from './toolCall.ts';
@@ -152,13 +155,13 @@ export class Run {
           },
         );
         const { params } = captured;
-        if (
-          this.#history.estimate(
-            params,
-            captured.request,
-            source,
-          ) >= budget.triggerAt
-        ) {
+        const contextTokens = this.#history.estimate(
+          params,
+          captured.request,
+          source,
+        );
+        if (contextTokens >= budget.triggerAt) {
+          this.#emitContextUsage(contextTokens);
           await this.#compact(model, budget, params);
           continue;
         }
@@ -174,8 +177,15 @@ export class Run {
           turnStart.reasoningEffort = effort;
         }
         this.#emit(turnStart);
-        const next = await this.#requestModel(client, params);
+        let next: ResponsesResponse | null;
+        try {
+          next = await this.#requestModel(client, params);
+        } catch (error) {
+          this.#emitContextUsage(contextTokens);
+          throw error;
+        }
         if (!next || this.signal.aborted || this.#interrupted) {
+          this.#emitContextUsage(contextTokens);
           continue;
         }
         response = next;
@@ -184,13 +194,23 @@ export class Run {
           model,
           captured.request,
         );
+        if (calls.length > 0) {
+          await this.#runTools(calls);
+        }
+        this.#emitContextUsage(this.#contextTokensAfterResponse({
+          config,
+          client,
+          params,
+          request: captured.request,
+          source,
+          response,
+        }));
         if (calls.length === 0) {
           if (this.#stalled) {
             stopReason = 'stalled';
           }
           break;
         }
-        await this.#runTools(calls);
         if (this.signal.aborted || this.#interrupted) {
           continue;
         }
@@ -282,6 +302,42 @@ export class Run {
         return null;
       }
     });
+  }
+
+  #contextTokensAfterResponse({
+    config,
+    client,
+    params,
+    request,
+    source,
+    response,
+  }: {
+    config: RunConfigSnapshot;
+    client: ResponsesClient;
+    params: ResponseCreateParams;
+    request: RequestInfo;
+    source: ModelIdentity;
+    response: ResponsesResponse;
+  }): number {
+    if (
+      usageTokens(response.usage) !== undefined
+      && request.hasExtraInput === false
+    ) {
+      return this.#history.estimate(params, request, source);
+    }
+    const captured = captureRequest(
+      this.#buildRequest(config),
+      {
+        endpoint: client.endpoint,
+        contextStart: this.#history.contextStart,
+        hasExtraInput: this.#stalled,
+      },
+    );
+    return this.#history.estimate(
+      captured.params,
+      captured.request,
+      source,
+    );
   }
 
   async #readStream(
@@ -460,6 +516,13 @@ export class Run {
     if (this.#streaming) {
       this.stream.emit(event);
     }
+  }
+
+  #emitContextUsage(tokens: number): void {
+    this.#emit({
+      type: 'contextUsage',
+      tokens,
+    });
   }
 
   async #withRequest<T>(

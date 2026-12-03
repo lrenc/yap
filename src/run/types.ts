@@ -87,6 +87,10 @@ export interface AgentResult {
 
 export type AgentEvent =
   | {
+    type: 'contextUsage';
+    tokens: number;
+  }
+  | {
     type: 'compactionStart';
     startedAt: number;
   }

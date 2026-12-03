@@ -178,9 +178,11 @@ describe('runtime', () => {
       'textDone',
       'toolStart',
       'toolEnd',
+      'contextUsage',
       'turnStart',
       'textDelta',
       'textDone',
+      'contextUsage',
       'done',
     ]);
     expect(JSON.stringify(requests[1]?.input)).toContain(
@@ -255,6 +257,7 @@ describe('runtime', () => {
     });
 
     await run.execute();
+    const events = await collect(run.stream);
 
     expect(history.getHistory()).toMatchObject([{
       type: 'response',
@@ -267,6 +270,23 @@ describe('runtime', () => {
         signature: expect.any(String),
       },
     }]);
+    expect(events.filter(event => event.type === 'contextUsage'))
+      .toEqual([{ type: 'contextUsage', tokens: 30 }]);
+  });
+
+  test('estimates final context when response usage is absent', async () => {
+    const run = createRun(client(() => (
+      textResponse('x'.repeat(3_000))
+    )));
+
+    await run.execute();
+    const events = await collect(run.stream);
+    const contexts = events.filter(event => (
+      event.type === 'contextUsage'
+    ));
+
+    expect(contexts).toHaveLength(1);
+    expect(contexts[0]?.tokens).toBeGreaterThan(1_000);
   });
 
   test('cancels promptly while configuration resolution is pending', async () => {

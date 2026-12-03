@@ -121,7 +121,7 @@ function calibrateTokens({
     ) {
       continue;
     }
-    let tokens = getUsageTokens(entry.usage);
+    let tokens = usageTokens(entry.usage);
     if (tokens === undefined) {
       continue;
     }
@@ -142,7 +142,7 @@ function isCompatible(
     && previous.contextStart === contextStart;
 }
 
-function getUsageTokens(usage: unknown): number | undefined {
+export function usageTokens(usage: unknown): number | undefined {
   if (!isObject(usage)) {
     return;
   }

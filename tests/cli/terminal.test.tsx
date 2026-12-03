@@ -39,6 +39,10 @@ describe('Terminal', () => {
     expect(frame).toContain(
       '/ commands · Enter send · Drag text to copy · Ctrl+C exit',
     );
+    expect(frame).toContain(
+      'Context 0.0% · 0 / 1.0M tokens',
+    );
+    expect(frame).not.toContain('Compactions');
     expect(frame).toContain('› Ask anything...');
   });
 

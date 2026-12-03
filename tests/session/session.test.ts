@@ -186,6 +186,10 @@ describe('Session', () => {
     const events = await collect(session.runStream('streamed'));
     const result = await session.run('completed');
 
+    expect(events.filter(event => event.type === 'contextUsage'))
+      .toHaveLength(1);
+    expect(events.find(event => event.type === 'contextUsage'))
+      .toMatchObject({ tokens: expect.any(Number) });
     expect(events.at(-1)).toMatchObject({
       type: 'done',
       result: { stopReason: 'completed', turns: 1 },

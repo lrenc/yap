@@ -37,6 +37,16 @@ import type { DraftChangeReason } from './types.ts';
 
 const maxFooter = 16;
 
+function formatTokens(value: number): string {
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1)}M`;
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1)}K`;
+  }
+  return `${value}`;
+}
+
 interface TerminalProps {
   app?: App;
   copyText?: (text: string) => Promise<void>;
@@ -84,7 +94,7 @@ export default function Terminal({
   const footerRows = Math.max(1, Math.min(maxFooter, liveRows - 4));
   const panelRows = Math.max(
     1,
-    footerRows - PANEL_CHROME_ROWS - (state ? 1 : 0),
+    footerRows - PANEL_CHROME_ROWS - (state ? 2 : 0),
   );
   const prompt = useMemo(() => ({
     list: () => app.listPrompts(),
@@ -93,6 +103,10 @@ export default function Terminal({
     update: (name: string, text: string) => app.updatePrompt(name, text),
   }), [app]);
   const key = state?.apiKeyStatuses[state.model.providerId];
+  const contextWindow = state?.model.contextWindow ?? 0;
+  const contextPercent = contextWindow > 0
+    ? ui.context.tokens / contextWindow * 100
+    : 0;
 
   useEffect(() => {
     if (!ownsApp) {
@@ -270,7 +284,7 @@ export default function Terminal({
       </Scroller>
       <Box flexGrow={1} />
       <Notice items={inputNotices} />
-      <Box ref={interactionRef}>
+      <Box ref={interactionRef} flexShrink={0}>
         <Interaction
           value={draft}
           focus={ui.panel === null}
@@ -292,21 +306,44 @@ export default function Terminal({
         overflow='hidden'
       >
         {state ? (
-          <Box paddingX={1} marginBottom={1}>
-            <Text color={theme.colors.text.muted} wrap='truncate-end'>
-              <Text color={theme.colors.role.agent}>
-                {[
-                  ...(state.prompt ? [state.prompt] : []),
-                  state.model.name,
-                  state.reasoningEffort,
-                ].join(' · ')}
+          <>
+            <Box paddingX={1}>
+              <Text color={theme.colors.text.muted} wrap='truncate-end'>
+                <Text color={theme.colors.role.agent}>
+                  {[
+                    ...(state.prompt ? [state.prompt] : []),
+                    state.model.name,
+                    state.reasoningEffort,
+                  ].join(' · ')}
+                </Text>
+                <Text color={theme.colors.text.muted}> · </Text>
+                <Text color={theme.colors.role.path}>
+                  {displayPath(app.cwd)}
+                </Text>
               </Text>
-              <Text color={theme.colors.text.muted}> · </Text>
-              <Text color={theme.colors.role.path}>
-                {displayPath(app.cwd)}
+            </Box>
+            <Box paddingX={1} marginBottom={1}>
+              <Text color={theme.colors.text.muted} wrap='truncate-end'>
+                Context{' '}
+                <Text color={theme.colors.text.secondary}>
+                  {contextPercent.toFixed(1)}%
+                </Text>
+                {' · '}
+                {formatTokens(ui.context.tokens)}
+                {' / '}
+                {formatTokens(contextWindow)} tokens
+                {ui.context.compactions > 0 ? (
+                  <>
+                    {' · '}
+                    Compactions{' '}
+                    <Text color={theme.colors.text.secondary}>
+                      {ui.context.compactions}
+                    </Text>
+                  </>
+                ) : null}
               </Text>
-            </Text>
-          </Box>
+            </Box>
+          </>
         ) : null}
         {panel()}
         {ui.panel ? null : (

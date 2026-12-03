@@ -179,10 +179,12 @@ describe('context runtime', () => {
 
     expect(result.stopReason).toBe('completed');
     expect(events.map(event => event.type)).toEqual([
+      'contextUsage',
       'compactionStart',
       'compactionEnd',
       'turnStart',
       'textDone',
+      'contextUsage',
       'done',
     ]);
     expect(summaries).toHaveLength(1);
@@ -390,11 +392,14 @@ describe('context runtime', () => {
     expect(normalCount).toBe(1);
     expect(failed.result.stopReason).toBe('error');
     expect(failed.events.map(event => event.type)).toEqual([
+      'contextUsage',
       'compactionStart',
       'compactionEnd',
       'done',
     ]);
-    expect(failed.events[1]).toMatchObject({
+    expect(failed.events.find(event => (
+      event.type === 'compactionEnd'
+    ))).toMatchObject({
       type: 'compactionEnd',
       status: 'error',
     });
@@ -444,11 +449,14 @@ describe('context runtime', () => {
     expect(normalCount).toBe(1);
     expect(result.stopReason).toBe('cancelled');
     expect(events.map(event => event.type)).toEqual([
+      'contextUsage',
       'compactionStart',
       'compactionEnd',
       'done',
     ]);
-    expect(events[1]).toMatchObject({
+    expect(events.find(event => (
+      event.type === 'compactionEnd'
+    ))).toMatchObject({
       type: 'compactionEnd',
       status: 'cancelled',
     });

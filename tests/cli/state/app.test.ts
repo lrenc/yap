@@ -111,4 +111,41 @@ describe('app state projection', () => {
       message: null,
     }).toolWarning).toBeNull();
   });
+
+  test('tracks context usage and resets session statistics', () => {
+    const used = apply([
+      {
+        type: 'contextUsage',
+        tokens: 25_000,
+        runId: 1,
+        sessionId: 1,
+      },
+      {
+        type: 'compactionStart',
+        startedAt: 100,
+        runId: 1,
+        sessionId: 1,
+      },
+      {
+        type: 'compactionEnd',
+        status: 'completed',
+        runId: 1,
+        sessionId: 1,
+      },
+    ]);
+
+    expect(used.context).toEqual({
+      tokens: 25_000,
+      compactions: 1,
+    });
+
+    const reset = reduceAppEvent(used, {
+      type: 'sessionBoundary',
+      sessionId: 1,
+    });
+    expect(reset.context).toEqual({
+      tokens: 0,
+      compactions: 0,
+    });
+  });
 });

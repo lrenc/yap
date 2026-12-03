@@ -73,6 +73,11 @@ export interface ChatState {
   activity: ChatActivity | null;
 }
 
+type AgentChatEvent = Exclude<
+  AgentEvent,
+  { type: 'contextUsage' }
+>;
+
 export type ChatEvent =
   | {
     type: 'userMessage';
@@ -80,7 +85,7 @@ export type ChatEvent =
     runId: number;
     sessionId: number;
   }
-  | (AgentEvent & {
+  | (AgentChatEvent & {
     runId: number;
     sessionId: number;
   })

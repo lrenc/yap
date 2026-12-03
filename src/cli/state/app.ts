@@ -17,6 +17,11 @@ export interface Feedback {
   message: string;
 }
 
+export interface ContextStats {
+  tokens: number;
+  compactions: number;
+}
+
 export interface AppState {
   ready: boolean;
   settings: SettingsState | null;
@@ -24,11 +29,17 @@ export interface AppState {
   toolWarning: string | null;
   feedback: readonly Feedback[];
   chat: ChatState;
+  context: ContextStats;
   queuedMessages: readonly QueuedMessage[];
   blocked: QueueBlock | null;
   pending: number;
   nextFeedbackId: number;
 }
+
+const INITIAL_CONTEXT_STATS: ContextStats = {
+  tokens: 0,
+  compactions: 0,
+};
 
 export const INITIAL_APP_STATE: AppState = {
   ready: false,
@@ -37,6 +48,7 @@ export const INITIAL_APP_STATE: AppState = {
   toolWarning: null,
   feedback: [],
   chat: INITIAL_CHAT_STATE,
+  context: INITIAL_CONTEXT_STATS,
   queuedMessages: [],
   blocked: null,
   pending: 0,
@@ -85,6 +97,15 @@ export function reduceAppEvent(
       blocked: event.blocked,
     };
   }
+  if (event.type === 'contextUsage') {
+    return {
+      ...state,
+      context: {
+        ...state.context,
+        tokens: event.tokens,
+      },
+    };
+  }
   if (event.type === 'userMessage') {
     const { queueId, ...chatEvent } = event;
     return {
@@ -98,6 +119,17 @@ export function reduceAppEvent(
   if (event.type === 'sessionBoundary') {
     return {
       ...state,
+      context: INITIAL_CONTEXT_STATS,
+      chat: applyChatEvent(state.chat, event),
+    };
+  }
+  if (event.type === 'compactionStart') {
+    return {
+      ...state,
+      context: {
+        ...state.context,
+        compactions: state.context.compactions + 1,
+      },
       chat: applyChatEvent(state.chat, event),
     };
   }
