@@ -34,6 +34,13 @@ describe('createTools', () => {
       'read_directory',
       'search_content',
     ]);
+    for (const tool of tools) {
+      for (const other of tools) {
+        if (other !== tool) {
+          expect(tool.description).not.toContain(other.name);
+        }
+      }
+    }
     expect(await readFile?.execute({
       path: 'entry.txt',
       offset: null,

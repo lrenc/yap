@@ -110,7 +110,7 @@ export function writeFileTool(directory = process.cwd()): Tool {
   return defineTool({
     name: 'write_file',
     description:
-      `Create or replace a UTF-8 text file inside the workspace. Missing parent directories are created, but directory paths are rejected. Existing files keep their permissions and are replaced atomically. Existing binary files and files over ${MAX_WRITE_BYTES / 1024 / 1024} MiB are rejected.`,
+      `Create a new UTF-8 text file or replace an existing file's entire contents inside the workspace. Use this when creating a file or intentionally rewriting the whole file; do not use it for partial modifications to existing files. Missing parent directories are created. Directory paths, binary files, and files over ${MAX_WRITE_BYTES / 1024 / 1024} MiB are rejected. Existing files keep their permissions and are replaced atomically.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.describe(
         'File path inside the workspace; relative or absolute paths and ~ are supported.',

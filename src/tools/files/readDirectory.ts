@@ -32,7 +32,7 @@ export function readDirectoryTool(
   return defineTool({
     name: 'read_directory',
     description:
-      `List entries in one directory, sorted alphabetically. Includes dotfiles; directory names end with "/". Does not recurse. Returns at most ${MAX_ENTRIES} entries or ${MAX_OUTPUT_BYTES / 1024} KiB.`,
+      `List the direct entries of one directory, sorted alphabetically. Use this to inspect file and directory names; it does not read file contents. Does not recurse. Includes dotfiles, and directory names end with "/". Returns at most ${MAX_ENTRIES} entries or ${MAX_OUTPUT_BYTES / 1024} KiB.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.nullable().describe(
         'Directory path, relative to the workspace or absolute; supports ~. Pass null for the workspace root.',
@@ -90,7 +90,7 @@ export function readDirectoryTool(
       if (artifact) {
         notices.push(
           `Full result saved to ${artifact.path}. `
-          + `Use search_content with path="${artifact.path}" and literal=true `
+          + `Search that path with literal=true `
           + 'to find omitted entries',
         );
       }

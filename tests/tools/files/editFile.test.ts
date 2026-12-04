@@ -292,6 +292,8 @@ describe('editFileTool', () => {
   test('describes its constraints and display summary', () => {
     const tool = editFileTool(root);
 
+    expect(tool.description).toContain('Use this for partial changes');
+    expect(tool.description).toContain('replace an entire file');
     expect(tool.description).toContain('must match exactly once');
     expect(tool.description).toContain('inside the workspace');
     expect(tool.display?.hideArgs).toEqual([

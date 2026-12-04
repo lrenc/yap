@@ -157,7 +157,9 @@ describe('readFileTool', () => {
     await writeFile(join(root, 'file.txt'), 'content', 'utf8');
     const tool = readFileTool(root);
 
-    expect(tool.description).toContain('Use the returned offset');
+    expect(tool.description).toContain('when the path is known');
+    expect(tool.description).toContain('locate matching text by pattern');
+    expect(tool.description).toContain('returned offset');
     expect(tool.parameters).toMatchObject({
       properties: {
         path: {

@@ -126,6 +126,7 @@ describe('readDirectoryTool', () => {
   test('describes non-recursive output and parameter defaults', () => {
     const tool = readDirectoryTool(root);
 
+    expect(tool.description).toContain('does not read file contents');
     expect(tool.description).toContain('Does not recurse.');
     expect(tool.parameters).toMatchObject({
       properties: {
@@ -204,8 +205,7 @@ describe('readDirectoryTool', () => {
       `Full result saved to ${details.result.path}`,
     );
     expect(result.output).toContain(
-      `Use search_content with path="${details.result.path}" `
-      + 'and literal=true to find omitted entries',
+      'Search that path with literal=true to find omitted entries',
     );
     expect(full?.trimEnd().split('\n')).toHaveLength(101);
     if (full === undefined) {

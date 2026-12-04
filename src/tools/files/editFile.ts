@@ -104,7 +104,7 @@ export function editFileTool(directory = process.cwd()): Tool {
   return defineTool({
     name: 'edit_file',
     description:
-      `Edit an existing UTF-8 text file inside the workspace by replacing exact text. old_text must match exactly once unless replace_all is true. Surrounding content and line endings are preserved. Files must be at most ${MAX_EDIT_BYTES / 1024 / 1024} MiB.`,
+      `Make a targeted change to an existing UTF-8 text file inside the workspace by replacing exact text. Use this for partial changes; do not use it to create files or replace an entire file's contents. old_text must match exactly once unless replace_all is true. Surrounding content and line endings are preserved. Files must be at most ${MAX_EDIT_BYTES / 1024 / 1024} MiB.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.describe(
         'Existing file path inside the workspace; relative or absolute paths and ~ are supported.',

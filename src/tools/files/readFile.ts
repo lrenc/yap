@@ -69,7 +69,7 @@ export function readFileTool(directory = process.cwd()): Tool {
   return defineTool({
     name: 'read_file',
     description:
-      `Read a UTF-8 text file by lines. Returns at most ${MAX_READ_LINES} lines or ${MAX_OUTPUT_BYTES / 1024} KiB, whichever comes first. Use the returned offset to continue pagination.`,
+      `Read a UTF-8 text file by lines when the path is known. Use this to inspect a known file or continue reading from the returned offset; do not use it to locate matching text by pattern. Returns at most ${MAX_READ_LINES} lines or ${MAX_OUTPUT_BYTES / 1024} KiB, whichever comes first.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.describe(
         'File path, relative to the workspace or absolute; supports ~.',

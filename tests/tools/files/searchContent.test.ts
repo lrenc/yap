@@ -258,7 +258,7 @@ describe('searchContentTool', () => {
     );
   });
 
-  testWithRipgrep('points to read_file when a matching line is truncated', async () => {
+  testWithRipgrep('points to full-line inspection when truncated', async () => {
     await writeFile(
       join(root, 'long.txt'),
       `needle ${'x'.repeat(600)}\n`,
@@ -280,7 +280,7 @@ describe('searchContentTool', () => {
     });
     expect(result.output).toContain(
       'Some lines truncated to 500 characters. '
-      + 'Use read_file at the reported line number to inspect the full line',
+      + 'Inspect the reported line number to view the full line',
     );
   });
 
@@ -345,6 +345,7 @@ describe('searchContentTool', () => {
   test('describes its defaults and display summary', async () => {
     const tool = searchContentTool(root);
 
+    expect(tool.description).toContain('matching path or line is unknown');
     expect(tool.description).toContain('Directories are searched recursively');
     expect(tool.description).toContain('Does not search file names');
     expect(tool.requirements).toEqual([{

@@ -277,7 +277,8 @@ describe('writeFileTool', () => {
   test('describes its constraints and display summary', () => {
     const tool = writeFileTool(root);
 
-    expect(tool.description).toContain('Create or replace');
+    expect(tool.description).toContain('Create a new');
+    expect(tool.description).toContain('do not use it for partial modifications');
     expect(tool.description).toContain('inside the workspace');
     expect(tool.display?.hideArgs).toEqual(['content']);
     expect(tool.parameters).toMatchObject({
