@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { buildEditDiff } from '@/tools/internal/diff.ts';
+import {
+  buildEditDiff,
+  MAX_DIFF_LINE_CHARS,
+} from '@/tools/internal/diff.ts';
 
 describe('buildEditDiff', () => {
   test('shows changed lines with shared context and line numbers', () => {
@@ -165,6 +168,21 @@ describe('buildEditDiff', () => {
     expect(diff.truncated).toBe(true);
     expect(diff.addedLines).toBe(20);
     expect(diff.removedLines).toBe(1);
+  });
+
+  test('truncates long diff lines and marks the diff', () => {
+    const long = '界'.repeat(MAX_DIFF_LINE_CHARS * 10);
+    const diff = buildEditDiff({
+      content: 'target',
+      matches: [0],
+      oldText: 'target',
+      newText: long,
+    });
+    const added = diff.lines.find(line => line.kind === 'added');
+
+    expect(added?.text).toHaveLength(MAX_DIFF_LINE_CHARS);
+    expect(added?.text).toEndWith('...');
+    expect(diff.truncated).toBe(true);
   });
 
   test('omits counts when the diff exceeds the edit limit', () => {

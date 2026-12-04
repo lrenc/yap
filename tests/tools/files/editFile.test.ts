@@ -150,6 +150,36 @@ describe('editFileTool', () => {
     );
   });
 
+  test('rejects binary replacements without changing the file', async () => {
+    const path = join(root, 'file.txt');
+    await writeFile(path, 'before\nafter\n', 'utf8');
+    const tool = editFileTool(root);
+
+    await expect(tool.execute({
+      path: 'file.txt',
+      old_text: 'before',
+      new_text: 'X\0Y',
+    }, new AbortController().signal)).rejects.toThrow(
+      'new_text must not contain binary data',
+    );
+    expect(await readFile(path, 'utf8')).toBe('before\nafter\n');
+  });
+
+  test('rejects edits whose result exceeds the file size limit', async () => {
+    const path = join(root, 'large.txt');
+    await writeFile(path, `a${'x'.repeat(1024 * 1024 - 1)}`, 'utf8');
+    const tool = editFileTool(root);
+
+    await expect(tool.execute({
+      path: 'large.txt',
+      old_text: 'a',
+      new_text: '中'.repeat(64 * 1024),
+    }, new AbortController().signal)).rejects.toThrow(
+      'result exceeds 1 MiB',
+    );
+    expect((await stat(path)).size).toBe(1024 * 1024);
+  });
+
   test('rejects paths outside the workspace and symlink escapes', async () => {
     const outsideFile = join(outside, 'outside.txt');
     await writeFile(outsideFile, 'content', 'utf8');

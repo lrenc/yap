@@ -161,6 +161,12 @@ export function editFileTool(directory = process.cwd()): Tool {
       replace_all,
     }, signal) {
       signal.throwIfAborted();
+      if (old_text.includes('\0')) {
+        throw new Error('old_text must not contain binary data');
+      }
+      if (new_text.includes('\0')) {
+        throw new Error('new_text must not contain binary data');
+      }
       if (old_text === new_text) {
         throw new Error('new_text must differ from old_text');
       }
@@ -204,6 +210,11 @@ export function editFileTool(directory = process.cwd()): Tool {
       }
       const selected = replace_all === true ? matches : matches.slice(0, 1);
       const updated = replaceMatches(content, selected, old_text, new_text);
+      if (Buffer.byteLength(updated, 'utf8') > MAX_EDIT_BYTES) {
+        throw new Error(
+          `Cannot edit ${path}: result exceeds ${MAX_EDIT_BYTES / 1024 / 1024} MiB`,
+        );
+      }
 
       const current = await readFile(target);
       signal.throwIfAborted();

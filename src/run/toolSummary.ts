@@ -1,4 +1,5 @@
 import type { FunctionCall } from '@/model/api/responses/types.ts';
+import { limitDiffLine } from '@/tools/internal/diff.ts';
 import type {
   Tool,
   ToolDiff,
@@ -159,20 +160,25 @@ function summarizeDiff(
     if (!diff || !Array.isArray(diff.lines)) {
       return;
     }
+    let truncated = diff.truncated;
     const lines: ToolDiffLine[] = diff.lines
       .slice(0, 20)
-      .map(line => ({
-        kind: line.kind,
-        ...(line.oldLine === undefined ? {} : { oldLine: line.oldLine }),
-        ...(line.newLine === undefined ? {} : { newLine: line.newLine }),
-        text: line.text,
-      }));
+      .map(line => {
+        const display = limitDiffLine(line.text);
+        truncated ||= display.truncated;
+        return {
+          kind: line.kind,
+          ...(line.oldLine === undefined ? {} : { oldLine: line.oldLine }),
+          ...(line.newLine === undefined ? {} : { newLine: line.newLine }),
+          text: display.text,
+        };
+      });
     if (lines.length === 0) {
       return;
     }
     return {
       lines,
-      truncated: diff.truncated || diff.lines.length > lines.length,
+      truncated: truncated || diff.lines.length > lines.length,
     };
   } catch {
     return;

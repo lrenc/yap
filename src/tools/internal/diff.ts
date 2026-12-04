@@ -7,6 +7,7 @@ import type {
 const MAX_DIFF_LINES = 12;
 const MAX_EDIT_LENGTH = 2_000;
 const DIFF_TIMEOUT_MS = 100;
+export const MAX_DIFF_LINE_CHARS = 500;
 
 export interface EditDiff extends ToolDiff {
   addedLines?: number;
@@ -54,7 +55,14 @@ export function buildEditDiff({
       truncated = true;
       return false;
     }
-    lines.push(line);
+    const display = limitDiffLine(line.text);
+    if (display.truncated) {
+      truncated = true;
+    }
+    lines.push({
+      ...line,
+      text: display.text,
+    });
     return true;
   };
 
@@ -182,6 +190,25 @@ export function lineBreakCount(text: string): number {
 
 export function lineNumberAt(text: string, index: number): number {
   return lineBreakCount(text.slice(0, index)) + 1;
+}
+
+export function limitDiffLine(text: string): {
+  text: string;
+  truncated: boolean;
+} {
+  if (text.length <= MAX_DIFF_LINE_CHARS) {
+    return { text, truncated: false };
+  }
+  const marker = '...';
+  let end = MAX_DIFF_LINE_CHARS - marker.length;
+  const final = text.charCodeAt(end - 1);
+  if (final >= 0xd800 && final <= 0xdbff) {
+    end -= 1;
+  }
+  return {
+    text: `${text.slice(0, end)}${marker}`,
+    truncated: true,
+  };
 }
 
 function splitLines(text: string): string[] {

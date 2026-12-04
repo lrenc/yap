@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { captureToolSummary } from '@/run/toolSummary.ts';
 import type { FunctionCall } from '@/model/api/responses/types.ts';
+import { MAX_DIFF_LINE_CHARS } from '@/tools/internal/diff.ts';
 import type { Tool } from '@/tools/types.ts';
 
 function call(arguments_: string): FunctionCall {
@@ -137,5 +138,41 @@ describe('captureToolSummary', () => {
         truncated: false,
       },
     });
+  });
+
+  test('bounds diff line text supplied by a custom tool', () => {
+    const tool: Tool = {
+      name: 'custom_edit',
+      description: 'Edit a file',
+      parameters: { type: 'object' },
+      display: {
+        diff() {
+          return {
+            lines: [{
+              kind: 'added',
+              newLine: 1,
+              text: 'x'.repeat(100_000),
+            }],
+            truncated: false,
+          };
+        },
+      },
+      async execute() {
+        return 'unused';
+      },
+    };
+
+    const summary = captureToolSummary({
+      tool,
+      call: call('{}'),
+      details: {},
+      output: '',
+    });
+
+    expect(summary.diff?.lines[0]?.text).toHaveLength(
+      MAX_DIFF_LINE_CHARS,
+    );
+    expect(summary.diff?.lines[0]?.text).toEndWith('...');
+    expect(summary.diff?.truncated).toBe(true);
   });
 });
