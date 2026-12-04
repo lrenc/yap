@@ -100,6 +100,15 @@ Commands must match exactly. Text containing a command plus additional content
 is sent as a message. Other text beginning with `/` is also sent as a message.
 Prefix `/` with another `/` to send exact command text literally.
 
+## Terminal Colors
+
+YAP includes coordinated light and dark themes. At startup it selects one from
+the terminal background when possible and falls back to `COLORFGBG` or the dark
+theme. The selected theme provides matching input and message surfaces.
+
+The YAP logo uses a fixed brand palette and does not change with the terminal
+or UI theme.
+
 ## Models
 
 Supported models:

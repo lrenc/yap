@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
 import { Text } from 'ink';
-import { useTheme } from '@/cli/theme/index.ts';
 import LogoCell from './cell.tsx';
 
 const logoRows: readonly [string, string][] = [
@@ -9,16 +8,19 @@ const logoRows: readonly [string, string][] = [
   ['.WWRRWW.', '..G..G..'],
 ];
 
+/**
+ * Logo 使用固定品牌色，不随终端或界面主题变化。
+ */
+export const LOGO_PALETTE = {
+  R: '#E18B91',
+  G: '#8FBC9B',
+  B: '#86AAD6',
+  W: '#E7E4DC',
+  K: '#27303B',
+} as const satisfies Record<string, string>;
+
 export default function Logo() {
-  const theme = useTheme();
   const colored = !process.env.NO_COLOR && process.env.FORCE_COLOR !== '0';
-  const palette: Record<string, string> = {
-    R: theme.colors.brand.logo.red,
-    G: theme.colors.brand.logo.green,
-    B: theme.colors.brand.logo.blue,
-    W: theme.colors.brand.logo.white,
-    K: theme.colors.brand.logo.black,
-  };
 
   return (
     <Text>
@@ -31,7 +33,7 @@ export default function Logo() {
               top={pixel}
               bottom={bottom.charAt(column)}
               colored={colored}
-              palette={palette}
+              palette={LOGO_PALETTE}
             />
           ))}
         </Fragment>

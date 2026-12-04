@@ -3,7 +3,11 @@ import { createMouseInput, DISABLE_MOUSE, ENABLE_MOUSE } from './input/mouse.ts'
 import { ScreenStream } from './screen.ts';
 import { TextSelection } from './selection.ts';
 import Terminal from './terminal.tsx';
-import { ThemeProvider } from './theme/index.ts';
+import {
+  detectTheme,
+  resolveTheme,
+  ThemeProvider,
+} from './theme/index.ts';
 
 const ENTER_ALT_SCREEN = '\x1b[?1049h\x1b[H';
 const EXIT_ALT_SCREEN = '\x1b[?1049l';
@@ -24,6 +28,11 @@ if (!process.stdin.isTTY || !process.stdout.isTTY) {
 
 async function start() {
   process.stdin.setRawMode(true);
+  const kind = await detectTheme(
+    process.stdin,
+    process.stdout,
+  );
+  const theme = resolveTheme(kind);
   const mouse = createMouseInput(process.stdin);
   const selection = new TextSelection();
   const screen = new ScreenStream(process.stdout, selection);
@@ -31,7 +40,7 @@ async function start() {
   process.stdout.write(ENTER_ALT_SCREEN);
   try {
     const ui = render(
-      <ThemeProvider>
+      <ThemeProvider theme={theme}>
         <Terminal
           selection={selection}
           wheelEvents={mouse.events}

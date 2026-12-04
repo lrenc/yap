@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { render } from 'ink-testing-library';
 import LogoCell from '@/cli/components/logo/cell.tsx';
-import Logo from '@/cli/components/logo/index.tsx';
-import { ThemeProvider } from '@/cli/theme/index.ts';
+import Logo, {
+  LOGO_PALETTE,
+} from '@/cli/components/logo/index.tsx';
+import {
+  darkTheme,
+  lightTheme,
+  ThemeProvider,
+} from '@/cli/theme/index.ts';
 
 const palette = {
   R: 'red',
@@ -84,12 +90,18 @@ describe('LogoCell', () => {
 
 describe('Logo', () => {
   const previousForceColor = process.env.FORCE_COLOR;
+  const previousNoColor = process.env.NO_COLOR;
 
   afterEach(() => {
     if (previousForceColor === undefined) {
       delete process.env.FORCE_COLOR;
     } else {
       process.env.FORCE_COLOR = previousForceColor;
+    }
+    if (previousNoColor === undefined) {
+      delete process.env.NO_COLOR;
+    } else {
+      process.env.NO_COLOR = previousNoColor;
     }
   });
 
@@ -101,5 +113,29 @@ describe('Logo', () => {
     expect(output).toContain('█');
     expect(output).toContain('▀');
     expect(output).toContain('▄');
+  });
+
+  test('uses fixed colors regardless of the UI theme', () => {
+    process.env.FORCE_COLOR = '3';
+    delete process.env.NO_COLOR;
+    const dark = render(
+      <ThemeProvider theme={darkTheme}>
+        <Logo />
+      </ThemeProvider>,
+    ).lastFrame();
+    const light = render(
+      <ThemeProvider theme={lightTheme}>
+        <Logo />
+      </ThemeProvider>,
+    ).lastFrame();
+
+    expect(light).toBe(dark);
+    expect(LOGO_PALETTE).toEqual({
+      R: '#E18B91',
+      G: '#8FBC9B',
+      B: '#86AAD6',
+      W: '#E7E4DC',
+      K: '#27303B',
+    });
   });
 });

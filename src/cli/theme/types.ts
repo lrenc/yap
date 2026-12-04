@@ -42,14 +42,5 @@ export interface Theme {
       tableRowRule: string;
       tableColumnRule: string;
     };
-    brand: {
-      logo: {
-        red: string;
-        green: string;
-        blue: string;
-        white: string;
-        black: string;
-      };
-    };
   };
 }

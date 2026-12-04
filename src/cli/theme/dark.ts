@@ -45,14 +45,5 @@ export const darkTheme = {
       tableRowRule: palette.gray700,
       tableColumnRule: palette.logoBlueMuted,
     },
-    brand: {
-      logo: {
-        red: palette.logoRed,
-        green: palette.logoGreen,
-        blue: palette.logoBlue,
-        white: palette.logoWhite,
-        black: palette.logoBlack,
-      },
-    },
   },
 } satisfies Theme;
