@@ -104,23 +104,42 @@ export async function writeText(
 }
 
 /**
+ * 原子写入 UTF-8 文本的选项
+ */
+export interface WriteAtomOptions {
+  directoryMode?: number;
+  exactMode?: boolean;
+  replace?: boolean;
+}
+
+/**
  * 原子替换 UTF-8 文本
  */
 export async function writeTextAtom(
-  path: string, text: string, mode = 0o600,
+  path: string,
+  text: string,
+  mode = 0o600,
+  options: WriteAtomOptions = {},
 ): Promise<void> {
-  await writeAtom(path, text, mode);
+  await writeAtom(path, text, mode, options);
 }
 
 /**
  * 通过临时文件原子替换目标文件
  */
 async function writeAtom(
-  path: string, text: string, mode: number,
+  path: string,
+  text: string,
+  mode: number,
+  {
+    directoryMode = 0o700,
+    exactMode = true,
+    replace = true,
+  }: WriteAtomOptions = {},
 ): Promise<void> {
   const directory = dirname(path);
   await fs.mkdir(directory, {
-    recursive: true, mode: 0o700,
+    recursive: true, mode: directoryMode,
   });
   const temp = join(
     directory,
@@ -132,13 +151,18 @@ async function writeAtom(
     file = await fs.open(temp, 'wx', mode);
     created = true;
     await file.writeFile(text);
-    if (!isWindows()) {
+    if (exactMode && !isWindows()) {
       await file.chmod(mode);
     }
     await file.sync();
     await file.close();
     file = null;
-    await fs.rename(temp, path);
+    if (replace) {
+      await fs.rename(temp, path);
+    } else {
+      await fs.link(temp, path);
+      await fs.unlink(temp);
+    }
     created = false;
   } catch (error) {
     await file?.close().catch(() => {});

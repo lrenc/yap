@@ -24,10 +24,12 @@ describe('createTools', () => {
       results,
     });
     const readFile = tools.find(tool => tool.name === 'read_file');
+    const writeFile = tools.find(tool => tool.name === 'write_file');
     const editFile = tools.find(tool => tool.name === 'edit_file');
 
     expect(tools.map(tool => tool.name)).toEqual([
       'read_file',
+      'write_file',
       'edit_file',
       'read_directory',
       'search_content',
@@ -39,6 +41,12 @@ describe('createTools', () => {
     }, new AbortController().signal)).toMatchObject({
       output: 'content',
     });
+    expect(await writeFile?.execute({
+      path: 'created.txt',
+      content: 'created',
+    }, new AbortController().signal)).toMatchObject({
+      output: 'Created created.txt: 1 line.',
+    });
     expect(await editFile?.execute({
       path: 'entry.txt',
       old_text: 'content',
@@ -48,6 +56,9 @@ describe('createTools', () => {
     });
     expect(await fs.readFile(join(root, 'entry.txt'), 'utf8')).toBe(
       'updated',
+    );
+    expect(await fs.readFile(join(root, 'created.txt'), 'utf8')).toBe(
+      'created',
     );
     await results.cleanup();
   });

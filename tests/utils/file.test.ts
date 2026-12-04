@@ -42,6 +42,22 @@ describe('text file writers', () => {
     expect((await fs.readdir(join(root, 'nested')))).toEqual(['file.txt']);
   });
 
+  test('writeTextAtom can create without replacing a file', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
+    const path = join(root, 'nested', 'file.txt');
+
+    await writeTextAtom(path, 'first', 0o600, { replace: false });
+    await expect(writeTextAtom(
+      path,
+      'second',
+      0o600,
+      { replace: false },
+    )).rejects.toThrow('Cannot write');
+
+    expect(await fs.readFile(path, 'utf8')).toBe('first');
+    expect(await fs.readdir(join(root, 'nested'))).toEqual(['file.txt']);
+  });
+
   test('readText returns undefined for missing files and wraps read errors', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-write-text-'));
 

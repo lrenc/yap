@@ -3,6 +3,7 @@ import {
   readDirectoryTool,
   readFileTool,
   searchContentTool,
+  writeFileTool,
 } from './files/index.ts';
 import { ToolResultStore } from './results/index.ts';
 import type { Tool } from './types.ts';
@@ -21,6 +22,7 @@ export function createTools({
 }: CreateToolsOptions): Tool[] {
   return [
     readFileTool(directory),
+    writeFileTool(directory),
     editFileTool(directory),
     readDirectoryTool(directory, results),
     searchContentTool(directory),
@@ -37,6 +39,7 @@ export {
   readDirectoryTool,
   readFileTool,
   searchContentTool,
+  writeFileTool,
 } from './files/index.ts';
 export { ToolResultStore } from './results/index.ts';
 export type {

@@ -45,10 +45,12 @@ actions, and extensible integrations.
 - [x] **Terminal transcript** — Read streamed Markdown and browse earlier output.
 - [x] **Read-only workspace tools** — Inspect files and search content with
   `read_directory`, `read_file`, and `search_content`.
+- [x] **Whole-file writes** — Create or replace UTF-8 text files with
+  `write_file`, including missing parent directories.
 - [x] **Precise file editing** — Replace exact UTF-8 text inside workspace
   files with `edit_file`, using atomic writes that preserve file permissions.
-- [ ] **Safe workspace operations** — Add approval-controlled write, shell, and
-  recovery tools.
+- [ ] **Safe workspace operations** — Add approval-controlled shell and recovery
+  tools.
 - [ ] **Durable sessions** — Save and resume conversations, state, and
   checkpoints.
 - [ ] **Project-aware context** — Load project rules and retrieve relevant
@@ -109,6 +111,12 @@ Supported models:
 Use `/model` to open the model picker.
 
 ## Tools
+
+`write_file` creates or replaces complete UTF-8 text files inside the
+workspace and creates missing parent directories. Existing files keep their
+mode bits, and writes are atomic. The tool refuses binary files and files over
+1 MiB, along with paths that describe a directory. New files and parent
+directories respect the process umask.
 
 By default, `edit_file` can modify existing UTF-8 files inside the workspace
 by replacing exact text. It requires a unique match unless `replace_all` is

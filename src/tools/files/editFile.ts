@@ -2,10 +2,7 @@ import { constants } from 'node:fs';
 import {
   access,
   readFile,
-  realpath,
-  stat,
 } from 'node:fs/promises';
-import { isAbsolute, relative, sep } from 'node:path';
 import { z } from 'zod';
 import { writeTextAtom } from '@/utils/file.ts';
 import { defineTool } from '@/tools/define.ts';
@@ -14,7 +11,8 @@ import {
   lineBreakCount,
   lineNumberAt,
 } from '@/tools/internal/diff.ts';
-import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import { pathSchema } from '@/tools/internal/path.ts';
+import { resolveFile } from '@/tools/internal/workspace.ts';
 import type { Tool, ToolDiff } from '@/tools/types.ts';
 
 const MAX_EDIT_BYTES = 1024 * 1024;
@@ -43,38 +41,6 @@ function numberDetail(details: unknown, key: string): number | undefined {
   }
   const value = (details as Record<string, unknown>)[key];
   return typeof value === 'number' ? value : undefined;
-}
-
-async function resolveWorkspaceFile(
-  directory: string,
-  path: string,
-): Promise<string> {
-  const resolvePath = pathResolver(directory);
-  const root = await realpath(resolvePath('.'));
-  const target = await realpath(resolvePath(path));
-  if (!isInside(root, target)) {
-    throw new Error('edit_file can only modify files inside the workspace');
-  }
-  if (isGitMetadata(root, target)) {
-    throw new Error('edit_file cannot modify Git metadata');
-  }
-  return target;
-}
-
-function isInside(root: string, target: string): boolean {
-  const path = relative(root, target);
-  return path === ''
-    || (
-      !isAbsolute(path)
-      && path !== '..'
-      && !path.startsWith(`..${sep}`)
-    );
-}
-
-function isGitMetadata(root: string, target: string): boolean {
-  return relative(root, target)
-    .split(sep)
-    .some(part => part.toLowerCase() === '.git');
 }
 
 function decodeText(buffer: Buffer, path: string): string {
@@ -199,9 +165,11 @@ export function editFileTool(directory = process.cwd()): Tool {
         throw new Error('new_text must differ from old_text');
       }
 
-      const target = await resolveWorkspaceFile(directory, path);
+      const {
+        target,
+        info,
+      } = await resolveFile(directory, path, 'edit_file');
       signal.throwIfAborted();
-      const info = await stat(target);
       if (!info.isFile()) {
         throw new Error('Path must be a file');
       }

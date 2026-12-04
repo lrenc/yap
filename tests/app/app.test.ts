@@ -78,6 +78,7 @@ describe('App', () => {
     const defaults = new App({ directory: root });
     expect(defaults.tools.map(tool => tool.name)).toEqual([
       'read_file',
+      'write_file',
       'edit_file',
       'read_directory',
       'search_content',
@@ -154,6 +155,7 @@ describe('App', () => {
 
     const available = [
       'read_file',
+      'write_file',
       'edit_file',
       'read_directory',
       ...(Bun.which('rg') ? ['search_content'] : []),
