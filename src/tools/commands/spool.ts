@@ -1,9 +1,4 @@
-import {
-  mkdtemp,
-  open,
-  rm,
-  type FileHandle,
-} from 'node:fs/promises';
+import { mkdtemp, open, rm, type FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 

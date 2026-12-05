@@ -14,6 +14,9 @@ interface CompactionAllocation {
   keepLimit: number;
 }
 
+/**
+ * 根据模型上下文窗口和压缩配置计算整体预算
+ */
 export function getCompactionBudget({
   contextWindow,
   maxOutputTokens,
@@ -46,18 +49,21 @@ export function getCompactionBudget({
   };
 }
 
-export function allocateCompactionBudget({
-  triggerAt,
-  fixedTokens,
+/**
+ * 在固定开销之外分配摘要和最近上下文的 token 预算
+ */
+export function splitCompactionBudget({
+  totalLimit,
   keepRecentMin,
+  fixedTokens,
   summaryMaxTokens,
 }: {
-  triggerAt: number;
-  fixedTokens: number;
+  totalLimit: number;
   keepRecentMin: number;
+  fixedTokens: number;
   summaryMaxTokens: number;
 }): CompactionAllocation {
-  const available = triggerAt - fixedTokens;
+  const available = totalLimit - fixedTokens;
   const summaryLimit = Math.max(
     0,
     Math.min(summaryMaxTokens, available - keepRecentMin),

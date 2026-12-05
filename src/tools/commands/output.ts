@@ -1,6 +1,6 @@
 import { createReadStream } from 'node:fs';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
-import type { OutputSpool } from './outputSpool.ts';
+import type { OutputSpool } from './spool.ts';
 
 export interface CommandResult {
   stdout: string;

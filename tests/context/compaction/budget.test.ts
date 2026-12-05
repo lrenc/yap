@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
-  allocateCompactionBudget,
   getCompactionBudget,
+  splitCompactionBudget,
 } from '@/context/compaction/budget.ts';
 import { requireModel } from '@/model/models.ts';
 import type { CompactionConfig } from '@/model/types.ts';
@@ -72,10 +72,10 @@ describe('compaction budget', () => {
   });
 });
 
-describe('allocateCompactionBudget', () => {
+describe('splitCompactionBudget', () => {
   test('uses the configured summary limit when recent context has room', () => {
-    expect(allocateCompactionBudget({
-      triggerAt: 1_000,
+    expect(splitCompactionBudget({
+      totalLimit: 1_000,
       fixedTokens: 100,
       keepRecentMin: 200,
       summaryMaxTokens: 300,
@@ -86,8 +86,8 @@ describe('allocateCompactionBudget', () => {
   });
 
   test('shrinks the summary limit to preserve recent context', () => {
-    expect(allocateCompactionBudget({
-      triggerAt: 1_000,
+    expect(splitCompactionBudget({
+      totalLimit: 1_000,
       fixedTokens: 100,
       keepRecentMin: 200,
       summaryMaxTokens: 800,
@@ -98,8 +98,8 @@ describe('allocateCompactionBudget', () => {
   });
 
   test('rejects compaction when no recent context remains', () => {
-    expect(() => allocateCompactionBudget({
-      triggerAt: 1_000,
+    expect(() => splitCompactionBudget({
+      totalLimit: 1_000,
       fixedTokens: 950,
       keepRecentMin: 100,
       summaryMaxTokens: 300,

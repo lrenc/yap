@@ -7,7 +7,7 @@ import {
   type CommandResult,
   type OutputCapture,
 } from './output.ts';
-import { OutputSpool } from './outputSpool.ts';
+import { OutputSpool } from './spool.ts';
 
 const KILL_GRACE_MS = 250;
 const SPOOL_THRESHOLD_BYTES = MAX_OUTPUT_BYTES - 256;

@@ -2,7 +2,7 @@ import { planCompaction } from './plan.ts';
 import { summarize } from './summary.ts';
 import { estimateInput } from '@/context/usage/estimates.ts';
 import { summaryMessages } from '@/context/messages.ts';
-import { allocateCompactionBudget } from './budget.ts';
+import { splitCompactionBudget } from './budget.ts';
 import type {
   ResponseCreateParams,
   ResponseInputItem,
@@ -42,10 +42,10 @@ export async function compact({
       ...params,
       input: [...summaryMessages(''), ...extraInput],
     });
-    const allocation = allocateCompactionBudget({
-      triggerAt: budget.triggerAt,
-      fixedTokens,
+    const allocation = splitCompactionBudget({
+      totalLimit: budget.triggerAt,
       keepRecentMin: budget.keepRecentMin,
+      fixedTokens,
       summaryMaxTokens: budget.summaryMaxTokens,
     });
     const plan = planCompaction({
