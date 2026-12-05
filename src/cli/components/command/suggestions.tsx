@@ -29,7 +29,6 @@ export default function Suggestions({
     <Panel height={max}>
       {found.length > 0 ? (
         <List
-          labelWidth={12}
           items={found.map(command => ({
             id: command.name,
             label: command.name,

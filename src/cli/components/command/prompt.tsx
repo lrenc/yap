@@ -232,9 +232,6 @@ export default function PromptPanel({
       {view.type === 'name' ? (
         <Box flexDirection='column'>
           <Text>New Prompt name</Text>
-          <Text color={theme.colors.text.muted}>
-            Up to 16 characters; no whitespace; must be a valid file name.
-          </Text>
           <Input
             prefix='› '
             prefixWidth={2}

@@ -17,7 +17,7 @@ import {
 import { homedir } from 'node:os';
 import { sep } from 'node:path';
 import { App } from '@/app/app.ts';
-import { match } from '@/app/commands.ts';
+import { isCommandPrefix, match } from '@/app/commands.ts';
 import { copyToClipboard } from './clipboard.ts';
 import {
   ConfigPanel,
@@ -131,6 +131,9 @@ export default function Terminal({
   const approvalComposing = currentApprovalUi.composing;
   const state = ui.settings;
   const commands = match(draft);
+  const showingSuggestions = ui.panel === null
+    && ui.approval === null
+    && isCommandPrefix(draft);
   const active = Math.min(
     index,
     Math.max(0, commands.length - 1),
@@ -475,7 +478,10 @@ export default function Terminal({
                   </Text>
                 </Text>
               </Box>
-              <Box paddingX={1} marginBottom={1}>
+              <Box
+                paddingX={1}
+                marginBottom={showingSuggestions ? 0 : 1}
+              >
                 <Text color={theme.colors.text.muted} wrap='truncate-end'>
                   Context{' '}
                   <Text color={theme.colors.text.secondary}>
@@ -499,13 +505,13 @@ export default function Terminal({
             </>
           ) : null}
           {panel()}
-          {ui.panel || ui.approval ? null : (
+          {showingSuggestions ? (
             <Suggestions
               value={draft}
               matches={commands}
               index={active}
             />
-          )}
+          ) : null}
         </Box>
       </Box>
     </Box>

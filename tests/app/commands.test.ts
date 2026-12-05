@@ -21,6 +21,13 @@ describe('app commands', () => {
   });
 
   test('suggests commands without treating escaped input as commands', () => {
+    expect(match('/').map(command => command.name)).toEqual([
+      '/config',
+      '/model',
+      '/new',
+      '/prompt',
+      '/tools',
+    ]);
     expect(match('/m')).toEqual([
       {
         name: '/model',

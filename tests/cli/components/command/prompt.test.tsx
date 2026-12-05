@@ -146,6 +146,9 @@ describe('PromptPanel', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('New Prompt name') === true
     ));
+    expect(rendered.lastFrame()).not.toContain(
+      'Up to 16 characters; no whitespace; must be a valid file name.',
+    );
     rendered.stdin.write('concise\r');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('New Prompt · concise') === true

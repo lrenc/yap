@@ -13,14 +13,12 @@ interface Item {
 interface ListProps {
   index: number;
   items: readonly Item[];
-  labelWidth?: number;
   maxRows?: number | undefined;
 }
 
 export default function List({
   index,
   items,
-  labelWidth,
   maxRows,
 }: ListProps) {
   const theme = useTheme();
@@ -71,11 +69,7 @@ export default function List({
         );
         return (
           <Box key={item.id} height={1} flexShrink={0}>
-            {labelWidth === undefined ? label : (
-              <Box width={labelWidth} flexShrink={0}>
-                {label}
-              </Box>
-            )}
+            {label}
             {item.detail ? (
               <Text color={item.disabled === true
                 ? theme.colors.text.muted

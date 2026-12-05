@@ -2,12 +2,16 @@ import type { Panel } from './types.ts';
 
 export const commands = [
   {
+    name: '/config',
+    text: 'Open configuration settings',
+  },
+  {
     name: '/model',
     text: 'Select a model',
   },
   {
-    name: '/config',
-    text: 'Open configuration settings',
+    name: '/new',
+    text: 'Start a new chat',
   },
   {
     name: '/prompt',
@@ -16,10 +20,6 @@ export const commands = [
   {
     name: '/tools',
     text: 'Manage tools',
-  },
-  {
-    name: '/new',
-    text: 'Start a new chat',
   },
 ] as const;
 

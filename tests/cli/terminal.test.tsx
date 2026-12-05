@@ -145,11 +145,17 @@ describe('Terminal', () => {
     ));
 
     const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain('/model      Select a model');
-    expect(frame).toContain('/config     Open configuration settings');
-    expect(frame).toContain('/prompt     Manage Prompts');
-    expect(frame).toContain('/tools      Manage tools');
-    expect(frame).toContain('/new        Start a new chat');
+    expect(frame).toContain('› /config  Open configuration settings');
+    expect(frame).toContain('  /model  Select a model');
+    expect(frame).toContain('  /new  Start a new chat');
+    expect(frame).toContain('  /prompt  Manage Prompts');
+    expect(frame).toContain('  /tools  Manage tools');
+    const lines = frame.split('\n');
+    const context = lines.findIndex(line => line.includes('Context 0.0%'));
+    const suggestion = lines.findIndex(line => line.includes(
+      '› /config  Open configuration settings',
+    ));
+    expect(suggestion - context).toBe(2);
   });
 
   test('opens the tools panel from a command', async () => {
