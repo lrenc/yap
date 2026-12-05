@@ -24,13 +24,13 @@ export function defineTool<T extends z.ZodObject>(
       ? {}
       : { requirements: [...requirements] }),
     ...(display === undefined ? {} : { display }),
-    async execute(args, signal) {
+    async execute(args, signal, context = {}) {
       signal.throwIfAborted();
       const parsed = await parameters.parseAsync(
         withDefaults(args, parameters, defaults),
       );
       signal.throwIfAborted();
-      return definition.execute(parsed, signal);
+      return definition.execute(parsed, signal, context);
     },
   };
 }

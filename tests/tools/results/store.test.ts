@@ -41,6 +41,23 @@ describe('ToolResultStore', () => {
     expect(await store.read(artifact.path)).toBe(content);
   });
 
+  test('streams complete content without joining it first', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-results-'));
+    store = new ToolResultStore(join(root, 'private'));
+    async function* content() {
+      yield 'one\n';
+      yield 'two\n';
+      yield 'three';
+    }
+
+    const artifact = await store.saveStream({
+      tool: 'run_command',
+      content: content(),
+    });
+
+    expect(await store.read(artifact.path)).toBe('one\ntwo\nthree');
+  });
+
   test('returns undefined for an unknown path', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-results-'));
     store = new ToolResultStore(root);

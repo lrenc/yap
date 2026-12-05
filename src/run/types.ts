@@ -68,6 +68,7 @@ export interface ToolSummary {
   facts: readonly string[];
   bytes: number;
   diff?: ToolDiff;
+  hideDuration?: boolean;
 }
 
 export type AgentTextPart =
@@ -127,6 +128,16 @@ export type AgentEvent =
     call: FunctionCall;
     startedAt: number;
     info: ToolSummary;
+  }
+  | {
+    type: 'toolDurationStart';
+    call: FunctionCall;
+    startedAt: number;
+  }
+  | {
+    type: 'toolDurationEnd';
+    call: FunctionCall;
+    durationMs: number;
   }
   | ({
     type: 'toolEnd';

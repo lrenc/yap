@@ -44,6 +44,9 @@ describe('Terminal', () => {
     );
     expect(frame).not.toContain('Compactions');
     expect(frame).toContain('› Ask anything...');
+    const lines = frame.split('\n');
+    const input = lines.findIndex(line => line.includes('› Ask anything...'));
+    expect(input).toBeLessThan(lines.length - 5);
   });
 
   test('places tool warnings in startup and blockers above the input', async () => {
@@ -193,6 +196,301 @@ describe('Terminal', () => {
     expect(frame).toContain('high');
   });
 
+  test('waits for approval before running a command', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
+    await fs.writeFile(
+      join(root, 'run.js'),
+      "require('node:fs').writeFileSync('ran.txt', 'ok')",
+    );
+    const app = new App({ cwd: root, directory: root });
+    rendered = render(
+      <ThemeProvider>
+        <Terminal app={app} />
+      </ThemeProvider>,
+    );
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+    await app.setApiKey('deepseek', 'test-key');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('API key is not configured') === false
+    ));
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const execution = tool.execute({
+      command: 'node run.js',
+    }, new AbortController().signal);
+
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes(
+        'node run.js',
+      ) === true
+    ));
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain(`node run.js · ${root}`);
+    expect(frame).toContain('Would you like to run this command?');
+    const lines = frame.split('\n');
+    const prompt = lines.findIndex(line => line.includes(
+      'Would you like to run this command?',
+    ));
+    const command = lines.findIndex(line => line.includes('node run.js'));
+    expect(command - prompt).toBe(1);
+    const option = lines.findIndex(line => line.includes(
+      'Allow command execution',
+    ));
+    expect(option - command).toBeLessThanOrEqual(4);
+    expect(frame).toContain('Deny command execution');
+    expect(frame).not.toContain('? ›');
+    expect(frame).not.toContain('↑/↓ move');
+    expect(frame).not.toContain('Esc write a message');
+    await waitForRender();
+    rendered.stdin.write('\x1b[B');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Deny command execution') === true
+    ));
+    rendered.stdin.write('\x1b[A');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Allow command execution') === true
+    ));
+    await waitForRender();
+    rendered.stdin.write('\r');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Allow command execution') === false
+    ));
+
+    await execution;
+    expect(await fs.readFile(join(root, 'ran.txt'), 'utf8')).toBe('ok');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Allow command execution') === false
+    ));
+  });
+
+  test('keeps the approval heading visible in a short terminal', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
+    await fs.writeFile(join(root, 'run.js'), '')
+    const app = new App({ cwd: root, directory: root });
+    rendered = render(
+      <ThemeProvider>
+        <Terminal app={app} />
+      </ThemeProvider>,
+    );
+    Object.defineProperty(rendered.stdout, 'rows', {
+      configurable: true,
+      value: 16,
+    });
+    rendered.stdout.emit('resize');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+    await app.setApiKey('deepseek', 'test-key');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('API key is not configured') === false
+    ));
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const execution = tool.execute({
+      command: 'node run.js',
+    }, new AbortController().signal);
+
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes(`node run.js · ${root}`) === true
+    ));
+    expect(rendered.lastFrame()).toContain(
+      'Would you like to run this command?',
+    );
+    expect(rendered.lastFrame()).toContain('Allow command execution');
+    expect(rendered.lastFrame()).toContain('Deny command execution');
+    expect(rendered.lastFrame()).not.toContain('Esc write a message');
+
+    app.cancel();
+    await expect(execution).rejects.toThrow('Command execution denied');
+  });
+
+  test('requires reviewing the full long command before approval', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
+    const app = new App({ cwd: root, directory: root });
+    rendered = render(
+      <ThemeProvider>
+        <Terminal app={app} />
+      </ThemeProvider>,
+    );
+    Object.defineProperty(rendered.stdout, 'rows', {
+      configurable: true,
+      value: 16,
+    });
+    rendered.stdout.emit('resize');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+    await app.setApiKey('deepseek', 'test-key');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('API key is not configured') === false
+    ));
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const command = `echo ${'x'.repeat(2_000)} FINAL_MARKER`;
+    const execution = tool.execute({
+      command,
+    }, new AbortController().signal);
+
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Would you like') === true
+    ));
+    await waitForRender();
+    expect(rendered.lastFrame()).not.toContain('FINAL_MARKER');
+    expect(rendered.lastFrame()).toContain('Scroll to end to approve');
+
+    await waitForRender();
+    rendered.stdin.write('\r');
+    await waitForRender();
+    expect(rendered.lastFrame()).toContain(
+      'Allow command execution  scroll to end to enable',
+    );
+
+    rendered.stdin.write('\x1b[1;5F');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('FINAL_MARKER') === true
+    ));
+    expect(rendered.lastFrame()).not.toContain('scroll to end to enable');
+
+    rendered.stdin.write('\r');
+    await execution;
+  });
+
+  test('resets approval state for each new request', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
+    const app = new App({ cwd: root, directory: root });
+    const ui = observe(app);
+    rendered = render(
+      <ThemeProvider>
+        <Terminal app={app} />
+      </ThemeProvider>,
+    );
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+    await app.setApiKey('deepseek', 'test-key');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('API key is not configured') === false
+    ));
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const signal = new AbortController().signal;
+    const first = tool.execute({
+      command: `echo ${'a'.repeat(2_000)} FIRST_END`,
+    }, signal).catch(error => error);
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Scroll to end to approve') === true
+    ));
+    await waitForRender();
+    rendered.stdin.write('\x1b[1;5F');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('FIRST_END') === true
+    ));
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('scroll to end to enable') === false
+    ));
+
+    const firstId = ui.state.approval?.id ?? -1;
+    expect(app.respondToApproval(firstId, false)).toBe(true);
+    expect(await first).toMatchObject({
+      message: 'Command execution denied',
+    });
+
+    const second = tool.execute({
+      command: `echo ${'b'.repeat(2_000)} SECOND_END`,
+    }, signal).catch(error => error);
+    await waitFor(() => (
+      ui.state.approval !== null
+      && ui.state.approval.id !== firstId
+    ));
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('Scroll to end to approve');
+    expect(frame).toContain(
+      'Allow command execution  scroll to end to enable',
+    );
+    expect(frame).toContain('› Allow command execution');
+
+    app.cancel();
+    expect(await second).toMatchObject({
+      message: 'Command execution denied',
+    });
+  });
+
+  test('queues guidance from Escape and restores approval choices', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
+    const app = new App({
+      cwd: root,
+      directory: root,
+      admitRun: () => ({
+        type: 'blocked',
+        block: {
+          type: 'queued',
+          message: 'message queued',
+        },
+      }),
+    });
+    const ui = observe(app);
+    rendered = render(
+      <ThemeProvider>
+        <Terminal app={app} />
+      </ThemeProvider>,
+    );
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+    await app.setApiKey('deepseek', 'test-key');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('API key is not configured') === false
+    ));
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const execution = tool.execute({
+      command: 'node missing.js',
+    }, new AbortController().signal);
+    const settled = execution.catch(error => error);
+
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Allow command execution') === true
+    ));
+    await waitForRender();
+    rendered.stdin.write('\x1b');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Ask anything...') === true
+    ));
+
+    rendered.stdin.write('Please use a safer command');
+    rendered.stdin.write('\r');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('Allow command execution') === true
+    ));
+    expect(ui.state.queuedMessages).toMatchObject([
+      { content: 'Please use a safer command' },
+    ]);
+
+    await waitForRender();
+    rendered.stdin.write('\x1b[B');
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('› Deny command execution') === true
+    ));
+    rendered.stdin.write('\r');
+
+    expect(await settled).toMatchObject({
+      message: 'Command execution denied',
+    });
+    app.cancel();
+  });
+
   test('opens the Prompt panel with the default Prompt', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
@@ -306,6 +604,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
+    await waitForRender();
     const lines = (rendered.lastFrame() ?? '').split('\n');
     const row = lines.findIndex(line => line.includes('Ask anything...'));
     selection.setFrame(lines);

@@ -82,6 +82,7 @@ describe('App', () => {
       'edit_file',
       'read_directory',
       'search_content',
+      'run_command',
     ]);
 
     const tool: Tool = {
@@ -159,6 +160,7 @@ describe('App', () => {
       'edit_file',
       'read_directory',
       ...(Bun.which('rg') ? ['search_content'] : []),
+      'run_command',
     ];
     expect(app.enabledTools.map(tool => tool.name)).toEqual(available);
     await app.setToolEnabled('read_file', false);
@@ -186,6 +188,59 @@ describe('App', () => {
 
     await expect(app.results.read(artifact.path))
       .rejects.toThrow('Tool result store has been disposed');
+  });
+
+  test('pauses a command until the user responds to approval', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    await fs.writeFile(
+      join(root, 'run.js'),
+      "require('node:fs').writeFileSync('ran.txt', 'ok')",
+    );
+    const app = new App({ cwd: root, directory: root });
+    const ui = observe(app);
+    await app.start();
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const execution = tool.execute({
+      command: 'node run.js',
+    }, new AbortController().signal);
+
+    await waitFor(() => ui.state.approval !== null);
+    expect(await fs.access(join(root, 'ran.txt')).then(
+      () => true,
+      () => false,
+    )).toBe(false);
+    expect(ui.state.approval?.detail).toBe('node run.js');
+    expect(app.respondToApproval(
+      ui.state.approval?.id ?? -1,
+      true,
+    )).toBe(true);
+
+    await execution;
+    expect(await fs.readFile(join(root, 'ran.txt'), 'utf8')).toBe('ok');
+    expect(ui.state.approval).toBeNull();
+  });
+
+  test('clears a pending approval when the app is cancelled', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const app = new App({ cwd: root, directory: root });
+    const ui = observe(app);
+    await app.start();
+    const tool = app.tools.find(item => item.name === 'run_command');
+    if (!tool) {
+      throw new Error('Expected run_command tool');
+    }
+    const execution = tool.execute({
+      command: 'node missing.js',
+    }, new AbortController().signal);
+
+    await waitFor(() => ui.state.approval !== null);
+    app.cancel();
+
+    await expect(execution).rejects.toThrow('Command execution denied');
+    expect(ui.state.approval).toBeNull();
   });
 
   test('does not clean an injected result store', async () => {
@@ -275,3 +330,13 @@ describe('App', () => {
     expect(await app.listPrompts()).toEqual(['review']);
   });
 });
+
+async function waitFor(check: () => boolean): Promise<void> {
+  const deadline = Date.now() + 1_000;
+  while (!check()) {
+    if (Date.now() >= deadline) {
+      throw new Error('Timed out waiting for approval');
+    }
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+}

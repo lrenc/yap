@@ -1,5 +1,6 @@
 import type { SettingsState } from '@/settings/types.ts';
 import type {
+  ApprovalRequest,
   AppEvent,
   Panel,
   QueuedMessage,
@@ -32,6 +33,7 @@ export interface AppState {
   context: ContextStats;
   queuedMessages: readonly QueuedMessage[];
   blocked: QueueBlock | null;
+  approval: ApprovalRequest | null;
   pending: number;
   nextFeedbackId: number;
 }
@@ -51,6 +53,7 @@ export const INITIAL_APP_STATE: AppState = {
   context: INITIAL_CONTEXT_STATS,
   queuedMessages: [],
   blocked: null,
+  approval: null,
   pending: 0,
   nextFeedbackId: 1,
 };
@@ -96,6 +99,9 @@ export function reduceAppEvent(
       queuedMessages: event.messages,
       blocked: event.blocked,
     };
+  }
+  if (event.type === 'approval') {
+    return { ...state, approval: event.request };
   }
   if (event.type === 'contextUsage') {
     return {

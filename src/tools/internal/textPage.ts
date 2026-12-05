@@ -1,4 +1,5 @@
 import { MAX_OUTPUT_BYTES } from './limits.ts';
+import { createLineBreakMatcher } from './textLines.ts';
 
 /**
  * 流式统计文本总行数，同时保留指定范围内的完整行
@@ -33,7 +34,7 @@ export class TextPage {
       this.#finishLine();
       this.#pendingCR = false;
     }
-    const endings = /\r\n|\r|\n/g;
+    const endings = createLineBreakMatcher();
     endings.lastIndex = offset;
     for (const match of text.matchAll(endings)) {
       const end = match.index + match[0].length;

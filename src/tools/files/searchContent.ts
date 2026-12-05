@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import { stripLineEnding } from '@/tools/internal/textLines.ts';
 import type { Tool } from '@/tools/types.ts';
 
 const DEFAULT_LIMIT = 100;
@@ -70,7 +71,7 @@ function displayLine(value: string): {
   text: string;
   truncated: boolean;
 } {
-  const text = value.replace(/\r?\n$/u, '');
+  const text = stripLineEnding(value);
   if (text.length <= MAX_LINE_CHARS) {
     return { text, truncated: false };
   }

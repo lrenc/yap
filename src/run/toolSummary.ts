@@ -18,7 +18,7 @@ const TARGET_KEYS = [
 const SECRET_KEYS = /(?:api[-_]?key|authorization|password|secret|token)/iu;
 const MAX_ARGS = 3;
 const MAX_ARG_LENGTH = 80;
-const MAX_TARGET_LENGTH = 96;
+const MAX_TARGET_LENGTH = 512;
 const MAX_FACT_LENGTH = 80;
 
 export function captureToolSummary({
@@ -51,6 +51,9 @@ export function captureToolSummary({
     facts,
     bytes: Buffer.byteLength(output, 'utf8'),
     ...(diff === undefined ? {} : { diff }),
+    ...(tool?.display?.hideDuration === true
+      ? { hideDuration: true }
+      : {}),
   };
 }
 

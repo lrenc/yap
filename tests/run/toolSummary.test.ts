@@ -140,6 +140,77 @@ describe('captureToolSummary', () => {
     });
   });
 
+  test('captures a request to hide elapsed tool duration', () => {
+    const tool: Tool = {
+      name: 'command',
+      description: 'Run a command',
+      parameters: { type: 'object' },
+      display: {
+        hideDuration: true,
+      },
+      async execute() {
+        return 'unused';
+      },
+    };
+
+    expect(captureToolSummary({
+      tool,
+      call: call('{}'),
+      output: '',
+    })).toMatchObject({
+      hideDuration: true,
+    });
+  });
+
+  test('preserves long tool targets for natural wrapping', () => {
+    const target = `git add ${'x'.repeat(200)}`;
+    const tool: Tool = {
+      name: 'command',
+      description: 'Run a command',
+      parameters: { type: 'object' },
+      display: {
+        target() {
+          return target;
+        },
+      },
+      async execute() {
+        return 'unused';
+      },
+    };
+
+    expect(captureToolSummary({
+      tool,
+      call: call('{}'),
+      output: '',
+    }).target).toBe(target);
+  });
+
+  test('bounds extremely long tool targets', () => {
+    const target = `git add ${'x'.repeat(2_000)}`;
+    const tool: Tool = {
+      name: 'command',
+      description: 'Run a command',
+      parameters: { type: 'object' },
+      display: {
+        target() {
+          return target;
+        },
+      },
+      async execute() {
+        return 'unused';
+      },
+    };
+
+    const summary = captureToolSummary({
+      tool,
+      call: call('{}'),
+      output: '',
+    });
+
+    expect(summary.target).toHaveLength(512);
+    expect(summary.target).toEndWith('...');
+  });
+
   test('bounds diff line text supplied by a custom tool', () => {
     const tool: Tool = {
       name: 'custom_edit',

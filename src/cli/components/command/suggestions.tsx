@@ -1,5 +1,8 @@
 import { Text } from 'ink';
-import type { Command } from '@/app/commands.ts';
+import {
+  isCommandPrefix,
+  type Command,
+} from '@/app/commands.ts';
 import { useTheme } from '@/cli/theme/index.ts';
 import List from './list.tsx';
 import Panel from './panel.tsx';
@@ -18,11 +21,7 @@ export default function Suggestions({
   index,
 }: SuggestionsProps) {
   const theme = useTheme();
-  if (
-    !value.startsWith('/')
-    || value.startsWith('//')
-    || /\s/u.test(value)
-  ) {
+  if (!isCommandPrefix(value)) {
     return null;
   }
   const found = matches.slice(0, max);

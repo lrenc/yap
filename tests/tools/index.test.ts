@@ -33,6 +33,7 @@ describe('createTools', () => {
       'edit_file',
       'read_directory',
       'search_content',
+      'run_command',
     ]);
     for (const tool of tools) {
       for (const other of tools) {

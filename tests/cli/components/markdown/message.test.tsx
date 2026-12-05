@@ -407,7 +407,7 @@ describe('MarkdownMessage', () => {
     const frame = rendered.lastFrame() ?? '';
     expect(frame).toContain('that should wrap without');
     expect(frame).toContain('ellipsis');
-    expect(frame).not.toContain('…');
+    expect(frame).not.toContain('...');
   });
 });
 

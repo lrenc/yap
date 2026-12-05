@@ -15,7 +15,6 @@ export default function Notice({
   const theme = useTheme();
   return (
     <Box
-      marginTop={1}
       paddingX={1}
       flexDirection='column'
       flexShrink={0}

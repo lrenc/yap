@@ -10,15 +10,18 @@ import { models as defaults } from '@/model/models.ts';
 import type { Model } from '@/model/types.ts';
 import { PromptStore } from '@/prompt/store.ts';
 import { SettingsStore } from '@/settings/store.ts';
+import { errorMessage } from '@/utils/error.ts';
 import {
   checkToolRequirements,
   createTools,
   ToolResultStore,
   type Tool,
+  type ToolApprovalRequest,
   type ToolRequirementIssue,
 } from '@/tools/index.ts';
 import { parse, panel, type Input } from './commands.ts';
 import type {
+  ApprovalRequest,
   AppEvent,
   Listener,
   Panel,
@@ -41,6 +44,11 @@ interface Options {
 type QueuedInput = Input & { id: number };
 type MessageInput = Extract<QueuedInput, { type: 'message' }>;
 type CommandInput = Extract<QueuedInput, { type: 'command' }>;
+type PendingApproval = {
+  id: number;
+  request: ApprovalRequest;
+  finish(approved: boolean): void;
+};
 
 /**
  * 编排输入队列、配置操作和 Agent 生命周期
@@ -76,6 +84,8 @@ export class App {
   #ready = false;
   #generation = 0;
   #lastQueue = '';
+  #approval: PendingApproval | null = null;
+  #nextApprovalId = 0;
 
   /**
    * 创建应用并初始化运行时依赖
@@ -90,6 +100,9 @@ export class App {
       : createTools({
         directory: this.cwd,
         results: this.results,
+        approval: (request, signal) => (
+          this.#requestApproval(request, signal)
+        ),
       });
     this.#settings = options.settings ?? new SettingsStore(
       options.directory,
@@ -236,12 +249,25 @@ export class App {
     this.#generation += 1;
     this.#queue.length = 0;
     this.#blocked = null;
+    this.#approval?.finish(false);
     this.#admission?.abort();
     this.#admission = null;
     this.#agent.cancel();
     this.#setPanel(null);
     this.#publishQueue(true);
     this.#settle();
+  }
+
+  /**
+   * 响应当前等待中的工具审批请求
+   */
+  respondToApproval(id: number, approved: boolean): boolean {
+    const pending = this.#approval;
+    if (!pending || pending.id !== id) {
+      return false;
+    }
+    pending.finish(approved);
+    return true;
   }
 
   /**
@@ -388,6 +414,7 @@ export class App {
       || this.#draining
       || this.#queue.length === 0
       || this.#panel !== null
+      || this.#approval !== null
       || (
         this.#blocked !== null
         && this.#nextCommandIndex() < 0
@@ -550,7 +577,12 @@ export class App {
     queueId: number,
   ): Promise<void> {
     let finished = false;
-    try {
+    let started = false;
+    const start = (): void => {
+      if (started) {
+        return;
+      }
+      started = true;
       this.#emit({
         type: 'userMessage',
         queueId,
@@ -558,7 +590,10 @@ export class App {
         runId,
         sessionId,
       });
+    };
+    try {
       for await (const event of stream) {
+        start();
         if (event.type === 'done') {
           finished = true;
         }
@@ -569,6 +604,7 @@ export class App {
       }
     } catch (error) {
       if (!finished) {
+        start();
         this.#emit({
           type: 'done',
           result: {
@@ -626,6 +662,50 @@ export class App {
     level: NoticeLevel,
   ): void {
     this.#emit({ type: 'notice', level, message });
+  }
+
+  /**
+   * 发起通用工具审批并等待用户决定或运行取消
+   */
+  #requestApproval(
+    request: ToolApprovalRequest,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    signal.throwIfAborted();
+    if (this.#approval) {
+      throw new Error('Another tool approval is already pending');
+    }
+    const id = ++this.#nextApprovalId;
+    return new Promise(resolve => {
+      const finish = (approved: boolean): void => {
+        if (this.#approval?.id !== id) {
+          return;
+        }
+        this.#approval = null;
+        signal.removeEventListener('abort', onAbort);
+        this.#emit({ type: 'approval', request: null });
+        resolve(approved);
+        this.#schedule();
+      };
+      const onAbort = (): void => finish(false);
+      const prompt: ApprovalRequest = {
+        id,
+        title: request.title,
+        ...(request.detail === undefined
+          ? {}
+          : { detail: request.detail }),
+      };
+      this.#approval = { id, request: prompt, finish };
+      signal.addEventListener('abort', onAbort, { once: true });
+      if (signal.aborted) {
+        finish(false);
+        return;
+      }
+      this.#emit({
+        type: 'approval',
+        request: prompt,
+      });
+    });
   }
 
   /**
@@ -761,6 +841,10 @@ export class App {
       type: 'toolWarning',
       message: this.#requirementWarning || null,
     });
+    send({
+      type: 'approval',
+      request: this.#approval?.request ?? null,
+    });
     send(this.#queueEvent());
     if (this.#ready) {
       send({ type: 'ready' });
@@ -780,16 +864,6 @@ export class App {
       } catch {}
     }
   }
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  if (typeof error === 'string' && error) {
-    return error;
-  }
-  return fallback;
 }
 
 function requirementMessage(

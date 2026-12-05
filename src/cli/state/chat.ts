@@ -4,6 +4,7 @@ import type {
   ToolSummary,
   ToolOutcome,
 } from '@/run/types.ts';
+import { errorMessage } from '@/utils/error.ts';
 
 export type UserMessageStatus =
   | 'queued'
@@ -65,6 +66,8 @@ export type ChatActivity =
     target?: string;
     args: ToolSummary['args'];
     startedAt: number;
+    hideDuration?: boolean;
+    durationMs?: number;
   };
 
 export interface ChatState {
@@ -160,6 +163,40 @@ export function applyChatEvent(
             : { target: event.info.target }),
           args: [...event.info.args],
           startedAt: event.startedAt,
+          ...(event.info.hideDuration === true
+            ? { hideDuration: true }
+            : {}),
+        },
+      };
+    }
+    case 'toolDurationStart': {
+      if (
+        state.activity?.type !== 'tool'
+        || state.activity.callId !== event.call.call_id
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        activity: {
+          ...state.activity,
+          startedAt: event.startedAt,
+          hideDuration: false,
+        },
+      };
+    }
+    case 'toolDurationEnd': {
+      if (
+        state.activity?.type !== 'tool'
+        || state.activity.callId !== event.call.call_id
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        activity: {
+          ...state.activity,
+          durationMs: event.durationMs,
         },
       };
     }
@@ -365,16 +402,6 @@ function formatError(value: string): string {
     return text;
   }
   return text;
-}
-
-function errorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  if (typeof error === 'string' && error) {
-    return error;
-  }
-  return fallback;
 }
 
 function assistantId(

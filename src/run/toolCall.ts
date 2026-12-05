@@ -2,17 +2,38 @@ import type { FunctionCall } from '@/model/api/responses/types.ts';
 import type { Tool, ToolResult } from '@/tools/types.ts';
 import type { ToolOutcome } from './types.ts';
 
-export async function executeTool({ tools, call, signal }: {
+export async function executeTool({
+  tools,
+  call,
+  signal,
+  onDurationStart,
+  onDurationEnd,
+}: {
   tools: readonly Tool[];
   call: FunctionCall;
   signal: AbortSignal;
+  onDurationStart?: () => void;
+  onDurationEnd?: (durationMs: number) => void;
 }): Promise<ToolOutcome> {
+  let durationMs: number | undefined;
   try {
     const tool = tools.find(item => item.name === call.name);
     if (!tool) {
       throw new Error(`Unknown tool: ${call.name}`);
     }
-    const value = await tool.execute(JSON.parse(call.arguments), signal);
+    const value = await tool.execute(
+      JSON.parse(call.arguments),
+      signal,
+      {
+        ...(onDurationStart === undefined
+          ? {}
+          : { onDurationStart }),
+        onDurationEnd(value: number) {
+          durationMs = value;
+          onDurationEnd?.(value);
+        },
+      },
+    );
     const result: ToolResult = typeof value === 'string'
       ? { output: value }
       : value;
@@ -34,6 +55,9 @@ export async function executeTool({ tools, call, signal }: {
     return {
       status: 'error',
       output: JSON.stringify({ error: message }),
+      ...(durationMs === undefined
+        ? {}
+        : { details: { durationMs } }),
     };
   }
 }

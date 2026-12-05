@@ -256,6 +256,67 @@ describe('chat state', () => {
     });
   });
 
+  test('restarts tool timing after an approval completes', () => {
+    const call = {
+      type: 'function_call' as const,
+      call_id: 'command_1',
+      name: 'run_command',
+      arguments: '{"command":"npm test"}',
+    };
+    const waiting = apply([{
+      type: 'toolStart',
+      call,
+      startedAt: 100,
+      info: {
+        target: 'npm test',
+        args: [],
+        facts: [],
+        bytes: 0,
+        hideDuration: true,
+      },
+      runId: 1,
+      sessionId: 1,
+    }]);
+
+    expect(waiting.activity).toMatchObject({
+      type: 'tool',
+      callId: 'command_1',
+      startedAt: 100,
+      hideDuration: true,
+    });
+
+    const running = applyChatEvent(waiting, {
+      type: 'toolDurationStart',
+      call,
+      startedAt: 900,
+      runId: 1,
+      sessionId: 1,
+    });
+    expect(running.activity).toEqual({
+      type: 'tool',
+      name: 'run_command',
+      callId: 'command_1',
+      target: 'npm test',
+      args: [],
+      startedAt: 900,
+      hideDuration: false,
+    });
+
+    const finished = applyChatEvent(running, {
+      type: 'toolDurationEnd',
+      call,
+      durationMs: 37,
+      runId: 1,
+      sessionId: 1,
+    });
+    expect(finished.activity).toMatchObject({
+      type: 'tool',
+      callId: 'command_1',
+      startedAt: 900,
+      durationMs: 37,
+    });
+  });
+
   test('keeps successful tool metrics without a result preview', () => {
     const call = {
       type: 'function_call' as const,

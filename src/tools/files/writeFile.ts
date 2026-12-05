@@ -8,6 +8,7 @@ import { writeTextAtom } from '@/utils/file.ts';
 import { defineTool } from '@/tools/define.ts';
 import { buildEditDiff } from '@/tools/internal/diff.ts';
 import { pathSchema } from '@/tools/internal/path.ts';
+import { lineCount } from '@/tools/internal/textLines.ts';
 import { resolveWrite } from '@/tools/internal/workspace.ts';
 import type { Tool, ToolDiff } from '@/tools/types.ts';
 
@@ -71,14 +72,6 @@ function decodeText(buffer: Buffer, path: string): string {
     );
   }
   return text;
-}
-
-function lineCount(text: string): number {
-  if (text === '') {
-    return 0;
-  }
-  const breaks = [...text.matchAll(/\r\n|\r|\n/g)].length;
-  return /(?:\r\n|\r|\n)$/u.test(text) ? breaks : breaks + 1;
 }
 
 function assertFilePath(path: string): void {

@@ -112,6 +112,27 @@ describe('app state projection', () => {
     }).toolWarning).toBeNull();
   });
 
+  test('tracks the current tool approval request', () => {
+    const shown = apply([{
+      type: 'approval',
+      request: {
+        id: 3,
+        title: 'Run this command?',
+        detail: 'npm test',
+      },
+    }]);
+    expect(shown.approval).toEqual({
+      id: 3,
+      title: 'Run this command?',
+      detail: 'npm test',
+    });
+
+    expect(reduceAppEvent(shown, {
+      type: 'approval',
+      request: null,
+    }).approval).toBeNull();
+  });
+
   test('tracks context usage and resets session statistics', () => {
     const used = apply([
       {

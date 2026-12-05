@@ -49,8 +49,11 @@ actions, and extensible integrations.
   `write_file`, including missing parent directories.
 - [x] **Precise file editing** — Replace exact UTF-8 text inside workspace
   files with `edit_file`, using atomic writes that preserve file permissions.
-- [ ] **Safe workspace operations** — Add approval-controlled shell and recovery
-  tools.
+- [x] **Approval-controlled commands** — Run workspace shell commands only
+  after an explicit user approval, with complete oversized output saved
+  locally for inspection.
+- [ ] **Workspace recovery** — Add tools for recovering safely from failed
+  workspace operations.
 - [ ] **Durable sessions** — Save and resume conversations, state, and
   checkpoints.
 - [ ] **Project-aware context** — Load project rules and retrieve relevant
@@ -139,6 +142,22 @@ and never enters the conversation context.
 [ripgrep](https://github.com/BurntSushi/ripgrep).
 Install ripgrep and ensure `rg` is available on your `PATH`; otherwise, the
 tool is unavailable. Use `/tools` to enable or disable tools.
+
+`run_command` runs one shell command from the workspace after an explicit
+approval. The command inherits the current user's permissions, is not
+sandboxed, and can access paths outside the workspace. It has no timeout, and
+standard input is unavailable. It returns the exit code, standard output, and
+separately labeled standard error. Cancelling the run terminates the command
+and its child processes. Execution time is shown after approval and excludes
+time spent waiting for the approval, then stops when the command exits. Long
+commands must be scrolled to the end before approval is enabled. Results over
+16 KiB are truncated in the transcript, while the complete output is streamed
+to the tool result store for later inspection.
+
+While a command is awaiting approval, use the arrow keys to choose whether to
+allow or deny it and press Enter to confirm. Press Esc to write guidance
+instead; submitting that message queues it for the agent and restores the
+approval choices.
 
 ## Prompts
 

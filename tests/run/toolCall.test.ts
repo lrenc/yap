@@ -118,4 +118,51 @@ describe('executeTool', () => {
       }),
     });
   });
+
+  test('passes duration progress callbacks to tools', async () => {
+    const progress: Tool = {
+      ...echo,
+      async execute(_args, _signal, context) {
+        context?.onDurationStart?.();
+        context?.onDurationEnd?.(25);
+        return 'ok';
+      },
+    };
+    let starts = 0;
+    let durationMs: number | undefined;
+
+    expect(await executeTool({
+      tools: [progress],
+      call: call('echo'),
+      signal: new AbortController().signal,
+      onDurationStart() {
+        starts += 1;
+      },
+      onDurationEnd(value) {
+        durationMs = value;
+      },
+    })).toMatchObject({ status: 'completed', output: 'ok' });
+    expect(starts).toBe(1);
+    expect(durationMs).toBe(25);
+  });
+
+  test('preserves execution duration when a tool fails', async () => {
+    const failing: Tool = {
+      ...echo,
+      async execute(_args, _signal, context) {
+        context?.onDurationEnd?.(42);
+        throw new Error('stopped');
+      },
+    };
+
+    expect(await executeTool({
+      tools: [failing],
+      call: call('echo'),
+      signal: new AbortController().signal,
+    })).toEqual({
+      status: 'error',
+      output: '{"error":"stopped"}',
+      details: { durationMs: 42 },
+    });
+  });
 });

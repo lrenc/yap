@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { match, panel, parse } from '@/app/commands.ts';
+import {
+  isCommandPrefix,
+  match,
+  panel,
+  parse,
+} from '@/app/commands.ts';
 
 describe('app commands', () => {
   test('parses known commands and preserves messages', () => {
@@ -28,6 +33,10 @@ describe('app commands', () => {
         text: 'Manage tools',
       },
     ]);
+    expect(isCommandPrefix('/m')).toBe(true);
+    expect(isCommandPrefix('message')).toBe(false);
+    expect(isCommandPrefix('/message text')).toBe(false);
+    expect(isCommandPrefix('//model')).toBe(false);
     expect(match('//m')).toEqual([]);
   });
 });

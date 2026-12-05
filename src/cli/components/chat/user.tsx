@@ -21,8 +21,6 @@ export function User({
       backgroundColor={theme.colors.surface.userMessage}
       paddingX={1}
       paddingY={1}
-      marginTop={1}
-      marginBottom={1}
     >
       <Box alignItems='flex-start' flexDirection='row'>
         <Box width={2} flexShrink={0}>

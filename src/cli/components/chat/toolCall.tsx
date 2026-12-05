@@ -7,7 +7,9 @@ import type {
   ChatEntry,
   ToolStatus,
 } from '@/cli/state/chat.ts';
+import { sanitizeText } from '@/cli/sanitize.ts';
 import type { ToolDiff } from '@/tools/types.ts';
+import { formatDuration } from '@/utils/duration.ts';
 
 type ToolItem = Extract<ChatEntry, { type: 'tool' }>;
 type ToolActivity = Extract<ChatActivity, { type: 'tool' }>;
@@ -16,14 +18,6 @@ export interface ToolDetailPart {
   text: string;
   color?: string;
 }
-
-/**
- * C0/C1 控制字符、DEL，以及 Unicode 行/段分隔符
- */
-const UNSAFE_TERMINAL_CHARACTER = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/gu;
-const UNSAFE_MULTILINE_TERMINAL_CHARACTER =
-  /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u2028\u2029]/gu;
-const CONTROL_REPLACEMENT = '\uFFFD';
 
 export function ToolCall({ item }: { item: ToolItem }) {
   const theme = useTheme();
@@ -34,7 +28,10 @@ export function ToolCall({ item }: { item: ToolItem }) {
   if (item.view.bytes > 0 && item.view.diff === undefined) {
     facts.push(formatBytes(item.view.bytes));
   }
-  if (item.view.durationMs !== undefined) {
+  if (
+    item.view.durationMs !== undefined
+    && item.view.hideDuration !== true
+  ) {
     facts.push(formatDuration(item.view.durationMs));
   }
   return (
@@ -52,10 +49,13 @@ export function ToolCall({ item }: { item: ToolItem }) {
 
 export function RunningTool({ activity }: { activity: ToolActivity }) {
   const theme = useTheme();
-  const elapsed = useElapsed(activity.startedAt);
+  const showDuration = activity.hideDuration !== true;
+  const running = showDuration && activity.durationMs === undefined;
+  const elapsed = useElapsed(activity.startedAt, running);
+  const duration = activity.durationMs ?? elapsed;
   const details = [
     ...activity.args.map(arg => `${arg.key}=${arg.value}`),
-    formatDuration(elapsed),
+    ...(showDuration ? [formatDuration(duration)] : []),
   ].join(' · ');
   return (
     <ToolLayout
@@ -89,16 +89,15 @@ function ToolLayout({
   return (
     <Box
       {...OUTPUT_SPACING}
-      marginBottom={1}
       flexDirection='column'
     >
-      <Text wrap='truncate-end'>
+      <Text wrap='wrap'>
         <Text bold color={statusColor}>
-          {sanitizeTerminalText(name)}
+          {sanitizeText(name)}
         </Text>
         {target ? (
           <Text color={theme.colors.text.secondary}>
-            {' '}{sanitizeTerminalText(target)}
+            {' '}{sanitizeText(target)}
           </Text>
         ) : null}
       </Text>
@@ -109,19 +108,19 @@ function ToolLayout({
             : theme.colors.feedback.warning}
           wrap='wrap'
         >
-          {sanitizeTerminalText(preview, true)}
+          {sanitizeText(preview, true)}
         </Text>
       ) : null}
       {details ? (
         <Text color={theme.colors.text.muted} wrap='truncate-end'>
           {typeof details === 'string'
-            ? sanitizeTerminalText(details)
+            ? sanitizeText(details)
             : details.map((part, index) => (
               <Text
                 key={index}
                 {...(part.color === undefined ? {} : { color: part.color })}
               >
-                {sanitizeTerminalText(part.text)}
+                {sanitizeText(part.text)}
               </Text>
             ))}
         </Text>
@@ -162,7 +161,7 @@ function Diff({ diff }: { diff: ToolDiff }) {
       : line.newLine ?? line.oldLine ?? '',
   ).length));
   return (
-    <Box flexDirection='column'>
+    <Box flexDirection='column' marginTop={1}>
       {diff.lines.map((line, index) => {
         const number = line.kind === 'removed'
           ? line.oldLine
@@ -183,31 +182,16 @@ function Diff({ diff }: { diff: ToolDiff }) {
               {String(number ?? '').padStart(width)}
             </Text>
             <Text color={color}>
-              {' '}{marker} {sanitizeTerminalText(line.text)}
+              {' '}{marker} {sanitizeText(line.text)}
             </Text>
           </Text>
         );
       })}
       {diff.truncated ? (
-        <Text color={theme.colors.text.muted}>  … diff truncated</Text>
+        <Text color={theme.colors.text.muted}>  ... diff truncated</Text>
       ) : null}
     </Box>
   );
-}
-
-/**
- * 清理终端展示中的控制字符，避免控制序列注入
- */
-export function sanitizeTerminalText(
-  text: string,
-  multiline = false,
-): string {
-  const pattern = multiline
-    ? UNSAFE_MULTILINE_TERMINAL_CHARACTER
-    : UNSAFE_TERMINAL_CHARACTER;
-  return text.replace(pattern, character => (
-    character === '\t' ? '    ' : CONTROL_REPLACEMENT
-  ));
 }
 
 function statusColor(
@@ -226,9 +210,12 @@ function statusColor(
   return colors.role.path;
 }
 
-function useElapsed(startedAt: number): number {
+function useElapsed(startedAt: number, enabled = true): number {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     setNow(performance.now());
     const timer = setInterval(() => {
       setNow(performance.now());
@@ -237,18 +224,8 @@ function useElapsed(startedAt: number): number {
     return () => {
       clearInterval(timer);
     };
-  }, [startedAt]);
+  }, [enabled, startedAt]);
   return Math.max(0, now - startedAt);
-}
-
-function formatDuration(value: number): string {
-  if (value < 1_000) {
-    return `${Math.round(value)} ms`;
-  }
-  if (value < 10_000) {
-    return `${(value / 1_000).toFixed(1)}s`;
-  }
-  return `${Math.round(value / 1_000)}s`;
 }
 
 function formatBytes(value: number): string {

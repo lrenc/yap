@@ -104,6 +104,29 @@ export async function writeText(
 }
 
 /**
+ * 将字符串的 UTF-8 字节完整写入当前文件位置
+ */
+export async function writeAll(
+  file: FileHandle,
+  chunk: string,
+): Promise<void> {
+  const bytes = Buffer.from(chunk, 'utf8');
+  let offset = 0;
+  while (offset < bytes.length) {
+    const { bytesWritten } = await file.write(
+      bytes,
+      offset,
+      bytes.length - offset,
+      null,
+    );
+    if (bytesWritten === 0) {
+      throw new Error('Cannot write file data');
+    }
+    offset += bytesWritten;
+  }
+}
+
+/**
  * 原子写入 UTF-8 文本的选项
  */
 export interface WriteAtomOptions {

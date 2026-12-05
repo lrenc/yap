@@ -62,12 +62,14 @@ export function panel(name: Name): Panel | null {
   return panels[name] ?? null;
 }
 
+export function isCommandPrefix(value: string): boolean {
+  return value.startsWith('/')
+    && !value.startsWith('//')
+    && !/\s/u.test(value);
+}
+
 export function match(value: string): Command[] {
-  if (
-    !value.startsWith('/')
-    || value.startsWith('//')
-    || /\s/u.test(value)
-  ) {
+  if (!isCommandPrefix(value)) {
     return [];
   }
   return commands.filter(item => item.name.startsWith(value));

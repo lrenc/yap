@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { EventEmitter } from 'node:events';
 import {
   Box,
   Text,
   useBoxMetrics,
+  useStdout,
   useWindowSize,
   type DOMElement,
 } from 'ink';
@@ -25,6 +32,8 @@ import {
   QueuedMessages,
   Transcript,
 } from './components/chat/index.tsx';
+import Approval from './components/approval/index.tsx';
+import ApprovalOptions from './components/approval/options.tsx';
 import Interaction from './components/interaction/index.tsx';
 import Notice, { type NoticeItem } from './components/notice/index.tsx';
 import { Scroller } from './components/scroller/index.tsx';
@@ -36,6 +45,34 @@ import { useTheme } from './theme/index.ts';
 import type { DraftChangeReason } from './types.ts';
 
 const maxFooter = 16;
+const approvalDecisions = [
+  {
+    id: 'allow',
+    label: 'Allow command execution',
+    approved: true,
+  },
+  {
+    id: 'deny',
+    label: 'Deny command execution',
+    approved: false,
+  },
+] as const;
+
+interface ApprovalUiState {
+  id: number;
+  reviewed: boolean;
+  selection: number;
+  composing: boolean;
+}
+
+function initialApprovalUi(id: number): ApprovalUiState {
+  return {
+    id,
+    reviewed: false,
+    selection: 0,
+    composing: false,
+  };
+}
 
 function formatTokens(value: number): string {
   if (value >= 1_000_000) {
@@ -80,9 +117,18 @@ export default function Terminal({
   const [draft, setDraft] = useState('');
   const [index, setIndex] = useState(0);
   const [hasNewOutput, setHasNewOutput] = useState(false);
+  const [approvalUi, setApprovalUi] = useState(() => initialApprovalUi(0));
   const interactionRef = useRef<DOMElement>(null);
   const interaction = useBoxMetrics(interactionRef);
+  const { stdout } = useStdout();
   const ui = useApp(app);
+  const approvalId = ui.approval?.id ?? 0;
+  const currentApprovalUi = approvalUi.id === approvalId
+    ? approvalUi
+    : initialApprovalUi(approvalId);
+  const approvalReviewed = currentApprovalUi.reviewed;
+  const approvalSelection = currentApprovalUi.selection;
+  const approvalComposing = currentApprovalUi.composing;
   const state = ui.settings;
   const commands = match(draft);
   const active = Math.min(
@@ -92,6 +138,7 @@ export default function Terminal({
   const { rows } = useWindowSize();
   const liveRows = Math.max(1, rows);
   const footerRows = Math.max(1, Math.min(maxFooter, liveRows - 4));
+  const approvalRows = Math.max(1, Math.min(10, liveRows - 12));
   const panelRows = Math.max(
     1,
     footerRows - PANEL_CHROME_ROWS - (state ? 2 : 0),
@@ -107,6 +154,33 @@ export default function Terminal({
   const contextPercent = contextWindow > 0
     ? ui.context.tokens / contextWindow * 100
     : 0;
+
+  const updateApprovalUi = useCallback((
+    change: (state: ApprovalUiState) => ApprovalUiState,
+  ): void => {
+    const id = approvalId;
+    setApprovalUi(current => {
+      if (current.id > id) {
+        return current;
+      }
+      const base = current.id === id ? current : initialApprovalUi(id);
+      return change(base);
+    });
+  }, [approvalId]);
+
+  const setApprovalReviewed = useCallback((reviewed: boolean): void => {
+    updateApprovalUi(current => ({ ...current, reviewed }));
+  }, [updateApprovalUi]);
+
+  useEffect(() => {
+    if (!ui.approval || approvalComposing) {
+      return;
+    }
+    stdout.write('\x1b[?25l');
+    return () => {
+      stdout.write('\x1b[?25h');
+    };
+  }, [approvalComposing, stdout, ui.approval]);
 
   useEffect(() => {
     if (!ownsApp) {
@@ -197,6 +271,17 @@ export default function Terminal({
     app.submit(command?.name ?? value);
   };
 
+  const options = approvalDecisions.map(decision => ({
+    id: decision.id,
+    label: decision.label,
+    ...(decision.approved && !approvalReviewed
+      ? {
+          detail: 'scroll to end to enable',
+          disabled: true,
+        }
+      : {}),
+  }));
+
   const panel = () => {
     if (ui.panel?.type === 'model') {
       return (
@@ -262,97 +347,166 @@ export default function Terminal({
 
   return (
     <Box
-      maxHeight={liveRows}
+      height={liveRows}
       flexDirection='column'
       overflow='hidden'
+      rowGap={1}
     >
       <Scroller
-        maxHeight={liveRows}
         onNewOutputChange={setHasNewOutput}
-        scrollActive={ui.panel === null}
+        scrollActive={ui.panel === null && ui.approval === null}
         wheelEvents={wheelEvents}
       >
         <StartUp warning={ui.toolWarning} />
-        <Box flexDirection='column'>
+        <Box flexDirection='column' rowGap={1}>
           <Transcript items={ui.chat.completed} />
-          <Chat chat={ui.chat} />
+          <Chat chat={ui.chat} hideActivity={ui.approval !== null} />
           <QueuedMessages
             messages={ui.queuedMessages}
             blocked={ui.blocked !== null}
           />
         </Box>
       </Scroller>
-      <Box flexGrow={1} />
-      <Notice items={inputNotices} />
-      <Box ref={interactionRef} flexShrink={0}>
-        <Interaction
-          value={draft}
-          focus={ui.panel === null}
-          newOutput={hasNewOutput && ui.panel === null}
-          placeholder={
-            ui.ready ? 'Ask anything...' : 'Loading configuration...'
-          }
-          onChange={change}
-          onCopy={() => selection.copyActive()}
-          onNavigate={move}
-          onEscape={() => app.cancel()}
-          onSubmit={submit}
-        />
-      </Box>
+      {ui.approval ? (
+        <Box
+          flexShrink={0}
+          flexDirection='column'
+        >
+          <Approval
+            key={ui.approval.id}
+            request={ui.approval}
+            cwd={displayPath(app.cwd)}
+            maxRows={approvalRows}
+            wheelEvents={wheelEvents}
+            canApprove={approvalReviewed}
+            onReviewStateChange={setApprovalReviewed}
+          />
+        </Box>
+      ) : null}
+      {inputNotices.length > 0 ? (
+        <Notice items={inputNotices} />
+      ) : null}
       <Box
-        maxHeight={footerRows}
+        ref={interactionRef}
         flexDirection='column'
         flexShrink={0}
-        overflow='hidden'
       >
-        {state ? (
-          <>
-            <Box paddingX={1}>
-              <Text color={theme.colors.text.muted} wrap='truncate-end'>
-                <Text color={theme.colors.role.agent}>
-                  {[
-                    ...(state.prompt ? [state.prompt] : []),
-                    state.model.name,
-                    state.reasoningEffort,
-                  ].join(' · ')}
-                </Text>
-                <Text color={theme.colors.text.muted}> · </Text>
-                <Text color={theme.colors.role.path}>
-                  {displayPath(app.cwd)}
-                </Text>
-              </Text>
-            </Box>
-            <Box paddingX={1} marginBottom={1}>
-              <Text color={theme.colors.text.muted} wrap='truncate-end'>
-                Context{' '}
-                <Text color={theme.colors.text.secondary}>
-                  {contextPercent.toFixed(1)}%
-                </Text>
-                {' · '}
-                {formatTokens(ui.context.tokens)}
-                {' / '}
-                {formatTokens(contextWindow)} tokens
-                {ui.context.compactions > 0 ? (
-                  <>
-                    {' · '}
-                    Compactions{' '}
-                    <Text color={theme.colors.text.secondary}>
-                      {ui.context.compactions}
-                    </Text>
-                  </>
-                ) : null}
-              </Text>
-            </Box>
-          </>
-        ) : null}
-        {panel()}
-        {ui.panel ? null : (
-          <Suggestions
+        <Box flexShrink={0}>
+          <Interaction
             value={draft}
-            matches={commands}
-            index={active}
-          />
-        )}
+            focus={
+              ui.panel === null
+              && (ui.approval === null || approvalComposing)
+            }
+            showInput={ui.approval === null || approvalComposing}
+            newOutput={hasNewOutput && ui.panel === null}
+            placeholder={
+              ui.ready ? 'Ask anything...' : 'Loading configuration...'
+            }
+            onChange={change}
+            onCopy={() => selection.copyActive()}
+            onNavigate={move}
+            onEscape={() => {
+              if (ui.approval && approvalComposing) {
+                updateApprovalUi(current => ({
+                  ...current,
+                  composing: false,
+                }));
+                return;
+              }
+              app.cancel();
+            }}
+            onSubmit={value => {
+              submit(value);
+              if (ui.approval) {
+                updateApprovalUi(current => ({
+                  ...current,
+                  composing: false,
+                }));
+              }
+            }}
+          >
+            {ui.approval && !approvalComposing ? (
+              <ApprovalOptions
+                options={options}
+                index={approvalSelection}
+                onIndexChange={selection => updateApprovalUi(current => ({
+                  ...current,
+                  selection,
+                }))}
+                onCompose={() => updateApprovalUi(current => ({
+                  ...current,
+                  composing: true,
+                }))}
+                onConfirm={id => {
+                  const decision = approvalDecisions.find(
+                    item => item.id === id,
+                  );
+                  if (decision) {
+                    app.respondToApproval(
+                      ui.approval?.id ?? -1,
+                      decision.approved,
+                    );
+                  }
+                }}
+              />
+            ) : null}
+          </Interaction>
+        </Box>
+        <Box
+          maxHeight={footerRows}
+          flexDirection='column'
+          overflow='hidden'
+        >
+          {state ? (
+            <>
+              <Box paddingX={1}>
+                <Text color={theme.colors.text.muted} wrap='truncate-end'>
+                  <Text color={theme.colors.role.agent}>
+                    {[
+                      ...(state.prompt ? [state.prompt] : []),
+                      state.model.name,
+                      state.reasoningEffort,
+                    ].join(' · ')}
+                  </Text>
+                  <Text color={theme.colors.text.muted}> · </Text>
+                  <Text color={theme.colors.role.path}>
+                    {displayPath(app.cwd)}
+                  </Text>
+                </Text>
+              </Box>
+              <Box paddingX={1} marginBottom={1}>
+                <Text color={theme.colors.text.muted} wrap='truncate-end'>
+                  Context{' '}
+                  <Text color={theme.colors.text.secondary}>
+                    {contextPercent.toFixed(1)}%
+                  </Text>
+                  {' · '}
+                  {formatTokens(ui.context.tokens)}
+                  {' / '}
+                  {formatTokens(contextWindow)} tokens
+                  {ui.context.compactions > 0 ? (
+                    <>
+                      {' · '}
+                      Compactions{' '}
+                      <Text color={theme.colors.text.secondary}>
+                        {ui.context.compactions}
+                      </Text>
+                    </>
+                  ) : null}
+                </Text>
+              </Box>
+            </>
+          ) : null}
+          {panel()}
+          {ui.panel || ui.approval ? null : (
+            <Suggestions
+              value={draft}
+              matches={commands}
+              index={active}
+            />
+          )}
+        </Box>
       </Box>
     </Box>
   );

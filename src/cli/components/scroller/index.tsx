@@ -22,15 +22,24 @@ const WHEEL_MAX_PENDING = 9;
 interface ScrollerProps {
   children: ReactNode;
   maxHeight?: number | undefined;
+  initialFollowing?: boolean;
   onNewOutputChange?: (hasNewOutput: boolean) => void;
+  onPositionChange?: (position: ScrollPosition) => void;
   scrollActive?: boolean;
   wheelEvents?: EventEmitter | undefined;
+}
+
+export interface ScrollPosition {
+  overflow: boolean;
+  atEnd: boolean;
 }
 
 export function Scroller({
   children,
   maxHeight,
+  initialFollowing = true,
   onNewOutputChange,
+  onPositionChange,
   scrollActive = true,
   wheelEvents,
 }: ScrollerProps) {
@@ -40,7 +49,7 @@ export function Scroller({
   const viewport = useBoxMetrics(scrollerRef);
 
   const [offset, setOffset] = useState(0);
-  const [following, setFollowing] = useState(true);
+  const [following, setFollowing] = useState(initialFollowing);
   const [hasNewOutput, setHasNewOutput] = useState(false);
 
   const offsetRef = useRef(0);
@@ -116,6 +125,21 @@ export function Scroller({
   useEffect(() => {
     onNewOutputChange?.(hasNewOutput);
   }, [hasNewOutput, onNewOutputChange]);
+
+  useEffect(() => {
+    if (viewport.clientHeight === 0) {
+      return;
+    }
+    onPositionChange?.({
+      overflow: maxOffset > 0,
+      atEnd: maxOffset === 0 || offset === maxOffset,
+    });
+  }, [
+    maxOffset,
+    offset,
+    onPositionChange,
+    viewport.clientHeight,
+  ]);
 
   useEffect(() => {
     if (!wheelEvents || !scrollActive) {

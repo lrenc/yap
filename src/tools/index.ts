@@ -5,12 +5,14 @@ import {
   searchContentTool,
   writeFileTool,
 } from './files/index.ts';
+import { runCommandTool } from './commands/index.ts';
 import { ToolResultStore } from './results/index.ts';
-import type { Tool } from './types.ts';
+import type { Tool, ToolApprovalHandler } from './types.ts';
 
 interface CreateToolsOptions {
   directory?: string;
   results: ToolResultStore;
+  approval?: ToolApprovalHandler;
 }
 
 /**
@@ -19,6 +21,7 @@ interface CreateToolsOptions {
 export function createTools({
   directory = process.cwd(),
   results,
+  approval,
 }: CreateToolsOptions): Tool[] {
   return [
     readFileTool(directory),
@@ -26,6 +29,11 @@ export function createTools({
     editFileTool(directory),
     readDirectoryTool(directory, results),
     searchContentTool(directory),
+    runCommandTool({
+      directory,
+      results,
+      ...(approval === undefined ? {} : { approval }),
+    }),
   ];
 }
 
@@ -41,15 +49,19 @@ export {
   searchContentTool,
   writeFileTool,
 } from './files/index.ts';
+export { runCommandTool } from './commands/index.ts';
 export { ToolResultStore } from './results/index.ts';
 export type {
   Tool,
+  ToolApprovalHandler,
+  ToolApprovalRequest,
   ToolDefinition,
   ToolDiff,
   ToolDiffLine,
   ToolDiffLineKind,
   ToolDisplay,
   ToolDisplayInput,
+  ToolExecutionContext,
   ToolRequirement,
   ToolResult,
 } from './types.ts';

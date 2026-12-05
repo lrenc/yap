@@ -11,10 +11,20 @@ import type {
   ChatState,
 } from '@/cli/state/chat.ts';
 
-export function Chat({ chat }: { chat: ChatState }) {
+export function Chat({
+  chat,
+  hideActivity = false,
+}: {
+  chat: ChatState;
+  hideActivity?: boolean;
+}) {
   const theme = useTheme();
+  const activity = hideActivity ? null : chat.activity;
+  if (!chat.active && !activity) {
+    return null;
+  }
   return (
-    <>
+    <Box flexDirection='column' rowGap={1}>
       {chat.active ? (
         <MarkdownMessage
           key={chat.active.id}
@@ -26,10 +36,10 @@ export function Chat({ chat }: { chat: ChatState }) {
             : undefined}
         />
       ) : null}
-      {chat.activity ? (
-        <Activity activity={chat.activity} />
+      {activity ? (
+        <Activity activity={activity} />
       ) : null}
-    </>
+    </Box>
   );
 }
 
@@ -77,13 +87,20 @@ export function QueuedMessages({
   messages: readonly { id: number; content: string }[];
   blocked: boolean;
 }) {
-  return messages.map(message => (
-    <User
-      key={message.id}
-      content={message.content}
-      status={blocked ? 'blocked' : 'queued'}
-    />
-  ));
+  if (messages.length === 0) {
+    return null;
+  }
+  return (
+    <Box flexDirection='column' rowGap={1}>
+      {messages.map(message => (
+        <User
+          key={message.id}
+          content={message.content}
+          status={blocked ? 'blocked' : 'queued'}
+        />
+      ))}
+    </Box>
+  );
 }
 
 export const Transcript = memo(function Transcript({
@@ -91,9 +108,16 @@ export const Transcript = memo(function Transcript({
 }: {
   items: readonly ChatEntry[];
 }) {
-  return items.map(item => (
-    <ChatEntryView key={item.id} item={item} />
-  ));
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <Box flexDirection='column' rowGap={1}>
+      {items.map(item => (
+        <ChatEntryView key={item.id} item={item} />
+      ))}
+    </Box>
+  );
 });
 
 export { Activity } from './activity.tsx';

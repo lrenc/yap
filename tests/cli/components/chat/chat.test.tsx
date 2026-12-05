@@ -8,10 +8,9 @@ import {
   Transcript,
   User,
 } from '@/cli/components/chat/index.tsx';
-import {
-  formatToolDetails,
-  sanitizeTerminalText,
-} from '@/cli/components/chat/toolCall.tsx';
+import { formatToolDetails } from '@/cli/components/chat/toolCall.tsx';
+import Approval from '@/cli/components/approval/index.tsx';
+import { sanitizeText } from '@/cli/sanitize.ts';
 import type { ChatEntry, ChatState } from '@/cli/state/chat.ts';
 import { darkTheme } from '@/cli/theme/dark.ts';
 import { ThemeProvider } from '@/cli/theme/index.ts';
@@ -122,9 +121,13 @@ describe('Chat', () => {
     expect(frame).toContain('12 - return before;');
     expect(frame).toContain('12 + return after;');
     expect(frame).toContain('13   }');
-    expect(frame).toContain('… diff truncated');
+    expect(frame).toContain('... diff truncated');
     expect(frame).not.toContain('old_text=');
     expect(frame).not.toContain('42 B');
+    const lines = frame.split('\n');
+    const facts = lines.findIndex(line => line.includes('1 replacement'));
+    const diff = lines.findIndex(line => line.includes('12 - return before;'));
+    expect(diff - facts).toBe(2);
   });
 
   test('colors added and removed line counts', () => {
@@ -150,7 +153,7 @@ describe('Chat', () => {
       name: 'edit_file',
       status: 'completed',
       view: {
-        target: 'src/\u001B[31mexample.ts',
+        target: 'src/\u001B[31mexample\u202E.ts',
         args: [],
         facts: ['1 replacement', 'line 1', '+1 -0'],
         bytes: 0,
@@ -176,7 +179,9 @@ describe('Chat', () => {
     expect(frame).not.toContain('\u0007');
     expect(frame).toContain('safe');
     expect(frame).toContain('text');
-    expect(sanitizeTerminalText('\t')).toBe('    ');
+    expect(sanitizeText('\t')).toBe('    ');
+    expect(sanitizeText('a\u202Eb\u2066c\u2069d\u200Be'))
+      .toBe('a\uFFFDb\uFFFDc\uFFFDd\uFFFDe');
   });
 
   test('renders every activity state', async () => {
@@ -216,6 +221,21 @@ describe('Chat', () => {
             },
           }}
         />
+        <Chat
+          chat={{
+            completed: [],
+            active: null,
+            activity: {
+              type: 'tool',
+              name: 'run_command',
+              callId: 'call-2',
+              target: 'git status',
+              args: [],
+              startedAt: performance.now() - 39_000,
+              hideDuration: true,
+            },
+          }}
+        />
       </ThemeProvider>,
     );
     await renderTicks();
@@ -238,6 +258,140 @@ describe('Chat', () => {
     expect(thinking?.startsWith('   Thinking...')).toBe(false);
     expect(thinking?.startsWith('      Thinking...')).toBe(false);
     expect(compacting?.startsWith('  Compacting context...')).toBe(true);
+    const command = (rendered.lastFrame() ?? '')
+      .split('\n')
+      .find(line => line.includes('run_command git status'));
+    expect(command?.startsWith('  run_command git status')).toBe(true);
+    expect(command).not.toMatch(/\d+\.\ds/u);
+  });
+
+  test('renders command execution duration without the approval total', async () => {
+    const item: ChatEntry = {
+      id: 'command',
+      type: 'tool',
+      name: 'run_command',
+      status: 'completed',
+      view: {
+        target: 'git status',
+        args: [],
+        facts: ['exit 0', '1.2s'],
+        bytes: 12,
+        durationMs: 39_000,
+        hideDuration: true,
+      },
+    };
+    rendered = render(
+      <ThemeProvider>
+        <Transcript items={[item]} />
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('run_command git status');
+    expect(frame).toContain('exit 0');
+    expect(frame).toContain('1.2s');
+    expect(frame).not.toContain('39s');
+  });
+
+  test('freezes the running command duration when execution ends', async () => {
+    rendered = render(
+      <ThemeProvider>
+        <Chat
+          chat={{
+            completed: [],
+            active: null,
+            activity: {
+              type: 'tool',
+              name: 'run_command',
+              callId: 'command',
+              target: 'npm test',
+              args: [],
+              startedAt: performance.now() - 39_000,
+              durationMs: 38,
+            },
+          }}
+        />
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('run_command npm test');
+    expect(frame).toContain('38 ms');
+    expect(frame).not.toContain('39s');
+  });
+
+  test('naturally wraps long tool targets without truncation', async () => {
+    const tail = 'TAIL_MARKER';
+    const item: ChatEntry = {
+      id: 'command',
+      type: 'tool',
+      name: 'run_command',
+      status: 'completed',
+      view: {
+        target: `git add ${'x'.repeat(160)} ${tail}`,
+        args: [],
+        facts: ['exit 0'],
+        bytes: 0,
+        hideDuration: true,
+      },
+    };
+    rendered = render(
+      <ThemeProvider>
+        <Transcript items={[item]} />
+      </ThemeProvider>,
+    );
+    Object.defineProperty(rendered.stdout, 'columns', {
+      configurable: true,
+      value: 40,
+    });
+    rendered.stdout.emit('resize');
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).toContain('run_command git add');
+    expect(frame).toContain(tail);
+  });
+
+  test('hides duplicate tool activity while approval is pending', async () => {
+    rendered = render(
+      <ThemeProvider>
+        <Box flexDirection='column' rowGap={1}>
+          <Chat
+            chat={{
+              completed: [],
+              active: null,
+              activity: {
+                type: 'tool',
+                name: 'run_command',
+                callId: 'call-command',
+                target: 'git status',
+                args: [],
+                startedAt: performance.now(),
+                hideDuration: true,
+              },
+            }}
+            hideActivity
+          />
+          <Approval
+            request={{
+              id: 1,
+              title: 'Would you like to run this command?',
+              detail: 'git status',
+            }}
+            cwd='/workspace'
+            canApprove
+          />
+        </Box>
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    const frame = rendered.lastFrame() ?? '';
+    expect(frame).not.toContain('run_command git status');
+    expect(frame).toContain('Would you like to run this command?');
+    expect(frame).toContain('git status · /workspace');
   });
 
   test('renders all user message statuses', async () => {
@@ -281,7 +435,7 @@ describe('Chat', () => {
     expect(rendered.lastFrame()).toContain('⠋ independent message');
   });
 
-  test('adds top spacing to user messages', async () => {
+  test('uses internal padding without external user margins', async () => {
     rendered = render(
       <ThemeProvider>
         <User content='spaced message' status='completed' />
@@ -291,7 +445,67 @@ describe('Chat', () => {
 
     const lines = (rendered.lastFrame() ?? '').split('\n');
     const messageLine = lines.findIndex(line => line.includes('✓ spaced message'));
-    expect(messageLine).toBe(2);
+    expect(messageLine).toBe(1);
+  });
+
+  test('uses one blank line between conversation blocks', async () => {
+    const items: ChatEntry[] = [
+      {
+        id: 'assistant',
+        type: 'assistant',
+        content: '正文',
+        refusal: false,
+      },
+      {
+        id: 'tool-1',
+        type: 'tool',
+        name: 'run_command',
+        status: 'completed',
+        view: {
+          target: 'git status',
+          args: [],
+          facts: ['exit 0'],
+          bytes: 0,
+          hideDuration: true,
+        },
+      },
+      {
+        id: 'tool-2',
+        type: 'tool',
+        name: 'read_file',
+        status: 'completed',
+        view: {
+          target: 'src/index.ts',
+          args: [],
+          facts: [],
+          bytes: 0,
+          hideDuration: true,
+        },
+      },
+      {
+        id: 'assistant-2',
+        type: 'assistant',
+        content: '继续',
+        refusal: false,
+      },
+    ];
+    rendered = render(
+      <ThemeProvider>
+        <Transcript items={items} />
+      </ThemeProvider>,
+    );
+    await renderTicks();
+
+    expect(rendered.lastFrame()?.split('\n')).toEqual([
+      '  正文',
+      '',
+      '  run_command git status',
+      '  exit 0',
+      '',
+      '  read_file src/index.ts',
+      '',
+      '  继续',
+    ]);
   });
 
   test('renders tool failures and notice levels', async () => {

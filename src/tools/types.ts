@@ -31,11 +31,27 @@ export interface ToolDisplay {
   facts?(input: ToolDisplayInput): readonly string[];
   diff?(input: ToolDisplayInput): ToolDiff | undefined;
   hideArgs?: readonly string[];
+  hideDuration?: boolean;
 }
 
 export interface ToolRequirement {
   command: string;
   name?: string;
+}
+
+export interface ToolApprovalRequest {
+  title: string;
+  detail?: string;
+}
+
+export type ToolApprovalHandler = (
+  request: ToolApprovalRequest,
+  signal: AbortSignal,
+) => Promise<boolean>;
+
+export interface ToolExecutionContext {
+  onDurationStart?(): void;
+  onDurationEnd?(durationMs: number): void;
 }
 
 export interface Tool {
@@ -44,7 +60,11 @@ export interface Tool {
   parameters: Record<string, unknown>;
   requirements?: readonly ToolRequirement[];
   display?: ToolDisplay;
-  execute(args: unknown, signal: AbortSignal): Promise<string | ToolResult>;
+  execute(
+    args: unknown,
+    signal: AbortSignal,
+    context?: ToolExecutionContext,
+  ): Promise<string | ToolResult>;
 }
 
 export interface ToolDefinition<T extends z.ZodObject> {
@@ -57,5 +77,6 @@ export interface ToolDefinition<T extends z.ZodObject> {
   execute(
     args: z.output<T>,
     signal: AbortSignal,
+    context: ToolExecutionContext,
   ): Promise<string | ToolResult>;
 }

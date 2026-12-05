@@ -1,6 +1,7 @@
 import type { QueueBlock } from '@/agent/admission.ts';
 import type { AgentEvent } from '@/run/types.ts';
 import type { SettingsState } from '@/settings/types.ts';
+import type { ToolApprovalRequest } from '@/tools/types.ts';
 
 export type Panel =
   | { type: 'model' }
@@ -11,6 +12,10 @@ export type Panel =
 export interface QueuedMessage {
   id: number;
   content: string;
+}
+
+export interface ApprovalRequest extends ToolApprovalRequest {
+  id: number;
 }
 
 export type NoticeLevel = 'info' | 'warning' | 'error';
@@ -38,6 +43,10 @@ export type AppEvent =
     type: 'notice';
     level: NoticeLevel;
     message: string;
+  }
+  | {
+    type: 'approval';
+    request: ApprovalRequest | null;
   }
   | {
     type: 'inputQueue';

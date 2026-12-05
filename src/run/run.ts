@@ -462,6 +462,20 @@ export class Run {
           tools: this.#tools,
           call,
           signal: this.signal,
+          onDurationStart: () => {
+            this.#emit({
+              type: 'toolDurationStart',
+              call: structuredClone(call),
+              startedAt: performance.now(),
+            });
+          },
+          onDurationEnd: durationMs => {
+            this.#emit({
+              type: 'toolDurationEnd',
+              call: structuredClone(call),
+              durationMs,
+            });
+          },
         });
         durationMs = Math.max(
           0,

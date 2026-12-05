@@ -3,6 +3,13 @@ import type {
   ToolDiff,
   ToolDiffLine,
 } from '@/tools/types.ts';
+import {
+  lineBreakCount,
+  splitTextLines,
+  stripLineEnding,
+} from './textLines.ts';
+
+export { lineBreakCount } from './textLines.ts';
 
 const MAX_DIFF_LINES = 12;
 const MAX_EDIT_LENGTH = 2_000;
@@ -109,7 +116,7 @@ function changesToEdits(
   let oldIndex = 0;
   let newIndex = 0;
   for (const change of changes) {
-    for (const line of splitLines(change.value)) {
+    for (const line of splitTextLines(change.value)) {
       const text = stripLineEnding(line);
       if (change.added) {
         edits.push({ kind: 'added', newIndex, text });
@@ -134,12 +141,12 @@ function changesToEdits(
 
 function fallbackChanges(oldText: string, newText: string): LineEdit[] {
   return [
-    ...splitLines(oldText).map((line, oldIndex): LineEdit => ({
+    ...splitTextLines(oldText).map((line, oldIndex): LineEdit => ({
       kind: 'removed',
       oldIndex,
       text: stripLineEnding(line),
     })),
-    ...splitLines(newText).map((line, newIndex): LineEdit => ({
+    ...splitTextLines(newText).map((line, newIndex): LineEdit => ({
       kind: 'added',
       newIndex,
       text: stripLineEnding(line),
@@ -184,10 +191,6 @@ function trimContext(edits: readonly LineEdit[]): LineEdit[] {
   ));
 }
 
-export function lineBreakCount(text: string): number {
-  return [...text.matchAll(/\r\n|\r|\n/g)].length;
-}
-
 export function lineNumberAt(text: string, index: number): number {
   return lineBreakCount(text.slice(0, index)) + 1;
 }
@@ -209,12 +212,4 @@ export function limitDiffLine(text: string): {
     text: `${text.slice(0, end)}${marker}`,
     truncated: true,
   };
-}
-
-function splitLines(text: string): string[] {
-  return text.match(/[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+$/gu) ?? [];
-}
-
-function stripLineEnding(line: string): string {
-  return line.replace(/(?:\r\n|\r|\n)$/u, '');
 }
