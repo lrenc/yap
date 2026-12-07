@@ -32,8 +32,7 @@ export function readDirectoryTool(
 
   return defineTool({
     name: 'read_directory',
-    description:
-      `List the direct entries of one directory, sorted alphabetically. Use this to inspect file and directory names; it does not read file contents. Does not recurse. Includes dotfiles, and directory names end with "/". Returns at most ${MAX_ENTRIES} entries or ${MAX_OUTPUT_BYTES / 1024} KiB.`,
+    description: `List the direct entries of one directory, sorted alphabetically. Use this to inspect file and directory names; it does not read file contents. Does not recurse. Includes dotfiles, and directory names end with "/". Returns at most ${MAX_ENTRIES} entries or ${MAX_OUTPUT_BYTES / 1024} KiB.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.nullable().describe(
         'Directory path, relative to the workspace or absolute; supports ~. Pass null for the workspace root.',

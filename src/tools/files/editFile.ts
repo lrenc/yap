@@ -100,12 +100,12 @@ export function editFileTool(directory = process.cwd()): Tool {
         return detailDiff(details);
       },
       facts({ details }) {
-        const replacements = numberDetail(details, 'replacements');
         const firstLine = numberDetail(details, 'firstLine');
+        const replacements = numberDetail(details, 'replacements');
         const lastLine = numberDetail(details, 'lastLine');
         if (
-          replacements === undefined
-          || firstLine === undefined
+          firstLine === undefined
+          || replacements === undefined
           || lastLine === undefined
         ) {
           return [];
@@ -140,10 +140,7 @@ export function editFileTool(directory = process.cwd()): Tool {
         throw new Error('new_text must differ from old_text');
       }
 
-      const {
-        target,
-        info,
-      } = await resolveFile(directory, path, 'edit_file');
+      const { target, info } = await resolveFile(directory, path, 'edit_file');
       signal.throwIfAborted();
       if (!info.isFile()) {
         throw new Error('Path must be a file');
@@ -194,8 +191,7 @@ export function editFileTool(directory = process.cwd()): Tool {
       const firstMatch = selected[0]!;
       const lastMatch = selected[selected.length - 1]!;
       const firstLine = lineNumberAt(content, firstMatch);
-      const lastLine = lineNumberAt(content, lastMatch)
-        + lineBreakCount(old_text);
+      const lastLine = lineNumberAt(content, lastMatch) + lineBreakCount(old_text);
       const unit = selected.length === 1 ? 'replacement' : 'replacements';
       const location = firstLine === lastLine
         ? `line ${firstLine}`

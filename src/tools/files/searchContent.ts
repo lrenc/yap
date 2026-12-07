@@ -287,8 +287,7 @@ export function searchContentTool(directory = process.cwd()): Tool {
 
   return defineTool({
     name: 'search_content',
-    description:
-      `Search file contents by pattern under a file or directory using ripgrep. Use this when the matching path or line is unknown. Does not search file names. Directories are searched recursively, with optional glob filtering, and respect ignore files. Returns at most ${DEFAULT_LIMIT} matching lines, ${MAX_OUTPUT_BYTES / 1024} KiB, or ${MAX_LINE_CHARS} characters per line.`,
+    description: `Search file contents by pattern under a file or directory using ripgrep. Use this when the matching path or line is unknown. Does not search file names. Directories are searched recursively, with optional glob filtering, and respect ignore files. Returns at most ${DEFAULT_LIMIT} matching lines, ${MAX_OUTPUT_BYTES / 1024} KiB, or ${MAX_LINE_CHARS} characters per line.`,
     requirements: [{ command: 'rg', name: 'ripgrep' }],
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.nullable().describe(
