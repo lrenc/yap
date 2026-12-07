@@ -143,7 +143,7 @@ describe('App runtime', () => {
     });
     const ui = observe(app);
     await app.start();
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
 
     app.submit('hello');
     await app.whenIdle();
@@ -225,7 +225,7 @@ describe('App runtime', () => {
     });
     const ui = observe(app);
     await app.start();
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
 
     app.submit('run the command');
     await waitFor(() => ui.state.approval !== null);
@@ -281,7 +281,7 @@ describe('App runtime', () => {
     });
     const ui = observe(app);
     await app.start();
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
 
     app.submit('run the command');
     await waitFor(() => ui.state.approval !== null);

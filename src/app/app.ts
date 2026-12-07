@@ -50,8 +50,8 @@ export class App {
   models: Model[];
   tools: Tool[];
   results: ToolResultStore;
-  #settings: SettingsStore;
-  #prompts: PromptStore;
+  readonly settings: SettingsStore;
+  readonly prompts: PromptStore;
   #agent: Agent;
   #admitRun: RunAdmission;
   #listeners = new Set<Listener>();
@@ -96,19 +96,19 @@ export class App {
           this.#requestApproval(request, signal)
         ),
       });
-    this.#settings = options.settings ?? new SettingsStore(
+    this.settings = options.settings ?? new SettingsStore(
       options.directory,
       this.models,
     );
-    this.#prompts = options.prompts ?? new PromptStore(
-      join(this.#settings.directory, 'prompts'),
+    this.prompts = options.prompts ?? new PromptStore(
+      join(this.settings.directory, 'prompts'),
     );
     this.#agent = new Agent({
       cwd: this.cwd,
       models: this.models,
-      settings: this.#settings,
+      settings: this.settings,
       tools: this.tools,
-      prompts: this.#prompts,
+      prompts: this.prompts,
       ...(options.clients ? { clients: options.clients } : {}),
       onNotice: (message, level) => (
         this.#notice(message, level)
@@ -117,7 +117,7 @@ export class App {
     this.#admitRun = options.admitRun ?? (
       context => this.#agent.admit(context)
     );
-    this.#settings.subscribe(state => {
+    this.settings.subscribe(state => {
       this.#emit({ type: 'settings', state });
       this.#reportWarnings();
       if (this.#blocked) {
@@ -153,7 +153,7 @@ export class App {
 
   #settingsEnabledTools() {
     try {
-      const disabled = this.#settings.state.disabledTools;
+      const disabled = this.settings.state.disabledTools;
       return this.tools.filter(tool => !disabled.has(tool.name));
     } catch {
       return this.tools;
@@ -181,7 +181,7 @@ export class App {
    * 初始化设置、Prompt 和就绪状态
    */
   async #initialize() {
-    await this.#settings.load();
+    await this.settings.load();
     this.#emit({ type: 'initialized' });
     await this.#checkRequirements();
     await this.#agent.prepare();
@@ -260,79 +260,13 @@ export class App {
   }
 
   /**
-   * 保存当前模型选择
-   */
-  setModel(modelId: string) {
-    return this.#settings.setModel(modelId);
-  }
-
-  /**
-   * 保存指定模型的推理强度
-   */
-  setReasoningEffort(
-    modelId: string,
-    effort: string | undefined,
-  ) {
-    return this.#settings.setReasoningEffort(modelId, effort);
-  }
-
-  /**
-   * 保存指定提供者的 API Key
-   */
-  setApiKey(providerId: string, apiKey: string) {
-    return this.#settings.setApiKey(providerId, apiKey);
-  }
-
-  /**
-   * 清除指定提供者的 API Key
-   */
-  clearApiKey(providerId: string) {
-    return this.#settings.clearApiKey(providerId);
-  }
-
-  /**
-   * 保存当前选中的 Prompt
-   */
-  setActivePrompt(name: string | undefined) {
-    return this.#settings.setPrompt(name);
-  }
-
-  /**
-   * 创建新的 Prompt
-   */
-  createPrompt(name: string, content: string) {
-    return this.#prompts.create(name, content);
-  }
-
-  /**
-   * 更新已有的 Prompt
-   */
-  updatePrompt(name: string, content: string) {
-    return this.#prompts.update(name, content);
-  }
-
-  /**
    * 删除 Prompt，并在需要时恢复默认 Prompt
    */
   async deletePrompt(name: string) {
-    await this.#prompts.delete(name);
-    if (this.#settings.state.prompt === name) {
-      await this.#settings.setPrompt(undefined);
+    await this.prompts.delete(name);
+    if (this.settings.state.prompt === name) {
+      await this.settings.setPrompt(undefined);
     }
-  }
-
-  /**
-   * 列出可用的 Prompt 名称
-   */
-  listPrompts() {
-    return this.#prompts.list();
-  }
-
-  /**
-   * 读取指定 Prompt 的内容
-   */
-  readPrompt(name: string) {
-    return this.#prompts.read(name);
   }
 
   /**
@@ -342,7 +276,7 @@ export class App {
     if (!this.tools.some(tool => tool.name === name)) {
       throw new Error(`Unknown tool: ${name}`);
     }
-    await this.#settings.setToolEnabled(name, enabled);
+    await this.settings.setToolEnabled(name, enabled);
     await this.#checkRequirements();
   }
 
@@ -701,7 +635,7 @@ export class App {
    * 发布尚未报告过的设置警告
    */
   #reportWarnings() {
-    for (const warning of this.#settings.warnings) {
+    for (const warning of this.settings.warnings) {
       if (!this.#reportedWarnings.has(warning)) {
         this.#reportedWarnings.add(warning);
         this.#notice(warning, 'warning');
@@ -819,7 +753,7 @@ export class App {
     try {
       send({
         type: 'settings',
-        state: this.#settings.state,
+        state: this.settings.state,
       });
     } catch { }
     send({

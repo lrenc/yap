@@ -217,7 +217,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('API key is not configured') === false
     ));
@@ -290,7 +290,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('API key is not configured') === false
     ));
@@ -332,7 +332,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('API key is not configured') === false
     ));
@@ -381,7 +381,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('API key is not configured') === false
     ));
@@ -453,7 +453,7 @@ describe('Terminal', () => {
     await waitFor(() => (
       rendered?.lastFrame()?.includes('› Ask anything...') === true
     ));
-    await app.setApiKey('deepseek', 'test-key');
+    await app.settings.setApiKey('deepseek', 'test-key');
     await waitFor(() => (
       rendered?.lastFrame()?.includes('API key is not configured') === false
     ));

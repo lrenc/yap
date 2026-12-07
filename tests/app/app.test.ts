@@ -27,7 +27,7 @@ describe('App', () => {
     expect(ui.state.panel).toEqual({ type: 'config' });
     expect(ui.state.settings?.model.id).toBe('deepseek-flash');
 
-    await app.setReasoningEffort('deepseek-flash', 'low');
+    await app.settings.setReasoningEffort('deepseek-flash', 'low');
     expect(ui.state.settings?.reasoningEffort).toBe('low');
   });
 
@@ -47,13 +47,13 @@ describe('App', () => {
     const app = new App({ directory: root });
     const ui = observe(app);
     await app.start();
-    await app.createPrompt('review', 'Review carefully');
-    await app.setActivePrompt('review');
+    await app.prompts.create('review', 'Review carefully');
+    await app.settings.setPrompt('review');
 
     await app.deletePrompt('review');
 
     expect(ui.state.settings?.prompt).toBeUndefined();
-    expect(await app.listPrompts()).toEqual([]);
+    expect(await app.prompts.list()).toEqual([]);
   });
 
   test('publishes settings warnings', async () => {
@@ -320,14 +320,14 @@ describe('App', () => {
     const app = new App({ directory: root });
     const ui = observe(app);
     await app.start();
-    await app.createPrompt('review', 'review');
-    await app.createPrompt('other', 'other');
-    await app.setActivePrompt('review');
+    await app.prompts.create('review', 'review');
+    await app.prompts.create('other', 'other');
+    await app.settings.setPrompt('review');
 
     await app.deletePrompt('other');
 
     expect(ui.state.settings?.prompt).toBe('review');
-    expect(await app.listPrompts()).toEqual(['review']);
+    expect(await app.prompts.list()).toEqual(['review']);
   });
 });
 

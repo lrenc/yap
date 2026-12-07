@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box,
   Text,
@@ -140,12 +134,6 @@ export default function Terminal({
     1,
     footerRows - PANEL_CHROME_ROWS - (state ? 2 : 0),
   );
-  const prompt = useMemo(() => ({
-    list: () => app.listPrompts(),
-    read: (name: string) => app.readPrompt(name),
-    create: (name: string, text: string) => app.createPrompt(name, text),
-    update: (name: string, text: string) => app.updatePrompt(name, text),
-  }), [app]);
   const key = state?.apiKeyStatuses[state.model.providerId];
   const contextWindow = state?.model.contextWindow ?? 0;
   const contextPercent = contextWindow > 0
@@ -285,7 +273,7 @@ export default function Terminal({
         <ModelPanel
           models={app.models}
           current={state?.model.id ?? app.models[0]?.id ?? ''}
-          onSave={id => app.setModel(id)}
+          onSave={id => app.settings.setModel(id)}
           onClose={() => app.close()}
         />
       );
@@ -299,14 +287,14 @@ export default function Terminal({
           model={state.model}
           reasoningEffort={state.reasoningEffort}
           status={key ?? 'missing'}
-          onSaveApiKey={value => app.setApiKey(
+          onSaveApiKey={value => app.settings.setApiKey(
             state.model.providerId,
             value,
           )}
-          onClearApiKey={() => app.clearApiKey(
+          onClearApiKey={() => app.settings.clearApiKey(
             state.model.providerId,
           )}
-          onSaveReasoningEffort={effort => app.setReasoningEffort(
+          onSaveReasoningEffort={effort => app.settings.setReasoningEffort(
             state.model.id,
             effort,
           )}
@@ -319,8 +307,8 @@ export default function Terminal({
         <PromptPanel
           current={state?.prompt}
           maxRows={panelRows}
-          prompts={prompt}
-          onSelect={name => app.setActivePrompt(name)}
+          prompts={app.prompts}
+          onSelect={name => app.settings.setPrompt(name)}
           onDelete={name => app.deletePrompt(name)}
           onClose={() => app.close()}
         />
