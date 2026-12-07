@@ -269,4 +269,41 @@ describe('Agent', () => {
     expect(requests[0]?.reasoning).toBeUndefined();
     expect(requests[1]?.reasoning).toEqual({ effort: 'high' });
   });
+
+  test('combines persisted and runtime unavailable tools', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-tools-'));
+    const settings = new SettingsStore(root, catalog);
+    const requests: ResponseCreateParams[] = [];
+    await settings.load();
+    await settings.setApiKey('test', 'secret');
+    await settings.setToolEnabled('persisted', false);
+    const createTool = (name: string): Tool => ({
+      name,
+      description: name,
+      parameters: { type: 'object' },
+      async execute() {
+        return name;
+      },
+    });
+    const client = createClient(requests);
+    const agent = new Agent({
+      settings,
+      models: catalog,
+      tools: [
+        createTool('persisted'),
+        createTool('runtime'),
+        createTool('enabled'),
+      ],
+      clients: {
+        async getModel() {
+          return agentModel(client);
+        },
+      },
+    });
+    agent.setUnavailableTools(['runtime']);
+
+    await collect(agent.runStream('hello').stream);
+
+    expect(requests[0]?.tools?.map(tool => tool.name)).toEqual(['enabled']);
+  });
 });

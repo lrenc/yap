@@ -36,7 +36,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={['read_directory']}
+          disabled={new Set(['read_directory'])}
           onToggle={async () => {}}
           onClose={() => {}}
         />
@@ -57,7 +57,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={[]}
+          disabled={new Set()}
           onToggle={async (name, enabled) => {
             toggled.push([name, enabled]);
           }}
@@ -85,7 +85,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={['read_file']}
+          disabled={new Set(['read_file'])}
           onToggle={async (name, enabled) => {
             toggled.push([name, enabled]);
           }}
@@ -109,7 +109,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={[]}
+          disabled={new Set()}
           unavailable={['read_directory']}
           onToggle={async (name, enabled) => {
             toggled.push([name, enabled]);
@@ -146,7 +146,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={[]}
+          disabled={new Set()}
           onToggle={async () => {
             throw new Error('cannot save tool state');
           }}
@@ -173,7 +173,7 @@ describe('ToolsPanel', () => {
       <ThemeProvider>
         <ToolsPanel
           tools={tools}
-          disabled={[]}
+          disabled={new Set()}
           onToggle={async () => {}}
           onClose={() => {
             closed += 1;

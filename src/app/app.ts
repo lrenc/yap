@@ -162,13 +162,12 @@ export class App {
   }
 
   #settingsEnabledTools(): readonly Tool[] {
-    let disabled: ReadonlySet<string>;
     try {
-      disabled = new Set(this.#settings.state.disabledTools);
+      const disabled = this.#settings.state.disabledTools;
+      return this.tools.filter(tool => !disabled.has(tool.name));
     } catch {
-      disabled = new Set();
+      return this.tools;
     }
-    return this.tools.filter(tool => !disabled.has(tool.name));
   }
 
   /**

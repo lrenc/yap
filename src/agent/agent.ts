@@ -189,10 +189,10 @@ export class Agent {
     signal.throwIfAborted();
     const state = this.#settings.state;
     const modelId = state.model.id;
-    const disabled = new Set([
-      ...state.disabledTools,
-      ...this.#unavailableTools,
-    ]);
+    const disabled = new Set(state.disabledTools);
+    for (const name of this.#unavailableTools) {
+      disabled.add(name);
+    }
     const tools = this.tools.filter(tool => !disabled.has(tool.name));
     const content = await this.#loadPrompt(state.prompt, signal);
     signal.throwIfAborted();

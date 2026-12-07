@@ -45,6 +45,7 @@ describe('settings store', () => {
     await store.setReasoningEffort('glm-5.4', 'low');
     await store.setApiKey('zhipu', ' test-key ');
 
+    expect(store.getApiKey('zhipu')).toBe('test-key');
     const next = new SettingsStore(root);
     await next.load();
 
@@ -52,10 +53,53 @@ describe('settings store', () => {
     expect(next.state.reasoningEffort).toBe('low');
     expect(next.state.apiKeyStatuses.zhipu).toBe('configured');
     expect(next.getApiKey('zhipu')).toBe('test-key');
+    const secret = JSON.parse(
+      await fs.readFile(join(root, 'secrets.json'), 'utf8'),
+    );
+    expect(secret.providers.zhipu.apiKey).toBe('test-key');
     expect((await fs.stat(join(root, 'config.json'))).mode & 0o777)
       .toBe(0o600);
     expect((await fs.stat(join(root, 'secrets.json'))).mode & 0o777)
       .toBe(0o600);
+  });
+
+  test('loads canonical values and writes the canonical schema output', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
+    const configPath = join(root, 'config.json');
+    const secretPath = join(root, 'secrets.json');
+    await fs.writeFile(configPath, JSON.stringify({
+      version: 1,
+      activeModelId: 'deepseek-flash',
+      modelSettings: {},
+      disabledTools: [
+        ' read_file ',
+        'read_directory',
+        'read_file',
+      ],
+    }));
+    await fs.writeFile(secretPath, JSON.stringify({
+      version: 1,
+      providers: {
+        deepseek: { apiKey: '  loaded-key  ' },
+      },
+    }));
+
+    const store = new SettingsStore(root);
+    await store.load();
+
+    expect([...store.state.disabledTools]).toEqual([
+      'read_directory',
+      'read_file',
+    ]);
+    expect(store.getApiKey('deepseek')).toBe('loaded-key');
+    expect(JSON.parse(await fs.readFile(configPath, 'utf8')).disabledTools)
+      .toEqual([' read_file ', 'read_directory', 'read_file']);
+
+    await store.setToolEnabled(' read_directory ', true);
+
+    const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+    expect(config.disabledTools).toEqual(['read_file']);
+    expect([...store.state.disabledTools]).toEqual(['read_file']);
   });
 
   test('clears an API key', async () => {
@@ -79,10 +123,10 @@ describe('settings store', () => {
     await store.setToolEnabled('read_file', false);
     await store.setToolEnabled('read_directory', true);
 
-    expect(store.state.disabledTools).toEqual(['read_file']);
+    expect([...store.state.disabledTools]).toEqual(['read_file']);
     const next = new SettingsStore(root);
     await next.load();
-    expect(next.state.disabledTools).toEqual(['read_file']);
+    expect([...next.state.disabledTools]).toEqual(['read_file']);
   });
 
   test('requires loading before exposes state or mutations', async () => {
@@ -127,6 +171,25 @@ describe('settings store', () => {
       .rejects.toThrow('API key must not be empty');
     await expect(store.clearApiKey('missing'))
       .rejects.toThrow('Unknown provider: missing');
+  });
+
+  test('keeps in-memory state unchanged when a write fails', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
+    const store = new SettingsStore(root);
+    await store.load();
+    const configPath = join(root, 'config.json');
+    const secretPath = join(root, 'secrets.json');
+    await fs.mkdir(configPath);
+    await fs.mkdir(secretPath);
+
+    await expect(store.setModel('deepseek-v4-pro'))
+      .rejects.toThrow(`Cannot save settings ${configPath}`);
+    await expect(store.setApiKey('deepseek', ' test-key '))
+      .rejects.toThrow(`Cannot save secrets ${secretPath}`);
+
+    expect(store.state.model.id).toBe('deepseek-flash');
+    expect(store.state.apiKeyStatuses.deepseek).toBe('missing');
+    expect(store.getApiKey('deepseek')).toBeUndefined();
   });
 
   test('reports malformed configuration and keeps corrupted secrets degraded', async () => {

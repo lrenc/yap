@@ -1,11 +1,18 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { models as defaultModels } from '@/model/models.ts';
-import { isValidName } from '@/prompt/check.ts';
 import { readJson, writeJsonAtom } from '@/utils/file.ts';
 import { ensureDirectory, repairPermissions } from '@/utils/secure.ts';
 import { createState } from './state.ts';
-import { configSchema, secretSchema, type Config, type Secret } from './schema.ts';
+import {
+  apiKeySchema,
+  configSchema,
+  promptNameSchema,
+  secretSchema,
+  toolNameSchema,
+  type Config,
+  type Secret,
+} from './schema.ts';
 import type { Model } from '@/model/types.ts';
 import type { ApiKeyStatus, SettingsListener, SettingsState } from './types.ts';
 
@@ -140,8 +147,7 @@ export class SettingsStore {
    * 获取指定提供者的 API Key
    */
   getApiKey(provider: string): string | undefined {
-    const value = this.#requireSecret().providers[provider]?.apiKey.trim();
-    return value || undefined;
+    return this.#requireSecret().providers[provider]?.apiKey;
   }
 
   /**
@@ -196,8 +202,12 @@ export class SettingsStore {
    */
   setPrompt(name: string | null): Promise<void> {
     return this.#enqueue(async () => {
-      if (name !== null && !isValidName(name)) {
-        throw new Error('Invalid prompt name');
+      if (name !== null) {
+        try {
+          promptNameSchema.parse(name);
+        } catch {
+          throw new Error('Invalid prompt name');
+        }
       }
       const config = this.#requireConfig();
       await this.#saveConfig({
@@ -212,8 +222,10 @@ export class SettingsStore {
    */
   setToolEnabled(name: string, enabled: boolean): Promise<void> {
     return this.#enqueue(async () => {
-      const value = name.trim();
-      if (!value) {
+      let value: string;
+      try {
+        value = toolNameSchema.parse(name);
+      } catch {
         throw new Error('Tool name must not be empty');
       }
       const config = this.#requireConfig();
@@ -225,7 +237,7 @@ export class SettingsStore {
       }
       await this.#saveConfig({
         ...config,
-        disabledTools: [...disabledTools].sort(),
+        disabledTools: [...disabledTools],
       });
     });
   }
@@ -236,8 +248,9 @@ export class SettingsStore {
   setApiKey(provider: string, key: string): Promise<void> {
     return this.#enqueue(async () => {
       this.#checkProvider(provider);
-      const value = key.trim();
-      if (!value) {
+      try {
+        apiKeySchema.parse(key);
+      } catch {
         throw new Error('API key must not be empty');
       }
       const secret = this.#requireSecret();
@@ -245,7 +258,7 @@ export class SettingsStore {
         ...secret,
         providers: {
           ...secret.providers,
-          [provider]: { apiKey: value },
+          [provider]: { apiKey: key },
         },
       });
     });
@@ -273,13 +286,14 @@ export class SettingsStore {
   async #saveConfig(config: Config): Promise<void> {
     await ensureDirectory(this.directory);
     try {
-      await writeJsonAtom(this.configPath, configSchema.parse(config));
+      const canonical = configSchema.parse(config);
+      await writeJsonAtom(this.configPath, canonical);
+      this.#config = canonical;
     } catch (error) {
       throw new Error(`Cannot save settings ${this.configPath}`, {
         cause: error,
       });
     }
-    this.#config = config;
     this.#updateState();
   }
 
@@ -289,13 +303,14 @@ export class SettingsStore {
   async #saveSecret(secret: Secret): Promise<void> {
     await ensureDirectory(this.directory);
     try {
-      await writeJsonAtom(this.secretPath, secretSchema.parse(secret));
+      const canonical = secretSchema.parse(secret);
+      await writeJsonAtom(this.secretPath, canonical);
+      this.#secret = canonical;
     } catch (error) {
       throw new Error(`Cannot save secrets ${this.secretPath}`, {
         cause: error,
       });
     }
-    this.#secret = secret;
     this.#secretFailed = false;
     this.#warnings = this.#warnings.filter(
       item => !item.includes(this.secretPath),
@@ -325,7 +340,7 @@ export class SettingsStore {
     for (const model of this.models) {
       const key = this.#requireSecret()
         .providers[model.providerId]
-        ?.apiKey.trim();
+        ?.apiKey;
       if (this.#secretFailed) {
         keys[model.providerId] = 'error';
       } else if (key) {

@@ -46,6 +46,7 @@ import { useTheme } from './theme/index.ts';
 import type { DraftChangeReason } from './types.ts';
 
 const maxFooter = 16;
+const emptyDisabledTools: ReadonlySet<string> = new Set();
 const approvalDecisions = [
   {
     id: 'allow',
@@ -337,7 +338,7 @@ export default function Terminal({
       return (
         <ToolsPanel
           tools={app.tools}
-          disabled={state?.disabledTools ?? []}
+          disabled={state?.disabledTools ?? emptyDisabledTools}
           unavailable={app.unavailableTools}
           maxRows={panelRows}
           onToggle={(name, enabled) => app.setToolEnabled(name, enabled)}

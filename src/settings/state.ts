@@ -12,13 +12,16 @@ export function createState(
     throw new Error('At least one model is required');
   }
   const model = models.find(item => item.id === config.activeModelId) ?? fallback;
-  const reasoningEffort = config.modelSettings[model.id]?.reasoningEffort;
+  let reasoningEffort = config.modelSettings[model.id]?.reasoningEffort;
+  if (reasoningEffort && !model.reasoningEfforts.includes(reasoningEffort)) {
+    reasoningEffort = undefined;
+  }
 
   return {
     model,
     reasoningEffort,
     prompt: config.activePrompt ?? null,
-    disabledTools: [...new Set(config.disabledTools)].sort(),
+    disabledTools: new Set(config.disabledTools),
     apiKeyStatuses: keys,
   };
 }

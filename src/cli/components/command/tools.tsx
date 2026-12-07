@@ -7,7 +7,7 @@ import Panel, { Status } from './panel.tsx';
 
 interface ToolsProps {
   tools: readonly Tool[];
-  disabled: readonly string[];
+  disabled: ReadonlySet<string>;
   unavailable?: readonly string[];
   maxRows?: number;
   onToggle: (name: string, enabled: boolean) => Promise<void>;
@@ -22,7 +22,6 @@ export default function ToolsPanel({
   onToggle,
   onClose,
 }: ToolsProps) {
-  const disabledSet = new Set(disabled);
   const unavailableSet = new Set(unavailable);
   const [index, setIndex] = useState(() => Math.max(
     0,
@@ -39,7 +38,7 @@ export default function ToolsPanel({
     if (unavailableSet.has(tool.name)) {
       return;
     }
-    const enabled = !disabledSet.has(tool.name);
+    const enabled = !disabled.has(tool.name);
     setError(null);
     await saveLock.run(
       () => onToggle(tool.name, !enabled),
@@ -87,7 +86,7 @@ export default function ToolsPanel({
         maxRows={maxRows}
         items={tools.map(tool => {
           const unavailable = unavailableSet.has(tool.name);
-          const enabled = !disabledSet.has(tool.name) && !unavailable;
+          const enabled = !disabled.has(tool.name) && !unavailable;
           return {
             id: tool.name,
             label: tool.name,

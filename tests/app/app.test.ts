@@ -145,7 +145,7 @@ describe('App', () => {
     ))).toBe(false);
     expect(app.unavailableTools).toEqual(['custom', 'other']);
     expect(app.enabledTools).toEqual([]);
-    expect(ui.state.settings?.disabledTools).toEqual([]);
+    expect(ui.state.settings?.disabledTools).toEqual(new Set());
   });
 
   test('enables and disables known tools dynamically', async () => {
@@ -165,7 +165,7 @@ describe('App', () => {
     expect(app.enabledTools.map(tool => tool.name)).toEqual(available);
     await app.setToolEnabled('read_file', false);
 
-    expect(ui.state.settings?.disabledTools).toEqual(['read_file']);
+    expect(ui.state.settings?.disabledTools).toEqual(new Set(['read_file']));
     expect(app.enabledTools.map(tool => tool.name)).toEqual(
       available.filter(name => name !== 'read_file'),
     );

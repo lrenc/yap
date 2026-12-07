@@ -23,7 +23,8 @@ describe('createState', () => {
     expect(state.model.id).toBe('glm-5.4');
     expect(state.reasoningEffort).toBe('low');
     expect(state.prompt).toBe('review');
-    expect(state.disabledTools).toEqual(['read_file']);
+    expect(state.disabledTools).toBeInstanceOf(Set);
+    expect([...state.disabledTools]).toEqual(['read_file']);
   });
 
   test('leaves missing reasoning effort unset', () => {
@@ -35,7 +36,23 @@ describe('createState', () => {
     expect(state.model).toBe(models[0]!);
     expect(state.reasoningEffort).toBeUndefined();
     expect(state.prompt).toBeNull();
-    expect(state.disabledTools).toEqual([]);
+    expect(state.disabledTools.size).toBe(0);
+  });
+
+  test('ignores a reasoning effort unsupported by the selected model', () => {
+    const state = createState(configSchema.parse({
+      activeModelId: 'deepseek-flash',
+      modelSettings: {
+        'deepseek-flash': {
+          reasoningEffort: 'unsupported',
+        },
+      },
+    }), models, {
+      deepseek: 'missing',
+      zhipu: 'missing',
+    });
+
+    expect(state.reasoningEffort).toBeUndefined();
   });
 
   test('preserves an explicit effort equal to the model default', () => {

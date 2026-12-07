@@ -32,6 +32,21 @@ describe('settings schema', () => {
     });
   });
 
+  test('normalizes disabled tool names into a unique sorted array', () => {
+    const value = configSchema.parse({
+      disabledTools: [
+        ' read_file ',
+        'read_directory',
+        'read_file',
+      ],
+    });
+
+    expect(value.disabledTools).toEqual([
+      'read_directory',
+      'read_file',
+    ]);
+  });
+
   test('rejects unknown fields and malformed tool names', () => {
     expect(() => configSchema.parse({
       unknown: true,
@@ -42,6 +57,32 @@ describe('settings schema', () => {
     expect(() => configSchema.parse({
       activePrompt: 42,
     })).toThrow();
+    expect(() => configSchema.parse({
+      activePrompt: '../bad',
+    })).toThrow();
+  });
+
+  test('rejects empty reasoning effort and API keys', () => {
+    expect(() => configSchema.parse({
+      modelSettings: {
+        model: { reasoningEffort: '' },
+      },
+    })).toThrow();
+    expect(() => secretSchema.parse({
+      providers: {
+        deepseek: { apiKey: ' ' },
+      },
+    })).toThrow();
+  });
+
+  test('normalizes API keys', () => {
+    const value = secretSchema.parse({
+      providers: {
+        deepseek: { apiKey: '  secret-key  ' },
+      },
+    });
+
+    expect(value.providers.deepseek?.apiKey).toBe('secret-key');
   });
 
   test('rejects unknown provider secret fields', () => {

@@ -6,7 +6,7 @@ export interface SettingsState {
   model: Model;
   reasoningEffort: string | undefined;
   prompt: string | null;
-  disabledTools: readonly string[];
+  disabledTools: ReadonlySet<string>;
   apiKeyStatuses: Readonly<Record<string, ApiKeyStatus>>;
 }
 
