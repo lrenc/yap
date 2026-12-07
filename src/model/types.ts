@@ -1,8 +1,4 @@
-import type {
-  ResponseCreateParams,
-  ResponsesClient,
-  ResponsesAdapter,
-} from './api/responses/types.ts';
+import type { ResponseCreateParams, ResponsesClient, ResponsesAdapter } from './api/responses/types.ts';
 
 export type ApiName = 'responses';
 

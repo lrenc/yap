@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { parseMarkdown } from '@/cli/components/markdown/parse.ts';
-import {
-  appendMarkdown,
-  finishMarkdown,
-  startMarkdown,
-} from '@/cli/components/markdown/stream.ts';
+import { appendMarkdown, finishMarkdown, startMarkdown } from '@/cli/components/markdown/stream.ts';
 
 describe('Markdown stream', () => {
   test('reparses only the last top-level block', () => {

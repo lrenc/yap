@@ -1,12 +1,7 @@
 import { memo } from 'react';
 import { Box, Text, useWindowSize } from 'ink';
 import info from '@package.json' with { type: 'json' };
-import {
-  isAppleTerminal,
-  isDumbTerminal,
-  isMacOS,
-  isWindows,
-} from '@/utils/env.ts';
+import { isAppleTerminal, isDumbTerminal, isMacOS, isWindows } from '@/utils/env.ts';
 import { useTheme } from '@/cli/theme/index.ts';
 import Logo from '@/cli/components/logo/index.tsx';
 

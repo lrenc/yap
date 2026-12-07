@@ -1,10 +1,11 @@
-import type { EventEmitter } from 'node:events';
 import { useCallback } from 'react';
 import { Box, Text } from 'ink';
 import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
-import { Scroller, type ScrollPosition } from '@/cli/components/scroller/index.tsx';
+import { Scroller } from '@/cli/components/scroller/index.tsx';
 import { sanitizeText } from '@/cli/sanitize.ts';
 import { useTheme } from '@/cli/theme/index.ts';
+import type { EventEmitter } from 'node:events';
+import type { ScrollPosition } from '@/cli/components/scroller/index.tsx';
 import type { ApprovalRequest } from '@/app/types.ts';
 
 export default function Approval({

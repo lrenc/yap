@@ -2,9 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { Box, Text } from 'ink';
 import { render } from 'ink-testing-library';
-import Input, {
-  type InputProps,
-} from '@/cli/components/input/index.tsx';
+import Input from '@/cli/components/input/index.tsx';
+import type { InputProps } from '@/cli/components/input/index.tsx';
 import type { DraftChangeReason } from '@/cli/types.ts';
 
 describe('Input', () => {

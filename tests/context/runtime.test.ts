@@ -1,16 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Run } from '@/run/run.ts';
 import { History } from '@/run/history.ts';
-import type {
-  ResponsesClient,
-  ResponseCreateParams,
-  ResponsesResponse,
-  ResponseStreamEvent,
-} from '@/model/api/responses/types.ts';
-import type {
-  AgentEvent,
-  RunConfigSnapshot,
-} from '@/run/types.ts';
+import type { ResponsesClient, ResponseCreateParams, ResponsesResponse, ResponseStreamEvent } from '@/model/api/responses/types.ts';
+import type { AgentEvent, RunConfigSnapshot } from '@/run/types.ts';
 
 function response(
   id: string,

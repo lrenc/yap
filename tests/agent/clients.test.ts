@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ClientFactory } from '@/agent/clients.ts';
 import { models } from '@/model/models.ts';
-import type { Model } from '@/model/types.ts';
 import { SettingsStore } from '@/settings/store.ts';
+import type { Model } from '@/model/types.ts';
 
 describe('ClientFactory', () => {
   let root: string | undefined;

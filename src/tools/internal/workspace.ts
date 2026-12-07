@@ -1,8 +1,4 @@
-import {
-  lstat,
-  realpath,
-  stat,
-} from 'node:fs/promises';
+import { lstat, realpath, stat } from 'node:fs/promises';
 import {
   basename,
   dirname,
@@ -11,8 +7,8 @@ import {
   relative,
   sep,
 } from 'node:path';
-import type { Stats } from 'node:fs';
 import { pathResolver } from './path.ts';
+import type { Stats } from 'node:fs';
 
 export interface FileTarget {
   root: string;

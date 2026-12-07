@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import {
-  isValidContent,
-  isValidName,
-} from '@/prompt/validate.ts';
+import { isValidContent, isValidName } from '@/prompt/validate.ts';
 import useLock from '@/cli/hooks/useLock.ts';
 import { useTheme } from '@/cli/theme/index.ts';
 import Input from '@/cli/components/input/index.tsx';

@@ -17,11 +17,7 @@ import { join } from 'node:path';
 import { runCommandTool } from '@/tools/commands/runCommand.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import { ToolResultStore } from '@/tools/results/store.ts';
-import type {
-  ToolApprovalHandler,
-  ToolApprovalRequest,
-  ToolResult,
-} from '@/tools/types.ts';
+import type { ToolApprovalHandler, ToolApprovalRequest, ToolResult } from '@/tools/types.ts';
 import type { ToolResultArtifact } from '@/tools/results/types.ts';
 
 describe('runCommandTool', () => {

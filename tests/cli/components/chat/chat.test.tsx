@@ -11,9 +11,9 @@ import {
 import { formatToolDetails } from '@/cli/components/chat/toolCall.tsx';
 import Approval from '@/cli/components/approval/index.tsx';
 import { sanitizeText } from '@/cli/sanitize.ts';
-import type { ChatEntry, ChatState } from '@/cli/state/chat.ts';
 import { darkTheme } from '@/cli/theme/dark.ts';
 import { ThemeProvider } from '@/cli/theme/index.ts';
+import type { ChatEntry, ChatState } from '@/cli/state/chat.ts';
 
 describe('Chat', () => {
   let rendered: ReturnType<typeof render> | null = null;

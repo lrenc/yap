@@ -1,26 +1,14 @@
-import {
-  Health,
-  STALLED_INSTRUCTIONS,
-} from './health.ts';
-import {
-  buildRequest,
-  captureRequest,
-  captureRunConfig,
-} from './request.ts';
+import { Health, STALLED_INSTRUCTIONS } from './health.ts';
+import { buildRequest, captureRequest, captureRunConfig } from './request.ts';
 import { compact } from '@/context/compaction/compact.ts';
-import {
-  getCompactionBudget,
-  type CompactionBudget,
-} from '@/context/compaction/budget.ts';
-import {
-  estimateText,
-  usageTokens,
-} from '@/context/usage/estimates.ts';
+import { getCompactionBudget } from '@/context/compaction/budget.ts';
+import { estimateText, usageTokens } from '@/context/usage/estimates.ts';
 import { functionCalls, responseText } from './response.ts';
 import { RunStream } from './stream.ts';
 import { executeTool } from './toolCall.ts';
 import { captureToolSummary } from './toolSummary.ts';
 import { History } from './history.ts';
+import type { CompactionBudget } from '@/context/compaction/budget.ts';
 import type {
   FunctionCall,
   ResponseCreateParams,
@@ -33,8 +21,6 @@ import type { Tool } from '@/tools/types.ts';
 import type {
   RunConfigResolver,
   RunConfigSnapshot,
-} from './types.ts';
-import type {
   AgentEvent,
   AgentResult,
   AgentTextPart,

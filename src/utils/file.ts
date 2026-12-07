@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import fs, { type FileHandle } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { isWindows } from './env.ts';
+import type { FileHandle } from 'node:fs/promises';
 
 /**
  * 读取并解析 JSON，不存在时返回 null

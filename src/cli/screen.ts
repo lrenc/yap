@@ -1,12 +1,8 @@
 import { Writable } from 'node:stream';
 import stringWidth from 'string-width';
 import { segmentGraphemes } from '@/utils/text.ts';
-import {
-  type SelectionRange,
-  contentBounds,
-  isCellSelected,
-  TextSelection,
-} from './selection.ts';
+import { contentBounds, isCellSelected, TextSelection } from './selection.ts';
+import type { SelectionRange } from './selection.ts';
 
 const REPAINT_INTERVAL_MS = 16;
 

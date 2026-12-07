@@ -1,10 +1,5 @@
-import {
-  marked,
-  type Links,
-  type Token,
-  type Tokens,
-  type TokensList,
-} from 'marked';
+import { marked } from 'marked';
+import type { Links, Token, Tokens, TokensList } from 'marked';
 import type { InlineNode, MarkdownBlock } from './types.ts';
 
 interface MarkdownTail {

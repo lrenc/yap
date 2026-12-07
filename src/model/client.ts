@@ -1,5 +1,6 @@
-import { createClient, type ResponsesClient } from './api/responses/index.ts';
+import { createClient } from './api/responses/index.ts';
 import { requireProvider } from './registry.ts';
+import type { ResponsesClient } from './api/responses/index.ts';
 import type { Fetch } from './transport/http.ts';
 
 interface Options {

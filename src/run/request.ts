@@ -1,13 +1,7 @@
 import { createHash } from 'node:crypto';
 import { buildModelParams } from '@/model/params.ts';
-import type {
-  ResponseCreateParams,
-  ResponseInputItem,
-} from '@/model/api/responses/types.ts';
-import type {
-  RequestInfo,
-  RunConfigSnapshot,
-} from './types.ts';
+import type { ResponseCreateParams, ResponseInputItem } from '@/model/api/responses/types.ts';
+import type { RequestInfo, RunConfigSnapshot } from './types.ts';
 
 export function captureRunConfig(
   config: RunConfigSnapshot,

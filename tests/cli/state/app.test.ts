@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import type { AppEvent } from '@/app/types.ts';
 import { models } from '@/model/models.ts';
-import {
-  INITIAL_APP_STATE,
-  reduceAppEvent,
-} from '@/cli/state/app.ts';
+import { INITIAL_APP_STATE, reduceAppEvent } from '@/cli/state/app.ts';
+import type { AppEvent } from '@/app/types.ts';
 
 function apply(events: readonly AppEvent[]) {
   return events.reduce(reduceAppEvent, INITIAL_APP_STATE);

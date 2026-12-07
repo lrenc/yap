@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { Session } from '@/session/session.ts';
-import type {
-  ResponsesClient,
-  ResponsesResponse,
-  ResponseCreateParams,
-} from '@/model/api/responses/types.ts';
-import type {
-  AgentModel,
-  CompactionConfig,
-  Model,
-} from '@/model/types.ts';
+import type { ResponsesClient, ResponsesResponse, ResponseCreateParams } from '@/model/api/responses/types.ts';
+import type { AgentModel, CompactionConfig, Model } from '@/model/types.ts';
 import type { AgentEvent, RunConfigSnapshot } from '@/run/types.ts';
 
 const testCompaction: CompactionConfig = {

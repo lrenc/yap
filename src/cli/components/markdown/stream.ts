@@ -1,5 +1,5 @@
-import type { Links } from 'marked';
 import { parseMarkdownTail } from './parse.ts';
+import type { Links } from 'marked';
 import type { MarkdownBlock } from './types.ts';
 
 export interface MarkdownBuffer {

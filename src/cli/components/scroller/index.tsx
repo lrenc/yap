@@ -4,16 +4,11 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
 } from 'react';
+import { Box, measureElement, useBoxMetrics, useInput } from 'ink';
+import type { ReactNode } from 'react';
 import type { EventEmitter } from 'node:events';
-import {
-  Box,
-  measureElement,
-  useBoxMetrics,
-  useInput,
-  type DOMElement,
-} from 'ink';
+import type { DOMElement } from 'ink';
 
 const WHEEL_STEP = 1;
 const WHEEL_FRAME = 16;

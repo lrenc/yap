@@ -1,10 +1,5 @@
-import type {
-  AgentEvent,
-  AgentResult,
-  ToolSummary,
-  ToolOutcome,
-} from '@/run/types.ts';
 import { errorMessage } from '@/utils/error.ts';
+import type { AgentEvent, AgentResult, ToolSummary, ToolOutcome } from '@/run/types.ts';
 
 export type UserMessageStatus =
   | 'queued'

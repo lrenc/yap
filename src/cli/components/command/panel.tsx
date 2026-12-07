@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
 import { Box, Text } from 'ink';
 import { useTheme } from '@/cli/theme/index.ts';
+import type { ReactNode } from 'react';
 
 export const PANEL_CHROME_ROWS = 3;
 

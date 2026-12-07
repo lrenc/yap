@@ -3,9 +3,9 @@ import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { App } from '@/app/app.ts';
-import type { Tool } from '@/tools/index.ts';
 import { ToolResultStore } from '@/tools/index.ts';
 import { observe } from '../helpers/ui.ts';
+import type { Tool } from '@/tools/index.ts';
 
 describe('App', () => {
   let root: string | undefined;

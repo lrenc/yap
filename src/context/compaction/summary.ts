@@ -1,9 +1,5 @@
 import { estimateContent, estimateInput } from '@/context/usage/estimates.ts';
-import type {
-  ResponseCreateParams,
-  ResponseInputItem,
-  ResponsesClient,
-} from '@/model/api/responses/types.ts';
+import type { ResponseCreateParams, ResponseInputItem, ResponsesClient } from '@/model/api/responses/types.ts';
 import type { AgentModel } from '@/model/types.ts';
 
 /**

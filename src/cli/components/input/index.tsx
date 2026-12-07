@@ -1,12 +1,6 @@
 import stringWidth from 'string-width';
 import { useTheme } from '@/cli/theme/index.ts';
-import {
-  useState,
-  useRef,
-  useMemo,
-  useLayoutEffect,
-  type ReactNode,
-} from 'react';
+import { useState, useRef, useMemo, useLayoutEffect } from 'react';
 import {
   Box,
   Text,
@@ -15,15 +9,11 @@ import {
   useCursor,
   useInput as useInkInput,
   usePaste,
-  type DOMElement,
 } from 'ink';
-import {
-  createDraft,
-  layoutInput,
-  editInput,
-  moveVerticalCursor,
-  type InputLayout,
-} from '@/cli/state/input.ts';
+import { createDraft, layoutInput, editInput, moveVerticalCursor } from '@/cli/state/input.ts';
+import type { ReactNode } from 'react';
+import type { DOMElement } from 'ink';
+import type { InputLayout } from '@/cli/state/input.ts';
 import type { Draft, DraftChangeReason } from '@/cli/types.ts';
 
 const DEFAULT_MAX_ROWS = 8;

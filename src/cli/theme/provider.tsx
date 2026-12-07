@@ -1,5 +1,6 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext } from 'react';
 import { darkTheme } from './dark.ts';
+import type { ReactNode } from 'react';
 import type { Theme } from './types.ts';
 
 const ThemeContext = createContext<Theme>(darkTheme);

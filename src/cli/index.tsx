@@ -3,11 +3,7 @@ import { createMouseInput, DISABLE_MOUSE, ENABLE_MOUSE } from './input/mouse.ts'
 import { ScreenStream } from './screen.ts';
 import { TextSelection } from './selection.ts';
 import Terminal from './terminal.tsx';
-import {
-  detectTheme,
-  resolveTheme,
-  ThemeProvider,
-} from './theme/index.ts';
+import { detectTheme, resolveTheme, ThemeProvider } from './theme/index.ts';
 
 const ENTER_ALT_SCREEN = '\x1b[?1049h\x1b[H';
 const EXIT_ALT_SCREEN = '\x1b[?1049l';

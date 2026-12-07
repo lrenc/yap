@@ -1,22 +1,15 @@
-import {
-  Fragment,
-  useRef,
-  type ReactNode,
-} from 'react';
-import {
-  Box,
-  Text,
-  useBoxMetrics,
-  useWindowSize,
-  type DOMElement,
-} from 'ink';
+import { Fragment, useRef } from 'react';
+import { Box, Text, useBoxMetrics, useWindowSize } from 'ink';
 import stringWidth from 'string-width';
 import { OUTPUT_INSET } from '@/cli/components/spacing.ts';
-import { useTheme, type Theme } from '@/cli/theme/index.ts';
+import { useTheme } from '@/cli/theme/index.ts';
 import { segmentGraphemes } from '@/utils/text.ts';
 import { MarkdownCursor } from './cursor.tsx';
 import { InlineContent, inlineText } from './inline.tsx';
 import { blockSpacing } from './layout.ts';
+import type { ReactNode } from 'react';
+import type { DOMElement } from 'ink';
+import type { Theme } from '@/cli/theme/index.ts';
 import type { InlineNode } from './types.ts';
 
 type Alignment = 'center' | 'left' | 'right';

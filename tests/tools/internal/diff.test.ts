@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  buildEditDiff,
-  MAX_DIFF_LINE_CHARS,
-} from '@/tools/internal/diff.ts';
+import { buildEditDiff, MAX_DIFF_LINE_CHARS } from '@/tools/internal/diff.ts';
 
 describe('buildEditDiff', () => {
   test('shows changed lines with shared context and line numbers', () => {

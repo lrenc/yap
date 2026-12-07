@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { ResponsesError } from '@/model/api/responses/errors.ts';
-import {
-  SSEError,
-  TimeoutError,
-} from '@/model/transport/errors.ts';
-import {
-  HttpError,
-} from '@/model/transport/http.ts';
+import { SSEError, TimeoutError } from '@/model/transport/errors.ts';
+import { HttpError } from '@/model/transport/http.ts';
 import { cancellable } from '@/model/transport/stream.ts';
 
 describe('transport errors', () => {

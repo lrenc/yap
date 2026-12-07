@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { TimeoutError } from '@/model/transport/errors.ts';
-import {
-  HttpError,
-  postJson,
-} from '@/model/transport/http.ts';
-import { readSSE, type SSEEvent } from '@/model/transport/sse.ts';
+import { HttpError, postJson } from '@/model/transport/http.ts';
+import { readSSE } from '@/model/transport/sse.ts';
 import { byteStream } from './helpers.ts';
+import type { SSEEvent } from '@/model/transport/sse.ts';
 
 async function collect(
   body: ReadableStream<Uint8Array>,

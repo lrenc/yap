@@ -10,9 +10,8 @@ import {
   promptNameSchema,
   secretSchema,
   toolNameSchema,
-  type Config,
-  type Secret,
 } from './schema.ts';
+import type { Config, Secret } from './schema.ts';
 import type { Model } from '@/model/types.ts';
 import type { ApiKeyStatus, SettingsListener, SettingsState } from './types.ts';
 

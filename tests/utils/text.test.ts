@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  getGraphemeLength,
-  segmentGraphemes,
-} from '@/utils/text.ts';
+import { getGraphemeLength, segmentGraphemes } from '@/utils/text.ts';
 
 describe('text graphemes', () => {
   test('counts user-perceived characters', () => {

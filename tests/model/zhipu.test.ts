@@ -1,11 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { createClient } from '@/model/api/responses/client.ts';
-import type {
-  ResponseCreateParams,
-  ResponseStreamEvent,
-} from '@/model/api/responses/types.ts';
 import { zhipu } from '@/model/providers/zhipu.ts';
 import { byteStream, sseEvent } from './helpers.ts';
+import type { ResponseCreateParams, ResponseStreamEvent } from '@/model/api/responses/types.ts';
 
 const config = {
   apiKey: 'test-key',

@@ -1,17 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  estimateContent,
-  estimateContext,
-  estimateEntries,
-  estimateInput,
-} from '@/context/usage/estimates.ts';
-import type {
-  ResponseUsage,
-} from '@/model/api/responses/types.ts';
-import type {
-  HistoryEntry,
-  RequestInfo,
-} from '@/run/types.ts';
+import { estimateContent, estimateContext, estimateEntries, estimateInput } from '@/context/usage/estimates.ts';
+import type { ResponseUsage } from '@/model/api/responses/types.ts';
+import type { HistoryEntry, RequestInfo } from '@/run/types.ts';
 
 const source = {
   providerId: 'test',

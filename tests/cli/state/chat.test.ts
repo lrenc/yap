@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  applyChatEvent,
-  INITIAL_CHAT_STATE,
-  type ChatEvent,
-} from '@/cli/state/chat.ts';
+import { applyChatEvent, INITIAL_CHAT_STATE } from '@/cli/state/chat.ts';
+import type { ChatEvent } from '@/cli/state/chat.ts';
 
 function apply(events: readonly ChatEvent[]) {
   return events.reduce(applyChatEvent, INITIAL_CHAT_STATE);

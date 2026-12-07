@@ -1,15 +1,7 @@
 import { History } from '@/run/history.ts';
 import { Run } from '@/run/run.ts';
-import type {
-  AgentEvent,
-  AgentResult,
-  RunConfigResolver,
-  RunOptions,
-} from '@/run/types.ts';
-import type {
-  SessionRun,
-  SessionOptions,
-} from './types.ts';
+import type { AgentEvent, AgentResult, RunConfigResolver, RunOptions } from '@/run/types.ts';
+import type { SessionRun, SessionOptions } from './types.ts';
 
 interface QueuedRun {
   run: Run;

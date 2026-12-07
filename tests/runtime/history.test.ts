@@ -2,10 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { History } from '@/run/history.ts';
 import { captureRequest } from '@/run/request.ts';
 import type { RequestInfo } from '@/run/types.ts';
-import type {
-  ResponsesResponse,
-  ResponseUsage,
-} from '@/model/api/responses/types.ts';
+import type { ResponsesResponse, ResponseUsage } from '@/model/api/responses/types.ts';
 import type { ModelIdentity } from '@/model/types.ts';
 
 const source: ModelIdentity = {

@@ -5,14 +5,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { EventEmitter } from 'node:events';
 import {
   Box,
   Text,
   useBoxMetrics,
   useStdout,
   useWindowSize,
-  type DOMElement,
 } from 'ink';
 import { homedir } from 'node:os';
 import { sep } from 'node:path';
@@ -20,29 +18,23 @@ import { App } from '@/app/app.ts';
 import { isCommandPrefix, match } from '@/app/commands.ts';
 import { defaultEffort } from '@/model/params.ts';
 import { copyToClipboard } from './clipboard.ts';
-import {
-  ConfigPanel,
-  ModelPanel,
-  PromptPanel,
-  ToolsPanel,
-} from './components/command/index.ts';
+import { ConfigPanel, ModelPanel, PromptPanel, ToolsPanel } from './components/command/index.ts';
 import { PANEL_CHROME_ROWS } from './components/command/panel.tsx';
 import Suggestions from './components/command/suggestions.tsx';
-import {
-  Chat,
-  QueuedMessages,
-  Transcript,
-} from './components/chat/index.tsx';
+import { Chat, QueuedMessages, Transcript } from './components/chat/index.tsx';
 import Approval from './components/approval/index.tsx';
 import ApprovalOptions from './components/approval/options.tsx';
 import Interaction from './components/interaction/index.tsx';
-import Notice, { type NoticeItem } from './components/notice/index.tsx';
+import Notice from './components/notice/index.tsx';
 import { Scroller } from './components/scroller/index.tsx';
 import StartUp from './components/startup/index.tsx';
 import useApp from './hooks/useApp.ts';
-import type { MouseEvent } from './input/mouse.ts';
 import { TextSelection } from './selection.ts';
 import { useTheme } from './theme/index.ts';
+import type { EventEmitter } from 'node:events';
+import type { DOMElement } from 'ink';
+import type { NoticeItem } from './components/notice/index.tsx';
+import type { MouseEvent } from './input/mouse.ts';
 import type { DraftChangeReason } from './types.ts';
 
 const maxFooter = 16;

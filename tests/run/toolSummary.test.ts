@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { captureToolSummary } from '@/run/toolSummary.ts';
-import type { FunctionCall } from '@/model/api/responses/types.ts';
 import { MAX_DIFF_LINE_CHARS } from '@/tools/internal/diff.ts';
+import type { FunctionCall } from '@/model/api/responses/types.ts';
 import type { Tool } from '@/tools/types.ts';
 
 function call(arguments_: string): FunctionCall {

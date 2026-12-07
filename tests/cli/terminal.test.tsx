@@ -8,8 +8,8 @@ import { App } from '@/app/app.ts';
 import { TextSelection } from '@/cli/selection.ts';
 import Terminal from '@/cli/terminal.tsx';
 import { ThemeProvider } from '@/cli/theme/index.ts';
-import type { Tool } from '@/tools/index.ts';
 import { observe } from '../helpers/ui.ts';
+import type { Tool } from '@/tools/index.ts';
 
 describe('Terminal', () => {
   let rendered: ReturnType<typeof render> | null = null;

@@ -4,15 +4,8 @@ import { getCompactionBudget } from '@/context/compaction/budget.ts';
 import { History } from '@/run/history.ts';
 import { summaryMessages } from '@/context/messages.ts';
 import { estimateInput } from '@/context/usage/estimates.ts';
-import type {
-  ResponsesClient,
-  ResponseCreateParams,
-  ResponsesResponse,
-} from '@/model/api/responses/types.ts';
-import type {
-  AgentModel,
-  ModelIdentity,
-} from '@/model/types.ts';
+import type { ResponsesClient, ResponseCreateParams, ResponsesResponse } from '@/model/api/responses/types.ts';
+import type { AgentModel, ModelIdentity } from '@/model/types.ts';
 
 const model: AgentModel = {
   id: 'test',

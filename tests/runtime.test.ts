@@ -7,6 +7,11 @@ import { History } from '@/run/history.ts';
 import { Health } from '@/run/health.ts';
 import { Run } from '@/run/run.ts';
 import { Session } from '@/session/session.ts';
+import { DEFAULT_PROMPT } from '@/prompt/default.ts';
+import { PromptStore } from '@/prompt/store.ts';
+import { SettingsStore } from '@/settings/store.ts';
+import { createClient } from '@/model/api/responses/client.ts';
+import { adapter } from '@/model/api/responses/adapter.ts';
 import type { AgentEvent, RunConfigSnapshot } from '@/run/types.ts';
 import type {
   FunctionCall,
@@ -15,17 +20,8 @@ import type {
   ResponseCreateParams,
   ResponseStreamEvent,
 } from '@/model/api/responses/types.ts';
-import type {
-  AgentModel,
-  CompactionConfig,
-  Model,
-} from '@/model/types.ts';
-import { DEFAULT_PROMPT } from '@/prompt/default.ts';
-import { PromptStore } from '@/prompt/store.ts';
-import { SettingsStore } from '@/settings/store.ts';
+import type { AgentModel, CompactionConfig, Model } from '@/model/types.ts';
 import type { Tool, ToolDiff } from '@/tools/types.ts';
-import { createClient } from '@/model/api/responses/client.ts';
-import { adapter } from '@/model/api/responses/adapter.ts';
 
 const testCompaction: CompactionConfig = {
   inputLimitRatio: 0.05,

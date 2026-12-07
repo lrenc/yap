@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  isCommandPrefix,
-  match,
-  panel,
-  parse,
-} from '@/app/commands.ts';
+import { isCommandPrefix, match, panel, parse } from '@/app/commands.ts';
 
 describe('app commands', () => {
   test('parses known commands and preserves messages', () => {

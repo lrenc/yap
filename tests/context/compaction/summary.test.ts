@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  serializeSummaryInput,
-  summarize,
-} from '@/context/compaction/summary.ts';
-import type {
-  ResponseCreateParams,
-  ResponseInputItem,
-} from '@/model/api/responses/types.ts';
+import { serializeSummaryInput, summarize } from '@/context/compaction/summary.ts';
+import type { ResponseCreateParams, ResponseInputItem } from '@/model/api/responses/types.ts';
 import type { AgentModel } from '@/model/types.ts';
 
 const model: AgentModel = {

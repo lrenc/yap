@@ -1,14 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { Text } from 'ink';
 import { render } from 'ink-testing-library';
-import {
-  darkTheme,
-  lightTheme,
-  ThemeProvider,
-  useTheme,
-  type Theme,
-} from '@/cli/theme/index.ts';
+import { darkTheme, lightTheme, ThemeProvider, useTheme } from '@/cli/theme/index.ts';
 import { palette } from '@/cli/theme/palette.ts';
+import type { Theme } from '@/cli/theme/index.ts';
 
 function PrimaryColor() {
   const theme = useTheme();

@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  appendMarkdown,
-  finishMarkdown,
-  startMarkdown,
-  type MarkdownBuffer,
-} from '@/cli/components/markdown/stream.ts';
+import { appendMarkdown, finishMarkdown, startMarkdown } from '@/cli/components/markdown/stream.ts';
+import type { MarkdownBuffer } from '@/cli/components/markdown/stream.ts';
 import type { MarkdownBlock } from '@/cli/components/markdown/types.ts';
 
 const MIN_DELAY = 40;

@@ -1,11 +1,9 @@
 import { Text } from 'ink';
-import {
-  isCommandPrefix,
-  type Command,
-} from '@/app/commands.ts';
+import { isCommandPrefix } from '@/app/commands.ts';
 import { useTheme } from '@/cli/theme/index.ts';
 import List from './list.tsx';
 import Panel from './panel.tsx';
+import type { Command } from '@/app/commands.ts';
 
 const max = 5;
 

@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
-import {
-  highlightSelection,
-  ScreenStream,
-  stripTerminalSequences,
-} from '@/cli/screen.ts';
+import { highlightSelection, ScreenStream, stripTerminalSequences } from '@/cli/screen.ts';
 import { TextSelection } from '@/cli/selection.ts';
 
 describe('terminal screen capture', () => {

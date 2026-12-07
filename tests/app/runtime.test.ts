@@ -3,12 +3,9 @@ import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { App } from '@/app/app.ts';
-import type {
-  ResponsesClient,
-  ResponseStreamEvent,
-} from '@/model/api/responses/types.ts';
-import type { AgentModel } from '@/model/types.ts';
 import { observe } from '../helpers/ui.ts';
+import type { ResponsesClient, ResponseStreamEvent } from '@/model/api/responses/types.ts';
+import type { AgentModel } from '@/model/types.ts';
 
 function client(): ResponsesClient {
   return {

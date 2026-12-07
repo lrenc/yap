@@ -6,16 +6,8 @@ import { Agent } from '@/agent/agent.ts';
 import { DEFAULT_PROMPT } from '@/prompt/default.ts';
 import { PromptStore } from '@/prompt/store.ts';
 import { SettingsStore } from '@/settings/store.ts';
-import type {
-  ResponsesClient,
-  ResponsesResponse,
-  ResponseCreateParams,
-} from '@/model/api/responses/types.ts';
-import type {
-  AgentModel,
-  CompactionConfig,
-  Model,
-} from '@/model/types.ts';
+import type { ResponsesClient, ResponsesResponse, ResponseCreateParams } from '@/model/api/responses/types.ts';
+import type { AgentModel, CompactionConfig, Model } from '@/model/types.ts';
 import type { Tool } from '@/tools/types.ts';
 
 const testCompaction: CompactionConfig = {

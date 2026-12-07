@@ -1,13 +1,6 @@
 import { diffLines as computeLineChanges } from 'diff';
-import type {
-  ToolDiff,
-  ToolDiffLine,
-} from '@/tools/types.ts';
-import {
-  lineBreakCount,
-  splitTextLines,
-  stripLineEnding,
-} from './textLines.ts';
+import { lineBreakCount, splitTextLines, stripLineEnding } from './textLines.ts';
+import type { ToolDiff, ToolDiffLine } from '@/tools/types.ts';
 
 export { lineBreakCount } from './textLines.ts';
 

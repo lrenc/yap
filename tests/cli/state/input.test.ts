@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { Key } from 'ink';
 import {
   createDraft,
   editInput,
@@ -7,6 +6,7 @@ import {
   moveVerticalCursor,
   normalizeCursor,
 } from '@/cli/state/input.ts';
+import type { Key } from 'ink';
 
 const neutralKey: Key = {
   upArrow: false,

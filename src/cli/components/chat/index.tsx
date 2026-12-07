@@ -6,10 +6,7 @@ import { Activity } from './activity.tsx';
 import { ToolCall } from './toolCall.tsx';
 import { OUTPUT_SPACING } from '@/cli/components/spacing.ts';
 import { useTheme } from '@/cli/theme/index.ts';
-import type {
-  ChatEntry,
-  ChatState,
-} from '@/cli/state/chat.ts';
+import type { ChatEntry, ChatState } from '@/cli/state/chat.ts';
 
 export function Chat({
   chat,

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useInput } from 'ink';
-import type { Model } from '@/model/types.ts';
 import useLock from '@/cli/hooks/useLock.ts';
 import List from './list.tsx';
 import Panel, { Status } from './panel.tsx';
+import type { Model } from '@/model/types.ts';
 
 interface ModelProps {
   models: readonly Model[];

@@ -1,13 +1,11 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
-import type { ToolExecutionContext } from '@/tools/types.ts';
 import { writeAll } from '@/utils/file.ts';
-import {
-  appendBounded,
-  type CommandResult,
-  type OutputCapture,
-} from './output.ts';
+import { appendBounded } from './output.ts';
 import { OutputSpool } from './spool.ts';
+import type { ChildProcess } from 'node:child_process';
+import type { ToolExecutionContext } from '@/tools/types.ts';
+import type { CommandResult, OutputCapture } from './output.ts';
 
 const KILL_GRACE_MS = 250;
 const SPOOL_THRESHOLD_BYTES = MAX_OUTPUT_BYTES - 256;

@@ -1,22 +1,9 @@
 import { Buffer } from 'node:buffer';
-import {
-  isObject,
-  isPositiveInteger,
-} from '@/utils/guards.ts';
-import {
-  projectHistory,
-  sameIdentity,
-} from '@/context/history.ts';
-import type {
-  FunctionTool,
-  ResponseCreateParams,
-  ResponseInputItem,
-} from '@/model/api/responses/types.ts';
+import { isObject, isPositiveInteger } from '@/utils/guards.ts';
+import { projectHistory, sameIdentity } from '@/context/history.ts';
+import type { FunctionTool, ResponseCreateParams, ResponseInputItem } from '@/model/api/responses/types.ts';
 import type { ModelIdentity } from '@/model/types.ts';
-import type {
-  HistoryEntry,
-  RequestInfo,
-} from '@/run/types.ts';
+import type { HistoryEntry, RequestInfo } from '@/run/types.ts';
 
 const ITEM_OVERHEAD = 4;
 

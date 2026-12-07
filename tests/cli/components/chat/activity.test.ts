@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  formatElapsed,
-  mixColor,
-} from '@/cli/components/chat/activity.tsx';
+import { formatElapsed, mixColor } from '@/cli/components/chat/activity.tsx';
 
 describe('activity display', () => {
   test('formats elapsed time with useful units', () => {

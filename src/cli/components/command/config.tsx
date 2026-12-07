@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Box, Text, useInput } from 'ink';
-import type { Model } from '@/model/types.ts';
-import type { ApiKeyStatus } from '@/settings/types.ts';
 import useLock from '@/cli/hooks/useLock.ts';
 import { useTheme } from '@/cli/theme/index.ts';
 import Input from '@/cli/components/input/index.tsx';
 import List from './list.tsx';
 import Panel, { Status } from './panel.tsx';
+import type { Model } from '@/model/types.ts';
+import type { ApiKeyStatus } from '@/settings/types.ts';
 
 type Field = 'key' | 'effort';
 type View = 'fields' | 'key' | 'effort' | 'clear';

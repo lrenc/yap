@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  getCompactionBudget,
-  splitCompactionBudget,
-} from '@/context/compaction/budget.ts';
+import { getCompactionBudget, splitCompactionBudget } from '@/context/compaction/budget.ts';
 import { requireModel } from '@/model/models.ts';
 import type { CompactionConfig } from '@/model/types.ts';
 

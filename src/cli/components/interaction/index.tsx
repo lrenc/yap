@@ -1,7 +1,7 @@
 import { Box, Text, useWindowSize } from 'ink';
-import type { ReactNode } from 'react';
 import Input from '@/cli/components/input/index.tsx';
 import { useTheme } from '@/cli/theme/index.ts';
+import type { ReactNode } from 'react';
 import type { DraftChangeReason } from '@/cli/types.ts';
 
 interface InteractionProps {

@@ -1,22 +1,12 @@
 import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
-import type { ToolResultStore } from '@/tools/results/store.ts';
-import type {
-  Tool,
-  ToolApprovalHandler,
-  ToolExecutionContext,
-  ToolResult,
-} from '@/tools/types.ts';
 import { formatDuration } from '@/utils/duration.ts';
 import { errorMessage } from '@/utils/error.ts';
-import {
-  limitOutput,
-  outputSize,
-  renderOutput,
-  renderOutputChunks,
-} from './output.ts';
+import { limitOutput, outputSize, renderOutput, renderOutputChunks } from './output.ts';
 import { runCommandProcess } from './process.ts';
+import type { ToolResultStore } from '@/tools/results/store.ts';
+import type { Tool, ToolApprovalHandler, ToolExecutionContext, ToolResult } from '@/tools/types.ts';
 
 interface RunCommandOptions {
   directory?: string;

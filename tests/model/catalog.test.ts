@@ -1,18 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  findModel,
-  models,
-  requireModel,
-} from '@/model/models.ts';
+import { findModel, models, requireModel } from '@/model/models.ts';
 import { createProviderClient } from '@/model/client.ts';
-import {
-  buildModelParams,
-  defaultEffort,
-} from '@/model/params.ts';
-import {
-  providers,
-  requireProvider,
-} from '@/model/registry.ts';
+import { buildModelParams, defaultEffort } from '@/model/params.ts';
+import { providers, requireProvider } from '@/model/registry.ts';
 
 describe('model catalog', () => {
   test('maps every model to a registered provider', () => {

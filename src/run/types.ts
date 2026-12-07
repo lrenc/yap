@@ -1,13 +1,5 @@
-import type {
-  FunctionCall,
-  ResponseOutputItem,
-  ResponsesResponse,
-  ResponseUsage,
-} from '@/model/api/responses/types.ts';
-import type {
-  AgentModel,
-  ModelIdentity,
-} from '@/model/types.ts';
+import type { FunctionCall, ResponseOutputItem, ResponsesResponse, ResponseUsage } from '@/model/api/responses/types.ts';
+import type { AgentModel, ModelIdentity } from '@/model/types.ts';
 import type { Tool, ToolDiff } from '@/tools/types.ts';
 
 export interface RequestInfo {

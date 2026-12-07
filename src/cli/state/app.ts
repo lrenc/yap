@@ -1,16 +1,8 @@
+import { applyChatEvent, INITIAL_CHAT_STATE } from './chat.ts';
 import type { SettingsState } from '@/settings/types.ts';
-import type {
-  ApprovalRequest,
-  AppEvent,
-  Panel,
-  QueuedMessage,
-} from '@/app/types.ts';
+import type { ApprovalRequest, AppEvent, Panel, QueuedMessage } from '@/app/types.ts';
 import type { QueueBlock } from '@/agent/admission.ts';
-import {
-  applyChatEvent,
-  INITIAL_CHAT_STATE,
-  type ChatState,
-} from './chat.ts';
+import type { ChatState } from './chat.ts';
 
 export interface Feedback {
   id: number;

@@ -1,14 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { render } from 'ink-testing-library';
 import LogoCell from '@/cli/components/logo/cell.tsx';
-import Logo, {
-  LOGO_PALETTE,
-} from '@/cli/components/logo/index.tsx';
-import {
-  darkTheme,
-  lightTheme,
-  ThemeProvider,
-} from '@/cli/theme/index.ts';
+import Logo, { LOGO_PALETTE } from '@/cli/components/logo/index.tsx';
+import { darkTheme, lightTheme, ThemeProvider } from '@/cli/theme/index.ts';
 
 const palette = {
   R: 'red',

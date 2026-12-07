@@ -1,21 +1,9 @@
-import type {
-  FunctionCall,
-  ResponseCreateParams,
-  ResponseInputItem,
-  ResponsesResponse,
-} from '@/model/api/responses/types.ts';
-import {
-  projectHistory,
-} from '@/context/history.ts';
+import { projectHistory } from '@/context/history.ts';
 import { summaryMessages } from '@/context/messages.ts';
-import {
-  estimateContext,
-} from '@/context/usage/estimates.ts';
+import { estimateContext } from '@/context/usage/estimates.ts';
+import type { FunctionCall, ResponseCreateParams, ResponseInputItem, ResponsesResponse } from '@/model/api/responses/types.ts';
 import type { ModelIdentity } from '@/model/types.ts';
-import type {
-  HistoryEntry,
-  RequestInfo,
-} from './types.ts';
+import type { HistoryEntry, RequestInfo } from './types.ts';
 
 /**
  * 保存一次 Session 内的完整模型与工具对话历史

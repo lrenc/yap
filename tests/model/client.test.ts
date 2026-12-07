@@ -2,17 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { adapter } from '@/model/api/responses/adapter.ts';
 import { createClient } from '@/model/api/responses/client.ts';
 import { ResponsesError } from '@/model/api/responses/errors.ts';
-import type {
-  ResponseOutputMessage,
-  ResponsesClient,
-  ResponsesResponse,
-  ResponseStreamEvent,
-} from '@/model/api/responses/types.ts';
-import {
-  byteStream,
-  sseEvent,
-  type StreamOptions,
-} from './helpers.ts';
+import { byteStream, sseEvent } from './helpers.ts';
+import type { ResponseOutputMessage, ResponsesClient, ResponsesResponse, ResponseStreamEvent } from '@/model/api/responses/types.ts';
+import type { StreamOptions } from './helpers.ts';
 
 const message: ResponseOutputMessage = {
   type: 'message',

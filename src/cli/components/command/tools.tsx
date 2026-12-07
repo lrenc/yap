@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useInput } from 'ink';
-import type { Tool } from '@/tools/index.ts';
 import useLock from '@/cli/hooks/useLock.ts';
 import List from './list.tsx';
 import Panel, { Status } from './panel.tsx';
+import type { Tool } from '@/tools/index.ts';
 
 interface ToolsProps {
   tools: readonly Tool[];
