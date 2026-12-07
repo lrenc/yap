@@ -57,9 +57,7 @@ export class History {
       ...(response.usage === undefined
         ? {}
         : { usage: structuredClone(response.usage) }),
-      ...(request === undefined
-        ? {}
-        : { request: structuredClone(request) }),
+      ...(request ? { request: structuredClone(request) } : {}),
     };
     this.#entries.push(entry);
   }

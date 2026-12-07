@@ -278,7 +278,7 @@ async function runSearch({
       linesTruncated,
     };
   } finally {
-    if (killTimer !== undefined) {
+    if (killTimer) {
       clearTimeout(killTimer);
     }
     signal.removeEventListener('abort', onAbort);

@@ -149,7 +149,7 @@ export function runCommandTool({
             exitCode: completed.exitCode,
             signal: completed.signal,
             durationMs: completed.durationMs,
-            ...(artifact === undefined ? {} : { result: artifact }),
+            ...(artifact ? { result: artifact } : {}),
           },
           ...(completed.exitCode === 0 && completed.signal === null
             ? {}

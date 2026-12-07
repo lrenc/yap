@@ -40,11 +40,11 @@ export function filterMouseInput(
     if (event) {
       onMouse(event);
       if (event.type === 'wheel') {
-        const button = match[1] === undefined
-          ? (match[5]?.charCodeAt(0) ?? 0) - 32
-          : Number(match[1]);
+        const button = match[1]
+          ? Number(match[1])
+          : (match[5]?.charCodeAt(0) ?? 0) - 32;
         const wheel = getWheel(button);
-        if (wheel !== undefined) {
+        if (wheel) {
           onWheel(wheel);
         }
       }
@@ -64,7 +64,7 @@ export function filterMouseInput(
 function parseMouseEvent(
   match: RegExpMatchArray,
 ): MouseEvent | undefined {
-  const sgr = match[1] !== undefined;
+  const sgr = Boolean(match[1]);
   const code = sgr
     ? Number(match[1])
     : (match[5]?.charCodeAt(0) ?? 0) - 32;
@@ -218,7 +218,7 @@ class MouseFilter extends Transform {
   }
 
   #clearTimer() {
-    if (this.#timer !== undefined) {
+    if (this.#timer) {
       clearTimeout(this.#timer);
       this.#timer = undefined;
     }

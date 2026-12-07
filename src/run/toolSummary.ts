@@ -46,11 +46,11 @@ export function captureToolSummary({
   const facts = summarizeFacts(tool, input);
   const diff = summarizeDiff(tool, input);
   return {
-    ...(selectedTarget === undefined ? {} : { target: selectedTarget }),
+    ...(selectedTarget ? { target: selectedTarget } : {}),
     args: values.args,
     facts,
     bytes: Buffer.byteLength(output, 'utf8'),
-    ...(diff === undefined ? {} : { diff }),
+    ...(diff ? { diff } : {}),
     ...(tool?.display?.hideDuration === true
       ? { hideDuration: true }
       : {}),

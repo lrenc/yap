@@ -158,9 +158,7 @@ export function applyChatEvent(
           type: 'tool',
           name: event.call.name,
           callId: event.call.call_id,
-          ...(event.info.target === undefined
-            ? {}
-            : { target: event.info.target }),
+          ...(event.info.target ? { target: event.info.target } : {}),
           args: [...event.info.args],
           startedAt: event.startedAt,
           ...(event.info.hideDuration === true
@@ -221,9 +219,9 @@ export function applyChatEvent(
             ...(event.durationMs === undefined
               ? {}
               : { durationMs: event.durationMs }),
-            ...(event.info.diff === undefined
-              ? {}
-              : { diff: structuredClone(event.info.diff) }),
+            ...(event.info.diff
+              ? { diff: structuredClone(event.info.diff) }
+              : {}),
             ...(preview === undefined ? {} : { preview }),
           },
         }),

@@ -188,7 +188,7 @@ export function runCommandProcess({
       const durationMs = elapsed(startedAt);
       context.onDurationEnd?.(durationMs);
       signal.removeEventListener('abort', onAbort);
-      if (killTimer !== undefined) {
+      if (killTimer) {
         clearTimeout(killTimer);
       }
       void (async () => {

@@ -171,7 +171,7 @@ export function writeFileTool(directory = process.cwd()): Tool {
       let original = '';
       let originalBuffer: Buffer | undefined;
       let mode = NEW_FILE_MODE;
-      if (info !== undefined) {
+      if (info) {
         if (!info.isFile()) {
           throw new Error('Path must be a file');
         }
@@ -200,7 +200,7 @@ export function writeFileTool(directory = process.cwd()): Tool {
       });
       const bytes = Buffer.byteLength(content, 'utf8');
       const lines = lineCount(content);
-      const created = info === undefined;
+      const created = !info;
 
       const latest = await resolveWrite(directory, path, 'write_file');
       signal.throwIfAborted();
@@ -208,12 +208,12 @@ export function writeFileTool(directory = process.cwd()): Tool {
         throw new Error(`Cannot write ${path}: path changed while writing`);
       }
       if (created) {
-        if (latest.info !== undefined) {
+        if (latest.info) {
           throw new Error(`Cannot write ${path}: file changed while writing`);
         }
       } else {
         if (
-          latest.info === undefined
+          !latest.info
           || !latest.info.isFile()
         ) {
           throw new Error(`Cannot write ${path}: file changed while writing`);
@@ -226,7 +226,7 @@ export function writeFileTool(directory = process.cwd()): Tool {
         const current = await readFile(target);
         signal.throwIfAborted();
         if (
-          originalBuffer === undefined
+          !originalBuffer
           || !current.equals(originalBuffer)
         ) {
           throw new Error(`Cannot write ${path}: file changed while writing`);

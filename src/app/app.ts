@@ -93,7 +93,7 @@ export class App {
   constructor(options: Options = {}) {
     this.cwd = resolve(options.cwd ?? process.cwd());
     this.models = options.models ?? defaults;
-    this.#ownsResults = options.results === undefined;
+    this.#ownsResults = !options.results;
     this.results = options.results ?? new ToolResultStore();
     this.tools = options.tools
       ? [...options.tools]
@@ -117,9 +117,7 @@ export class App {
       settings: this.#settings,
       tools: this.tools,
       prompts: this.#prompts,
-      ...(options.clients === undefined ? {} : {
-        clients: options.clients
-      }),
+      ...(options.clients ? { clients: options.clients } : {}),
       onNotice: (message, level) => (
         this.#notice(message, level)
       ),

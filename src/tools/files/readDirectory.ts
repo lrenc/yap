@@ -102,7 +102,7 @@ export function readDirectoryTool(
         output,
         details: {
           entries: lines.length,
-          ...(artifact === undefined ? {} : { result: artifact }),
+          ...(artifact ? { result: artifact } : {}),
         },
       };
     },

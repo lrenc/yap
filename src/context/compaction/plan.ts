@@ -131,7 +131,7 @@ function findBoundary({
       if (
         candidate
         && (
-          selected === undefined
+          !selected
           || candidate.kind === 'user'
           || selected.kind === 'tool'
         )

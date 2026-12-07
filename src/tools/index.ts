@@ -32,7 +32,7 @@ export function createTools({
     runCommandTool({
       directory,
       results,
-      ...(approval === undefined ? {} : { approval }),
+      ...(approval ? { approval } : {}),
     }),
   ];
 }

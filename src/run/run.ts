@@ -320,7 +320,7 @@ export class Run {
     response: ResponsesResponse;
   }) {
     if (
-      usageTokens(response.usage) !== undefined
+      usageTokens(response.usage)
       && request.hasExtraInput === false
     ) {
       return this.#history.estimate(params, request, source);

@@ -271,7 +271,7 @@ function* tokenize(input: string): Generator<Token> {
       index += 1;
       continue;
     }
-    if (char !== undefined && char < ' ' && char !== '\t') {
+    if (char && char < ' ' && char !== '\t') {
       yield {
         type: 'control',
         value: char,
@@ -288,7 +288,7 @@ function* tokenize(input: string): Generator<Token> {
         next === '\x1b'
         || next === '\n'
         || next === '\r'
-        || (next !== undefined && next < ' ' && next !== '\t')
+        || (next && next < ' ' && next !== '\t')
       ) {
         break;
       }

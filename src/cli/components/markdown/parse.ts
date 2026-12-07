@@ -53,7 +53,7 @@ function lex(source: string, links?: Links): TokensList {
     breaks: false,
     gfm: true,
   };
-  if (links === undefined) {
+  if (!links) {
     return marked.lexer(source, options);
   }
   const lexer = new marked.Lexer(options);

@@ -115,7 +115,7 @@ export function Scroller({
   }, [getMaxOffset]);
 
   const cancelWheel = useCallback(() => {
-    if (wheelTimerRef.current !== undefined) {
+    if (wheelTimerRef.current) {
       clearTimeout(wheelTimerRef.current);
       wheelTimerRef.current = undefined;
     }
@@ -194,9 +194,9 @@ export function Scroller({
           WHEEL_MAX_PENDING,
         ),
       );
-      if (wheelTimerRef.current === undefined) {
+      if (!wheelTimerRef.current) {
         stepWheel(limit);
-        if (wheelTimerRef.current === undefined) {
+        if (!wheelTimerRef.current) {
           wheelTimerRef.current = setTimeout(stepWheel, WHEEL_FRAME);
         }
       }

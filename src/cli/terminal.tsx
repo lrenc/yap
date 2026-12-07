@@ -115,7 +115,7 @@ export default function Terminal({
   const [selection] = useState(() => (
     suppliedSelection ?? new TextSelection()
   ));
-  const ownsApp = supplied === undefined;
+  const ownsApp = !supplied;
   const [draft, setDraft] = useState('');
   const [index, setIndex] = useState(0);
   const [hasNewOutput, setHasNewOutput] = useState(false);

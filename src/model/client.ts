@@ -19,8 +19,6 @@ export function createProviderClient(
     apiKey,
     baseURL: provider.baseURL,
     adapter: provider.adapter,
-    ...(options.fetch === undefined ? {} : {
-      fetch: options.fetch,
-    }),
+    ...(options.fetch ? { fetch: options.fetch } : {}),
   });
 }

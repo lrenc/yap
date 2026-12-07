@@ -61,7 +61,7 @@ export function writeJsonAtom(
   let text: string;
   try {
     const json = JSON.stringify(value, null, 2);
-    if (json === undefined) {
+    if (!json) {
       throw new TypeError('Value is not serializable');
     }
     text = `${json}\n`;

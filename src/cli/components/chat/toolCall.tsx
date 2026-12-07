@@ -25,7 +25,7 @@ export function ToolCall({ item }: { item: ToolItem }) {
     ...item.view.args.map(arg => `${arg.key}=${arg.value}`),
     ...item.view.facts,
   ];
-  if (item.view.bytes > 0 && item.view.diff === undefined) {
+  if (item.view.bytes > 0 && !item.view.diff) {
     facts.push(formatBytes(item.view.bytes));
   }
   if (

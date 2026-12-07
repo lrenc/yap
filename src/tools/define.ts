@@ -20,10 +20,8 @@ export function defineTool<T extends z.ZodObject>(
     name,
     description,
     parameters: z.toJSONSchema(parameters, { io: 'input' }),
-    ...(requirements === undefined
-      ? {}
-      : { requirements: [...requirements] }),
-    ...(display === undefined ? {} : { display }),
+    ...(requirements ? { requirements: [...requirements] } : {}),
+    ...(display ? { display } : {}),
     async execute(args, signal, context = {}) {
       signal.throwIfAborted();
       const parsed = await parameters.parseAsync(
@@ -41,7 +39,7 @@ function withDefaults(
   defaults: Record<string, unknown> | undefined,
 ) {
   if (
-    defaults === undefined
+    !defaults
     || typeof args !== 'object'
     || args === null
     || Array.isArray(args)
@@ -65,7 +63,7 @@ function withDefaults(
 }
 
 function schemaAcceptsStringNull(schema: z.ZodType | undefined) {
-  if (schema === undefined) {
+  if (!schema) {
     return true;
   }
   try {

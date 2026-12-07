@@ -48,7 +48,7 @@ export class Health {
     this.#recent.add(key);
     if (this.#recent.size > 32) {
       const oldest = this.#recent.values().next().value;
-      if (oldest !== undefined) {
+      if (oldest) {
         this.#recent.delete(oldest);
       }
     }

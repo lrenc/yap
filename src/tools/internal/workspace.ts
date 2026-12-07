@@ -67,7 +67,7 @@ export async function resolveWrite(
 
   let target: string;
   let info: Stats | undefined;
-  if (entry === undefined) {
+  if (!entry) {
     target = await resolveMissing(requested, path);
   } else {
     try {
@@ -82,7 +82,7 @@ export async function resolveWrite(
   return {
     root,
     target,
-    ...(info === undefined ? {} : { info }),
+    ...(info ? { info } : {}),
   };
 }
 

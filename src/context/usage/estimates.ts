@@ -122,7 +122,7 @@ function calibrateTokens({
       continue;
     }
     let tokens = usageTokens(entry.usage);
-    if (tokens === undefined) {
+    if (!tokens) {
       continue;
     }
     tokens += estimateEntries(history.slice(i + 1), target);

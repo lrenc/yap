@@ -65,7 +65,7 @@ export function useMarkdown(
     finalizedRef.current = undefined;
     if (
       parsedRef.current !== source
-      && timerRef.current === undefined
+      && !timerRef.current
     ) {
       timerRef.current = setTimeout(update, delay(costRef.current));
     }
@@ -86,7 +86,7 @@ function delay(cost: number) {
 function clearTimer(
   timer: React.RefObject<Timer | undefined>,
 ) {
-  if (timer.current !== undefined) {
+  if (timer.current) {
     clearTimeout(timer.current);
     timer.current = undefined;
   }

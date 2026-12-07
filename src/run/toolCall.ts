@@ -25,9 +25,7 @@ export async function executeTool({
       JSON.parse(call.arguments),
       signal,
       {
-        ...(onDurationStart === undefined
-          ? {}
-          : { onDurationStart }),
+        ...(onDurationStart ? { onDurationStart } : {}),
         onDurationEnd(value: number) {
           durationMs = value;
           onDurationEnd?.(value);

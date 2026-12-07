@@ -43,16 +43,16 @@ export function buildEditDiff({
     maxEditLength: MAX_EDIT_LENGTH,
     timeout: DIFF_TIMEOUT_MS,
   });
-  const ordered = orderChanges(changes === undefined
-    ? fallbackChanges(oldText, newText)
-    : changesToEdits(changes));
+  const ordered = orderChanges(changes
+    ? changesToEdits(changes)
+    : fallbackChanges(oldText, newText));
   const visible = trimContext(ordered);
-  const addedLines = changes === undefined
-    ? undefined
-    : ordered.filter(line => line.kind === 'added').length * matches.length;
-  const removedLines = changes === undefined
-    ? undefined
-    : ordered.filter(line => line.kind === 'removed').length * matches.length;
+  const addedLines = changes
+    ? ordered.filter(line => line.kind === 'added').length * matches.length
+    : undefined;
+  const removedLines = changes
+    ? ordered.filter(line => line.kind === 'removed').length * matches.length
+    : undefined;
   const lines: ToolDiffLine[] = [];
   let truncated = false;
   let lineDelta = 0;
