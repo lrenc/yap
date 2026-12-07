@@ -590,8 +590,7 @@ function assertInputLimit(
   }
   if (tokens > budget.inputLimit) {
     throw new Error(
-      `User input exceeds the context limit `
-      + `(${tokens} > ${budget.inputLimit} tokens)`,
+      `User input exceeds the context limit (${tokens} > ${budget.inputLimit} tokens)`,
     );
   }
 }

@@ -1,5 +1,4 @@
 import { createReadStream } from 'node:fs';
-import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import type { OutputSpool } from './spool.ts';
 
 export interface CommandResult {
@@ -77,29 +76,6 @@ export function renderOutputChunks(
   })();
 }
 
-export function limitOutput(value: string, notice?: string) {
-  if (!notice) {
-    return truncateUtf8(value, MAX_OUTPUT_BYTES);
-  }
-  const suffix = `\n\n[${notice}]`;
-  const suffixBytes = Buffer.byteLength(suffix, 'utf8');
-  if (suffixBytes >= MAX_OUTPUT_BYTES) {
-    return truncateUtf8(suffix.trimStart(), MAX_OUTPUT_BYTES);
-  }
-  return truncateUtf8(value, MAX_OUTPUT_BYTES - suffixBytes) + suffix;
-}
-
-export function appendBounded(value: string, chunk: string) {
-  const remaining = MAX_OUTPUT_BYTES - Buffer.byteLength(value, 'utf8');
-  if (remaining <= 0) {
-    return value;
-  }
-  const chunkBytes = Buffer.byteLength(chunk, 'utf8');
-  return chunkBytes <= remaining
-    ? value + chunk
-    : value + truncateUtf8(chunk, remaining);
-}
-
 function renderHeader(result: CommandResult) {
   return result.exitCode === null
     ? `[terminated by ${result.signal ?? 'signal'}]`
@@ -124,16 +100,4 @@ async function* readSpool(
   } finally {
     stream.destroy();
   }
-}
-
-function truncateUtf8(value: string, limit: number) {
-  const bytes = Buffer.from(value, 'utf8');
-  if (bytes.length <= limit) {
-    return value;
-  }
-  let end = limit;
-  while (end > 0 && (bytes[end]! & 0xc0) === 0x80) {
-    end -= 1;
-  }
-  return bytes.subarray(0, end).toString('utf8');
 }

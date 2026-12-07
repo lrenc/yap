@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
+import { hasKey, numberDetail, stringArg } from '@/tools/internal/display.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
+import { truncateWithNotice } from '@/tools/internal/truncate.ts';
 import { formatDuration } from '@/utils/duration.ts';
 import { errorMessage } from '@/utils/error.ts';
-import { limitOutput, outputSize, renderOutput, renderOutputChunks } from './output.ts';
+import { outputSize, renderOutput, renderOutputChunks } from './output.ts';
 import { runCommandProcess } from './process.ts';
-import type { ToolResultStore } from '@/tools/results/store.ts';
 import type { Tool, ToolApprovalHandler, ToolExecutionContext, ToolResult } from '@/tools/types.ts';
+import type { ToolResultStore } from '@/tools/results/store.ts';
 
 interface RunCommandOptions {
   directory?: string;
@@ -26,8 +28,7 @@ export function runCommandTool({
 }: RunCommandOptions): Tool {
   return defineTool({
     name: 'run_command',
-    description:
-      `Run a shell command from the workspace with the current user's permissions and return its exit status, stdout, and stderr. It is not sandboxed, and stdin is unavailable. The user must approve every command first. There is no timeout. Output is limited to ${MAX_OUTPUT_BYTES / 1024} KiB; a larger complete result is saved for later inspection.`,
+    description: `Run a shell command from the workspace with the current user's permissions and return its exit status, stdout, and stderr. It is not sandboxed, and stdin is unavailable. The user must approve every command first. There is no timeout. Output is limited to ${MAX_OUTPUT_BYTES / 1024} KiB; a larger complete result is saved for later inspection.`,
     parameters: z.strictObject({
       command: z.string().trim().min(1).describe(
         'Shell command to run in the workspace.',
@@ -35,39 +36,28 @@ export function runCommandTool({
     }),
     display: {
       target(args) {
-        return typeof args === 'object'
-          && args !== null
-          && 'command' in args
-          && typeof args.command === 'string'
-          ? args.command
-          : undefined;
+        return stringArg(args, 'command');
       },
       facts({ details }) {
-        if (
-          typeof details !== 'object'
-          || details === null
-        ) {
-          return [];
-        }
         const facts: string[] = [];
-        if ('exitCode' in details) {
-          const exitCode = details.exitCode;
-          if (typeof exitCode === 'number') {
+        if (hasKey(details, 'exitCode')) {
+          const exitCode = numberDetail(details, 'exitCode');
+          if (exitCode !== undefined) {
             facts.push(`exit ${exitCode}`);
-          } else if (
-            'signal' in details
-            && typeof details.signal === 'string'
-          ) {
-            facts.push(`signal ${details.signal}`);
+          } else {
+            const signal = stringArg(details, 'signal');
+            if (signal !== undefined) {
+              facts.push(`signal ${signal}`);
+            }
           }
         }
+        const durationMs = numberDetail(details, 'durationMs');
         if (
-          'durationMs' in details
-          && typeof details.durationMs === 'number'
-          && Number.isFinite(details.durationMs)
-          && details.durationMs >= 0
+          durationMs !== undefined
+          && Number.isFinite(durationMs)
+          && durationMs >= 0
         ) {
-          facts.push(formatDuration(details.durationMs));
+          facts.push(formatDuration(durationMs));
         }
         return facts;
       },
@@ -123,15 +113,19 @@ export function runCommandTool({
         }
         signal.throwIfAborted();
 
-        const notice = !limitReached
-          ? undefined
-          : artifact
-            ? `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. `
-              + `Full result saved to ${artifact.path}.`
-            : `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. `
-              + 'Full result could not be saved: '
-              + `${errorMessage(saveFailure)}`;
-        const output = limitOutput(rendered, notice);
+        let notice: string | undefined;
+        if (!limitReached) {
+          notice = undefined;
+        } else if (artifact) {
+          notice = `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. Full result saved to ${artifact.path}.`;
+        } else {
+          notice = `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. Full result could not be saved: ${errorMessage(saveFailure)}`;
+        }
+        const output = truncateWithNotice(
+          rendered,
+          notice,
+          MAX_OUTPUT_BYTES,
+        );
 
         return {
           output,

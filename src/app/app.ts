@@ -799,6 +799,5 @@ function requirementMessage(
     const dependency = issue.name ?? issue.command;
     return `${dependency} for ${issue.tools.join(', ')} (disabled)`;
   });
-  return `Missing ${details.join('; ')}; `
-    + 'install and restart to re-enable.';
+  return `Missing ${details.join('; ')}; install and restart to re-enable.`;
 }

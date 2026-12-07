@@ -82,15 +82,13 @@ export function serializeSummaryInput(
     }
     if (item.type === 'function_call') {
       parts.push(
-        `[Assistant tool call call_id=${item.call_id}]: `
-        + `${item.name} ${item.arguments}`,
+        `[Assistant tool call call_id=${item.call_id}]: ${item.name} ${item.arguments}`,
       );
       continue;
     }
     if (item.type === 'function_call_output') {
       parts.push(
-        `[Tool result call_id=${item.call_id}]: `
-        + truncateForSummary(item.output),
+        `[Tool result call_id=${item.call_id}]: ${truncateForSummary(item.output)}`,
       );
       continue;
     }
@@ -204,16 +202,21 @@ export async function summarize({
  */
 function roleLabel(role: string) {
   switch (role) {
-    case 'user':
+    case 'user': {
       return 'User';
-    case 'assistant':
+    }
+    case 'assistant': {
       return 'Assistant';
-    case 'developer':
+    }
+    case 'developer': {
       return 'Developer';
-    case 'system':
+    }
+    case 'system': {
       return 'System';
-    default:
+    }
+    default: {
       return 'Message';
+    }
   }
 }
 
@@ -224,8 +227,7 @@ function truncateForSummary(text: string) {
   if (text.length <= TOOL_RESULT_MAX_CHARS) {
     return text;
   }
-  return `${text.slice(0, TOOL_RESULT_MAX_CHARS)}`
-    + `\n\n[... ${text.length - TOOL_RESULT_MAX_CHARS} more characters truncated]`;
+  return `${text.slice(0, TOOL_RESULT_MAX_CHARS)}\n\n[... ${text.length - TOOL_RESULT_MAX_CHARS} more characters truncated]`;
 }
 
 /**

@@ -4,9 +4,15 @@ import { basename, dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
+import {
+  booleanDetail,
+  numberDetail,
+} from '@/tools/internal/display.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
+import { createProcessStopper } from '@/tools/internal/process.ts';
 import { stripLineEnding } from '@/tools/internal/textLines.ts';
+import { appendBounded } from '@/tools/internal/truncate.ts';
 import type { Tool } from '@/tools/types.ts';
 
 const DEFAULT_LIMIT = 100;
@@ -153,8 +159,11 @@ async function runSearch({
   let stderr = '';
   let spawnError: Error | undefined;
   let exitCode: number | null | undefined;
-  let stopping = false;
-  let killTimer: NodeJS.Timeout | undefined;
+
+  const stopper = createProcessStopper({
+    kill: signal => child.kill(signal),
+    shouldSignal: () => child.exitCode === null,
+  });
 
   const closed = new Promise<void>(resolve => {
     child.once('error', error => {
@@ -169,35 +178,18 @@ async function runSearch({
       resolve();
     });
   });
-  const stop = () => {
-    if (stopping) {
-      return;
-    }
-    stopping = true;
-    if (child.exitCode === null) {
-      child.kill('SIGTERM');
-      killTimer = setTimeout(() => {
-        if (child.exitCode === null) {
-          child.kill('SIGKILL');
-        }
-      }, 250);
-      killTimer.unref();
-    }
-  };
-  const onAbort = () => stop();
+  const onAbort = () => stopper.stop();
   signal.addEventListener('abort', onAbort, { once: true });
   errors.setEncoding('utf8');
   errors.on('data', (chunk: string) => {
-    if (stderr.length < MAX_STDERR_BYTES) {
-      stderr += chunk.slice(0, MAX_STDERR_BYTES - stderr.length);
-    }
+    stderr = appendBounded(stderr, chunk, MAX_STDERR_BYTES);
   });
 
   const append = (line: string) => {
     const size = Buffer.byteLength(line, 'utf8') + (lines.length > 0 ? 1 : 0);
     if (outputBytes + size > MAX_OUTPUT_BYTES) {
       byteLimitReached = true;
-      stop();
+      stopper.stop();
       return false;
     }
     lines.push(line);
@@ -233,7 +225,7 @@ async function runSearch({
         matchCount += 1;
         if (matchCount > limit) {
           limitReached = true;
-          stop();
+          stopper.stop();
           break;
         }
       }
@@ -278,9 +270,7 @@ async function runSearch({
       linesTruncated,
     };
   } finally {
-    if (killTimer) {
-      clearTimeout(killTimer);
-    }
+    stopper.dispose();
     signal.removeEventListener('abort', onAbort);
     reader.close();
     if (signal.aborted && child.exitCode === null) {
@@ -348,21 +338,18 @@ export function searchContentTool(directory = process.cwd()): Tool {
         return `${pattern} in ${target ?? '.'}`;
       },
       facts({ details }) {
-        if (
-          typeof details !== 'object'
-          || details === null
-          || !('matches' in details)
-          || typeof details.matches !== 'number'
-        ) {
+        const matches = numberDetail(details, 'matches');
+        if (matches === undefined) {
           return [];
         }
-        const matchUnit = details.matches === 1 ? 'match' : 'matches';
-        const facts = [`${details.matches} ${matchUnit}`];
-        if ('files' in details && typeof details.files === 'number') {
-          const fileUnit = details.files === 1 ? 'file' : 'files';
-          facts.push(`${details.files} ${fileUnit}`);
+        const matchUnit = matches === 1 ? 'match' : 'matches';
+        const facts = [`${matches} ${matchUnit}`];
+        const files = numberDetail(details, 'files');
+        if (files !== undefined) {
+          const fileUnit = files === 1 ? 'file' : 'files';
+          facts.push(`${files} ${fileUnit}`);
         }
-        if ('limitReached' in details && details.limitReached === true) {
+        if (booleanDetail(details, 'limitReached') === true) {
           facts.push('limit reached');
         }
         return facts;
@@ -407,20 +394,17 @@ export function searchContentTool(directory = process.cwd()): Tool {
       const notices: string[] = [];
       if (result.limitReached) {
         notices.push(
-          `${limit ?? DEFAULT_LIMIT} matches limit reached. `
-          + 'Increase limit, or narrow path, pattern, or glob',
+          `${limit ?? DEFAULT_LIMIT} matches limit reached. Increase limit, or narrow path, pattern, or glob`,
         );
       }
       if (result.byteLimitReached) {
         notices.push(
-          `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. `
-          + 'Narrow path, pattern, or glob, or reduce context',
+          `${MAX_OUTPUT_BYTES / 1024} KiB limit reached. Narrow path, pattern, or glob, or reduce context`,
         );
       }
       if (result.linesTruncated) {
         notices.push(
-          `Some lines truncated to ${MAX_LINE_CHARS} characters. `
-          + 'Inspect the reported line number to view the full line',
+          `Some lines truncated to ${MAX_LINE_CHARS} characters. Inspect the reported line number to view the full line`,
         );
       }
       const content = result.lines.length === 0

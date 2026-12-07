@@ -36,8 +36,7 @@ describe('Markdown parser', () => {
 
   test('parses lists, quotes, links, and fenced code', () => {
     const blocks = parseMarkdown(
-      '- one\n- two\n\n> quoted\n\n[site](https://example.com)\n\n'
-      + '```ts\nconst x = 1;\n```',
+      '- one\n- two\n\n> quoted\n\n[site](https://example.com)\n\n```ts\nconst x = 1;\n```',
     );
 
     expect(blocks.map(block => block.type)).toEqual([

@@ -52,8 +52,7 @@ describe('summary serialization', () => {
 
     expect(serializeSummaryInput(items)).toBe([
       '[User]: inspect the project',
-      '[Assistant tool call call_id=call-1]: '
-        + 'read {"path":"src/index.ts"}',
+      '[Assistant tool call call_id=call-1]: read {"path":"src/index.ts"}',
       '[Tool result call_id=call-1]: export const value = 1;',
       '[Assistant]: The file is small.',
     ].join('\n\n'));

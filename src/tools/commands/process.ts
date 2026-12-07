@@ -1,13 +1,13 @@
 import { spawn } from 'node:child_process';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
+import { createProcessStopper } from '@/tools/internal/process.ts';
+import { appendBounded } from '@/tools/internal/truncate.ts';
 import { writeAll } from '@/utils/file.ts';
-import { appendBounded } from './output.ts';
 import { OutputSpool } from './spool.ts';
 import type { ChildProcess } from 'node:child_process';
 import type { ToolExecutionContext } from '@/tools/types.ts';
 import type { CommandResult, OutputCapture } from './output.ts';
 
-const KILL_GRACE_MS = 250;
 const SPOOL_THRESHOLD_BYTES = MAX_OUTPUT_BYTES - 256;
 
 export function runCommandProcess({
@@ -50,20 +50,11 @@ export function runCommandProcess({
     let spoolFailure: unknown;
     let activation: Promise<void> | undefined;
     let failure: { error: unknown } | undefined;
-    let stopping = false;
-    let killTimer: NodeJS.Timeout | undefined;
 
-    const stopChild = () => {
-      if (stopping) {
-        return;
-      }
-      stopping = true;
-      terminateProcess(child, 'SIGTERM');
-      killTimer = setTimeout(() => {
-        terminateProcess(child, 'SIGKILL');
-      }, KILL_GRACE_MS);
-      killTimer.unref();
-    };
+    const stopper = createProcessStopper({
+      kill: signal => terminateProcess(child, signal),
+    });
+    const stopChild = stopper.stop;
     const fail = (error: unknown) => {
       failure ??= { error };
       stopChild();
@@ -122,7 +113,11 @@ export function runCommandProcess({
       }
       const bytes = Buffer.byteLength(chunk, 'utf8');
       capture.bytes += bytes;
-      capture.preview = appendBounded(capture.preview, chunk);
+      capture.preview = appendBounded(
+        capture.preview,
+        chunk,
+        MAX_OUTPUT_BYTES,
+      );
 
       if (activation) {
         await activation;
@@ -186,9 +181,7 @@ export function runCommandProcess({
       const durationMs = elapsed(startedAt);
       context.onDurationEnd?.(durationMs);
       signal.removeEventListener('abort', onAbort);
-      if (killTimer) {
-        clearTimeout(killTimer);
-      }
+      stopper.dispose();
       void (async () => {
         await Promise.allSettled([...pending]);
         await spool?.close();

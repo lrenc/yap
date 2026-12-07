@@ -3,36 +3,13 @@ import { stat } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
 import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
+import { numberDetail, stringArg } from '@/tools/internal/display.ts';
 import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
 import { TextPage } from '@/tools/internal/textPage.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import type { Tool } from '@/tools/types.ts';
 
 const MAX_READ_LINES = 300;
-
-function stringArg(args: unknown, key: string) {
-  if (
-    typeof args !== 'object'
-    || args === null
-    || !(key in args)
-  ) {
-    return;
-  }
-  const value = (args as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : undefined;
-}
-
-function numberDetail(details: unknown, key: string) {
-  if (
-    typeof details !== 'object'
-    || details === null
-    || !(key in details)
-  ) {
-    return;
-  }
-  const value = (details as Record<string, unknown>)[key];
-  return typeof value === 'number' ? value : undefined;
-}
 
 async function readPage(path: string, { start, limit, signal }: {
   start: number;

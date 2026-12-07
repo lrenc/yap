@@ -123,8 +123,7 @@ describe('terminal screen capture', () => {
     );
     await write(
       screen,
-      '\x1b[?2026h\x1b[?25l\x1b[1G\x1b[1A\x1b[6G' +
-        '\x1b[?25h\x1b[?2026l',
+      '\x1b[?2026h\x1b[?25l\x1b[1G\x1b[1A\x1b[6G\x1b[?25h\x1b[?2026l',
     );
     selection.handleMouse({
       type: 'press',

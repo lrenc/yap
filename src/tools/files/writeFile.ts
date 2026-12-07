@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { writeTextAtom } from '@/utils/file.ts';
 import { defineTool } from '@/tools/define.ts';
 import { buildEditDiff } from '@/tools/internal/diff.ts';
+import { detailValue, stringArg } from '@/tools/internal/display.ts';
 import { pathSchema } from '@/tools/internal/path.ts';
 import { lineCount } from '@/tools/internal/textLines.ts';
 import { resolveWrite } from '@/tools/internal/workspace.ts';
@@ -13,35 +14,6 @@ const MAX_WRITE_BYTES = 1024 * 1024;
 const NEW_FILE_MODE = 0o666;
 const DIRECTORY_MODE = 0o755;
 const decoder = new TextDecoder('utf-8', { fatal: true });
-
-function stringArg(args: unknown, key: string) {
-  if (
-    typeof args !== 'object'
-    || args === null
-    || !(key in args)
-  ) {
-    return;
-  }
-  const value = (args as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : undefined;
-}
-
-function detailValue(
-  details: unknown,
-  key: string,
-) {
-  if (
-    typeof details !== 'object'
-    || details === null
-    || !(key in details)
-  ) {
-    return;
-  }
-  const value = (details as Record<string, unknown>)[key];
-  return typeof value === 'number' || typeof value === 'boolean'
-    ? value
-    : undefined;
-}
 
 function detailDiff(details: unknown) {
   if (

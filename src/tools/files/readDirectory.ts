@@ -2,6 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { defineTool } from '@/tools/define.ts';
+import { hasKey, numberDetail } from '@/tools/internal/display.ts';
 import { pathResolver, pathSchema } from '@/tools/internal/path.ts';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import { truncateLines } from '@/tools/internal/truncate.ts';
@@ -89,9 +90,7 @@ export function readDirectoryTool(
       }
       if (artifact) {
         notices.push(
-          `Full result saved to ${artifact.path}. `
-          + `Search that path with literal=true `
-          + 'to find omitted entries',
+          `Full result saved to ${artifact.path}. Search that path with literal=true to find omitted entries`,
         );
       }
       const content = page.content.slice(0, -1);
@@ -118,18 +117,14 @@ export function readDirectoryTool(
         return typeof path === 'string' ? path : undefined;
       },
       facts({ details }) {
-        if (
-          typeof details !== 'object'
-          || details === null
-          || !('entries' in details)
-          || typeof details.entries !== 'number'
-        ) {
+        const entries = numberDetail(details, 'entries');
+        if (entries === undefined) {
           return [];
         }
-        const unit = details.entries === 1 ? 'entry' : 'entries';
+        const unit = entries === 1 ? 'entry' : 'entries';
         return [
-          `${details.entries} ${unit}`,
-          ...('result' in details ? ['result saved'] : []),
+          `${entries} ${unit}`,
+          ...(hasKey(details, 'result') ? ['result saved'] : []),
         ];
       },
     },

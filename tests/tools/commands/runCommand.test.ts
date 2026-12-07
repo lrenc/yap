@@ -37,8 +37,7 @@ describe('runCommandTool', () => {
   test('waits for approval before starting the command', async () => {
     await writeFile(
       join(root, 'run.js'),
-      "require('node:fs').writeFileSync('ran.txt', 'ok');"
-      + "process.stdout.write('done')",
+      "require('node:fs').writeFileSync('ran.txt', 'ok');process.stdout.write('done')",
     );
     let request: ToolApprovalRequest | undefined;
     let decide: ((approved: boolean) => void) | undefined;
@@ -152,8 +151,7 @@ describe('runCommandTool', () => {
   test('reports non-zero exits as command errors', async () => {
     await writeFile(
       join(root, 'fail.js'),
-      "process.stdout.write('out');"
-      + "process.stderr.write('broken'); process.exit(3)",
+      "process.stdout.write('out');process.stderr.write('broken'); process.exit(3)",
     );
     const tool = runCommandTool({
       directory: root,
@@ -175,12 +173,7 @@ describe('runCommandTool', () => {
     async () => {
       await writeFile(
         join(root, 'spawn.js'),
-        "const { spawn } = require('node:child_process');"
-        + "const { writeFileSync } = require('node:fs');"
-        + "const child = spawn(process.execPath,"
-        + "['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });"
-        + "writeFileSync('child.pid', String(child.pid));"
-        + "setInterval(() => {}, 1000)",
+        "const { spawn } = require('node:child_process');const { writeFileSync } = require('node:fs');const child = spawn(process.execPath,['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });writeFileSync('child.pid', String(child.pid));setInterval(() => {}, 1000)",
       );
       const controller = new AbortController();
       let endedDuration: number | undefined;
@@ -281,8 +274,7 @@ describe('runCommandTool', () => {
     const stderr = 'y'.repeat(20_000);
     await writeFile(
       join(root, 'streams.js'),
-      `process.stdout.write('${stdout}');`
-      + `process.stderr.write('${stderr}')`,
+      `process.stdout.write('${stdout}');process.stderr.write('${stderr}')`,
     );
     const tool = runCommandTool({
       directory: root,

@@ -136,9 +136,7 @@ describe('App', () => {
     await app.start();
 
     expect(ui.state.toolWarning).toBe(
-      `Missing custom utility for custom (disabled); `
-      + `${second} for other (disabled); `
-      + 'install and restart to re-enable.',
+      `Missing custom utility for custom (disabled); ${second} for other (disabled); install and restart to re-enable.`,
     );
     expect(ui.state.feedback.some(item => (
       item.message.includes('custom utility')

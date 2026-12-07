@@ -77,21 +77,24 @@ function encodeInputItem(item: ResponseInputItem) {
         }
         : null;
     }
-    case 'function_call':
+    case 'function_call': {
       return {
         type: 'function_call',
         name: item.name,
         call_id: item.call_id,
         arguments: item.arguments,
       };
-    case 'function_call_output':
+    }
+    case 'function_call_output': {
       return {
         type: 'function_call_output',
         call_id: item.call_id,
         output: item.output,
       };
-    default:
+    }
+    default: {
       return structuredClone(item);
+    }
   }
 }
 

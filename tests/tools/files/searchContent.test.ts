@@ -214,8 +214,7 @@ describe('searchContentTool', () => {
     expect(result.output).toContain('many.txt:2: needle 2');
     expect(result.output).not.toContain('needle 3');
     expect(result.output).toContain(
-      '[2 matches limit reached. Increase limit, '
-      + 'or narrow path, pattern, or glob]',
+      '[2 matches limit reached. Increase limit, or narrow path, pattern, or glob]',
     );
     expect(result.details).toMatchObject({
       matches: 2,
@@ -245,8 +244,7 @@ describe('searchContentTool', () => {
       byteLimitReached: true,
     });
     expect(result.output).toContain(
-      '[16 KiB limit reached. Narrow path, pattern, or glob, '
-      + 'or reduce context]',
+      '[16 KiB limit reached. Narrow path, pattern, or glob, or reduce context]',
     );
     expect(Buffer.byteLength(result.output, 'utf8')).toBeLessThan(
       16 * 1024 + 100,
@@ -274,8 +272,7 @@ describe('searchContentTool', () => {
       linesTruncated: true,
     });
     expect(result.output).toContain(
-      'Some lines truncated to 500 characters. '
-      + 'Inspect the reported line number to view the full line',
+      'Some lines truncated to 500 characters. Inspect the reported line number to view the full line',
     );
   });
 

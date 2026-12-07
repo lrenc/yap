@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { writeTextAtom } from '@/utils/file.ts';
 import { defineTool } from '@/tools/define.ts';
 import { buildEditDiff, lineBreakCount, lineNumberAt } from '@/tools/internal/diff.ts';
+import { numberDetail, stringArg } from '@/tools/internal/display.ts';
 import { pathSchema } from '@/tools/internal/path.ts';
 import { resolveFile } from '@/tools/internal/workspace.ts';
 import type { Tool, ToolDiff } from '@/tools/types.ts';
@@ -11,30 +12,6 @@ import type { Tool, ToolDiff } from '@/tools/types.ts';
 const MAX_EDIT_BYTES = 1024 * 1024;
 const MAX_EDIT_TEXT_CHARS = 64 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
-
-function stringArg(args: unknown, key: string) {
-  if (
-    typeof args !== 'object'
-    || args === null
-    || !(key in args)
-  ) {
-    return;
-  }
-  const value = (args as Record<string, unknown>)[key];
-  return typeof value === 'string' ? value : undefined;
-}
-
-function numberDetail(details: unknown, key: string) {
-  if (
-    typeof details !== 'object'
-    || details === null
-    || !(key in details)
-  ) {
-    return;
-  }
-  const value = (details as Record<string, unknown>)[key];
-  return typeof value === 'number' ? value : undefined;
-}
 
 function decodeText(buffer: Buffer, path: string) {
   try {
@@ -96,8 +73,7 @@ function detailDiff(details: unknown) {
 export function editFileTool(directory = process.cwd()): Tool {
   return defineTool({
     name: 'edit_file',
-    description:
-      `Make a targeted change to an existing UTF-8 text file inside the workspace by replacing exact text. Use this for partial changes; do not use it to create files or replace an entire file's contents. old_text must match exactly once unless replace_all is true. Surrounding content and line endings are preserved. Files must be at most ${MAX_EDIT_BYTES / 1024 / 1024} MiB.`,
+    description: `Make a targeted change to an existing UTF-8 text file inside the workspace by replacing exact text. Use this for partial changes; do not use it to create files or replace an entire file's contents. old_text must match exactly once unless replace_all is true. Surrounding content and line endings are preserved. Files must be at most ${MAX_EDIT_BYTES / 1024 / 1024} MiB.`,
     parameters: pathSchema.extend({
       path: pathSchema.shape.path.describe(
         'Existing file path inside the workspace; relative or absolute paths and ~ are supported.',
@@ -197,8 +173,7 @@ export function editFileTool(directory = process.cwd()): Tool {
       }
       if (matches.length > 1 && replace_all !== true) {
         throw new Error(
-          `old_text matches ${matches.length} locations in ${path}; `
-          + 'set replace_all to true to replace every match',
+          `old_text matches ${matches.length} locations in ${path}; set replace_all to true to replace every match`,
         );
       }
       const selected = replace_all === true ? matches : matches.slice(0, 1);
