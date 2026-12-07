@@ -72,7 +72,7 @@ describe('Approval', () => {
   test('allows long commands to be scrolled from start to end', async () => {
     const command = Array.from(
       { length: 40 },
-      (_value, index) => `line ${index + 1}`,
+      (_, index) => `line ${index + 1}`,
     ).join('\n');
     rendered = render(
       <ThemeProvider>

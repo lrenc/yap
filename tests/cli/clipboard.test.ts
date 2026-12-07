@@ -7,7 +7,7 @@ describe('copyToClipboard', () => {
 
     await copyToClipboard('hello', {
       platform: 'darwin',
-      run: async (command, _args, text) => {
+      run: async (command, _, text) => {
         calls.push(`${command}:${text}`);
         return true;
       },

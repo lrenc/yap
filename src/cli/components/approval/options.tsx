@@ -24,7 +24,7 @@ export default function ApprovalOptions({
   const theme = useTheme();
   const selected = options[index];
 
-  useInput((_input, key) => {
+  useInput((_, key) => {
     if (key.eventType === 'release') {
       return;
     }

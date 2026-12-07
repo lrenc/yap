@@ -56,7 +56,7 @@ export class ScreenStream extends Writable {
 
   override _write(
     chunk: Buffer,
-    _encoding: BufferEncoding,
+    _: BufferEncoding,
     callback: (error?: Error | null) => void,
   ) {
     const input = chunk.toString();

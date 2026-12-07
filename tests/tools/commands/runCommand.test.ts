@@ -363,7 +363,7 @@ describe('runCommandTool', () => {
 
 class FailingResultStore extends ToolResultStore {
   override saveStream(
-    _options: {
+    _: {
       tool: string;
       content: AsyncIterable<string>;
       signal?: AbortSignal;

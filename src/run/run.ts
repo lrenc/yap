@@ -263,7 +263,7 @@ export class Run {
         return captureRunConfig(config);
       });
       let onAbort!: () => void;
-      const aborted = new Promise<never>((_resolve, reject) => {
+      const aborted = new Promise<never>((_, reject) => {
         onAbort = () => reject(signal.reason);
         signal.addEventListener('abort', onAbort, { once: true });
         if (signal.aborted) {

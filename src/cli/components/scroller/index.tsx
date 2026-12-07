@@ -214,7 +214,7 @@ export function Scroller({
     wheelEvents,
   ]);
 
-  useInput((_input, key) => {
+  useInput((_, key) => {
     if (key.eventType === 'release') {
       return;
     }

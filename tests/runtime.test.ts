@@ -423,7 +423,7 @@ describe('runtime', () => {
     }[] = [];
     const value: ResponsesClient = {
       endpoint: 'https://example.test/responses',
-      create(_params, options) {
+      create(_, options) {
         return new Promise((resolve, reject) => {
           const item = { options, resolve };
           pending.push(item);
@@ -640,7 +640,7 @@ async function within<T>(
   try {
     return await Promise.race([
       action,
-      new Promise<never>((_resolve, reject) => {
+      new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           reject(new Error('Run cancellation timed out'));
         }, timeout);

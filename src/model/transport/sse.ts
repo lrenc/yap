@@ -60,7 +60,7 @@ export function readSSE(
     try {
       return await Promise.race([
         reader.read(),
-        new Promise<never>((_resolve, reject) => {
+        new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
             reject(
               new TimeoutError(

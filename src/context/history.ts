@@ -62,6 +62,6 @@ function projectOutputItem(
   if (sameModel || item.type !== 'function_call' || item.id === undefined) {
     return item;
   }
-  const { id: _id, ...call } = item;
+  const { id: _, ...call } = item;
   return call;
 }

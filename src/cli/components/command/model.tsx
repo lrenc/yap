@@ -40,7 +40,7 @@ export default function ModelPanel({
     }
   };
 
-  useInput((_input, key) => {
+  useInput((_, key) => {
     if (saveLock.locked) {
       return;
     }

@@ -155,7 +155,7 @@ class MouseFilter extends Transform {
 
   override _transform(
     chunk: Buffer,
-    _encoding: BufferEncoding,
+    _: BufferEncoding,
     callback: (error?: Error | null) => void,
   ) {
     this.#clearTimer();

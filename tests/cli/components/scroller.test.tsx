@@ -7,7 +7,7 @@ import { Scroller } from '@/cli/components/scroller/index.tsx';
 function lines(count: number) {
   return Array.from(
     { length: count },
-    (_value, index) => `line ${index + 1}`,
+    (_, index) => `line ${index + 1}`,
   );
 }
 

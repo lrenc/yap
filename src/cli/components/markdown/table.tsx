@@ -145,7 +145,7 @@ function tableWidths(
   if (minimum > available) {
     return null;
   }
-  const natural = Array.from({ length: count }, (_value, index) => (
+  const natural = Array.from({ length: count }, (_, index) => (
     Math.max(
       3,
       ...rows.map(row => stringWidth(row[index] ?? '')),
@@ -173,7 +173,7 @@ function tableRow(
     layoutCell(cells[index] ?? [], width)
   ));
   const height = Math.max(1, ...layouts.map(layout => layout.lines.length));
-  return Array.from({ length: height }, (_value, lineIndex) => (
+  return Array.from({ length: height }, (_, lineIndex) => (
     <Text
       key={lineIndex}
       bold={bold}

@@ -412,9 +412,9 @@ describe('context runtime', () => {
     let normalCount = 0;
     const client: ResponsesClient = {
       endpoint: 'https://example.test/responses',
-      async create(_params, options) {
+      async create(_, options) {
         summaryStarted = true;
-        return new Promise<ResponsesResponse>((_resolve, reject) => {
+        return new Promise<ResponsesResponse>((_, reject) => {
           options?.signal?.addEventListener('abort', () => {
             reject(options.signal?.reason);
           }, { once: true });

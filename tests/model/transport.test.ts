@@ -29,7 +29,7 @@ async function within<T>(
   try {
     return await Promise.race([
       action,
-      new Promise<never>((_resolve, reject) => {
+      new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           reject(new Error('Stream cancellation timed out'));
         }, timeout);
@@ -106,7 +106,7 @@ describe('HTTP transport', () => {
   test('turns request timeouts into TimeoutError', async () => {
     const action = postJson('https://example.test', {}, {
       timeout: 5,
-      fetch: (_input, init) => new Promise((_resolve, reject) => {
+      fetch: (_, init) => new Promise((_, reject) => {
         init?.signal?.addEventListener(
           'abort',
           () => reject(new Error('aborted')),

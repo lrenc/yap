@@ -81,7 +81,7 @@ function agentModel(client: ResponsesClient): AgentModel {
 }
 
 async function collect(stream: AsyncIterable<unknown>): Promise<void> {
-  for await (const _event of stream) {
+  for await (const _ of stream) {
     // Consume the run so the Session can finish.
   }
 }
