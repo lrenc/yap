@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { isValidName } from '@/prompt/check.ts';
+import { isValidName } from '@/prompt/validate.ts';
 
 describe('isValidName', () => {
   test('limits names by grapheme length', () => {

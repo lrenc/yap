@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { readText, writeTextAtom } from '@/utils/file.ts';
 import { ensureDirectory, repairPermissions } from '@/utils/secure.ts';
-import { isValidContent, isValidName } from './check.ts';
+import { isValidContent, isValidName } from './validate.ts';
 
 export class PromptStore {
   directory: string;

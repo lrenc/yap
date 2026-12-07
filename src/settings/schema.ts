@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidName } from '@/prompt/check.ts';
+import { isValidName } from '@/prompt/validate.ts';
 
 const reasoningEffortSchema = z.string().min(1);
 const entry = z.looseObject({
