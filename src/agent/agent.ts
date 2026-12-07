@@ -59,8 +59,6 @@ export class Agent {
     );
     this.models = options.models ?? defaultModels;
     this.tools = [...(options.tools ?? [])];
-    assertUnique(this.models.map(model => model.id), 'Model IDs');
-    assertUnique(this.tools.map(tool => tool.name), 'Tool names');
     this.#clients = options.clients ?? new ClientFactory(
       this.#settings,
       this.models,
@@ -265,18 +263,5 @@ export class Agent {
     if (this.#disposed) {
       throw new Error('Agent has been disposed');
     }
-  }
-}
-
-/**
- * 校验标识符列表不包含重复项
- */
-function assertUnique(values: readonly string[], name: string) {
-  const seen = new Set<string>();
-  for (const value of values) {
-    if (seen.has(value)) {
-      throw new Error(`${name} must be unique`);
-    }
-    seen.add(value);
   }
 }

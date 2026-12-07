@@ -166,7 +166,7 @@ describe('Agent', () => {
       .toThrow('Agent has been disposed');
   });
 
-  test('validates messages and unique model and tool identities', async () => {
+  test('validates messages and accepts trusted model and tool lists', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-agent-validate-'));
     const settings = new SettingsStore(root, catalog);
     await settings.load();
@@ -187,7 +187,7 @@ describe('Agent', () => {
     expect(() => create(catalog).runStream('  '))
       .toThrow('Message must not be empty');
     expect(() => create([catalog[0]!, catalog[0]!]))
-      .toThrow('Model IDs must be unique');
+      .not.toThrow();
 
     const tool: Tool = {
       name: 'echo',
@@ -198,7 +198,7 @@ describe('Agent', () => {
       },
     };
     expect(() => create(catalog, [tool, tool]))
-      .toThrow('Tool names must be unique');
+      .not.toThrow();
   });
 
   test('warns once about a missing Prompt and continues with defaults', async () => {
