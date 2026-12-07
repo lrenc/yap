@@ -78,7 +78,7 @@ type SummaryKind = 'history' | 'turn';
  */
 export function serializeSummaryInput(
   items: readonly ResponseInputItem[],
-): string {
+) {
   const parts: string[] = [];
   for (const item of items) {
     if (item.type === 'reasoning') {
@@ -133,7 +133,7 @@ export async function summarize({
   safetyMarginTokens: number;
   kind?: SummaryKind;
   signal: AbortSignal;
-}): Promise<string> {
+}) {
   signal.throwIfAborted();
   const conversation = serializeSummaryInput(prefix);
   if (!previousSummary.trim() && !conversation) {
@@ -206,7 +206,7 @@ export async function summarize({
 /**
  * 返回输入消息角色对应的摘要标签
  */
-function roleLabel(role: string): string {
+function roleLabel(role: string) {
   switch (role) {
     case 'user':
       return 'User';
@@ -224,7 +224,7 @@ function roleLabel(role: string): string {
 /**
  * 截断过长的工具结果，并在末尾注明省略的字符数
  */
-function truncateForSummary(text: string): string {
+function truncateForSummary(text: string) {
   if (text.length <= TOOL_RESULT_MAX_CHARS) {
     return text;
   }
@@ -235,10 +235,7 @@ function truncateForSummary(text: string): string {
 /**
  * 选择摘要请求使用的推理强度
  */
-function reasoning(model: AgentModel): Pick<
-  ResponseCreateParams,
-  'reasoning'
-> {
+function reasoning(model: AgentModel) {
   const configured = model.compaction.summaryReasoningEffort;
   if (configured !== undefined) {
     return {

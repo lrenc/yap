@@ -95,7 +95,7 @@ function parseMouseEvent(
   };
 }
 
-function getButton(code: number): MouseButton {
+function getButton(code: number) {
   const button = code & 3;
   if (button === 0) {
     return 'left';
@@ -109,7 +109,7 @@ function getButton(code: number): MouseButton {
   return 'none';
 }
 
-function getWheel(button: number): -1 | 1 | undefined {
+function getWheel(button: number) {
   const verticalWheel = button & ~(4 | 8 | 16);
   if (verticalWheel === 64) {
     return -1;
@@ -149,7 +149,7 @@ class MouseFilter extends Transform {
     this.isTTY = source.isTTY;
   }
 
-  get events(): EventEmitter {
+  get events() {
     return this.#events;
   }
 
@@ -157,7 +157,7 @@ class MouseFilter extends Transform {
     chunk: Buffer,
     _encoding: BufferEncoding,
     callback: (error?: Error | null) => void,
-  ): void {
+  ) {
     this.#clearTimer();
     const input = this.#pending + this.#decoder.write(chunk);
     const filtered = filterMouseInput(
@@ -179,7 +179,7 @@ class MouseFilter extends Transform {
     callback();
   }
 
-  override _flush(callback: (error?: Error | null) => void): void {
+  override _flush(callback: (error?: Error | null) => void) {
     this.#clearTimer();
     const remaining = this.#pending + this.#decoder.end();
     this.#pending = '';
@@ -189,27 +189,27 @@ class MouseFilter extends Transform {
     callback();
   }
 
-  setRawMode = (mode: boolean): this => {
+  setRawMode = (mode: boolean) => {
     this.#source.setRawMode(mode);
     return this;
   };
 
-  ref = (): this => {
+  ref = () => {
     this.#source.ref();
     return this;
   };
 
-  unref = (): this => {
+  unref = () => {
     this.#source.unref();
     return this;
   };
 
-  dispose(): void {
+  dispose() {
     this.#clearTimer();
     this.end();
   }
 
-  #armTimer(): void {
+  #armTimer() {
     this.#timer = setTimeout(() => {
       this.#timer = undefined;
       this.#flushPending();
@@ -217,14 +217,14 @@ class MouseFilter extends Transform {
     this.#timer.unref();
   }
 
-  #clearTimer(): void {
+  #clearTimer() {
     if (this.#timer !== undefined) {
       clearTimeout(this.#timer);
       this.#timer = undefined;
     }
   }
 
-  #flushPending(): void {
+  #flushPending() {
     if (this.#pending) {
       this.push(this.#pending);
       this.#pending = '';
@@ -232,7 +232,7 @@ class MouseFilter extends Transform {
   }
 }
 
-export function createMouseInput(source: NodeJS.ReadStream): MouseInput {
+export function createMouseInput(source: NodeJS.ReadStream) {
   const stdin = new MouseFilter(source);
   source.pipe(stdin);
   return {

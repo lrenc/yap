@@ -33,7 +33,7 @@ export async function resolveFile(
   directory: string,
   path: string,
   toolName: string,
-): Promise<FileTarget> {
+) {
   const resolvePath = pathResolver(directory);
   const root = await realpath(resolvePath('.'));
   const target = await realpath(resolvePath(path));
@@ -52,7 +52,7 @@ export async function resolveWrite(
   directory: string,
   path: string,
   toolName: string,
-): Promise<WriteTarget> {
+) {
   const resolvePath = pathResolver(directory);
   const root = await realpath(resolvePath('.'));
   const requested = resolvePath(path);
@@ -89,7 +89,7 @@ export async function resolveWrite(
 async function resolveMissing(
   requested: string,
   displayPath: string,
-): Promise<string> {
+) {
   const missing: string[] = [];
   let current = requested;
   while (true) {
@@ -120,7 +120,7 @@ function checkTarget(
   root: string,
   target: string,
   toolName: string,
-): void {
+) {
   if (!isInside(root, target)) {
     throw new Error(
       `${toolName} can only modify files inside the workspace`,
@@ -131,7 +131,7 @@ function checkTarget(
   }
 }
 
-function isInside(root: string, target: string): boolean {
+function isInside(root: string, target: string) {
   const path = relative(root, target);
   return path === ''
     || (
@@ -141,12 +141,12 @@ function isInside(root: string, target: string): boolean {
     );
 }
 
-function isGitMetadata(root: string, target: string): boolean {
+function isGitMetadata(root: string, target: string) {
   return relative(root, target)
     .split(sep)
     .some(part => part.toLowerCase() === '.git');
 }
 
-function errorCode(error: unknown): string | undefined {
+function errorCode(error: unknown) {
   return (error as NodeJS.ErrnoException | undefined)?.code;
 }

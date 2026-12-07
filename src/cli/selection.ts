@@ -31,11 +31,11 @@ export class TextSelection {
   #changeListeners = new Set<() => void>();
   #copyListeners = new Set<(text: string) => void>();
 
-  setFrame(lines: readonly string[]): void {
+  setFrame(lines: readonly string[]) {
     this.#lines = [...lines];
   }
 
-  setBlockedRows(rows: readonly BlockedRows[]): void {
+  setBlockedRows(rows: readonly BlockedRows[]) {
     const next = rows
       .map(row => ({ start: row.start, end: row.end }))
       .sort((left, right) => left.start - right.start);
@@ -53,7 +53,7 @@ export class TextSelection {
     }
   }
 
-  handleMouse(event: MouseEvent): void {
+  handleMouse(event: MouseEvent) {
     if (event.type === 'wheel') {
       this.clear();
       return;
@@ -123,7 +123,7 @@ export class TextSelection {
     this.clear();
   }
 
-  getRange(): SelectionRange | undefined {
+  getRange() {
     if (!this.#dragged || !this.#anchor || !this.#focus) {
       return undefined;
     }
@@ -133,11 +133,11 @@ export class TextSelection {
     return { start: this.#focus, end: this.#anchor };
   }
 
-  hasSelection(): boolean {
+  hasSelection() {
     return this.getRange() !== undefined;
   }
 
-  copyActive(): boolean {
+  copyActive() {
     const text = this.getText();
     if (!text) {
       return false;
@@ -146,7 +146,7 @@ export class TextSelection {
     return true;
   }
 
-  getText(): string | undefined {
+  getText() {
     const range = this.getRange();
     if (!range) {
       return undefined;
@@ -175,7 +175,7 @@ export class TextSelection {
     return text.length > 0 ? text : undefined;
   }
 
-  clear(): void {
+  clear() {
     const changed = this.#anchor !== undefined || this.#dragged;
     this.#pressed = false;
     this.#dragged = false;
@@ -187,33 +187,33 @@ export class TextSelection {
     }
   }
 
-  onChange(listener: () => void): () => void {
+  onChange(listener: () => void) {
     this.#changeListeners.add(listener);
     return () => {
       this.#changeListeners.delete(listener);
     };
   }
 
-  onCopy(listener: (text: string) => void): () => void {
+  onCopy(listener: (text: string) => void) {
     this.#copyListeners.add(listener);
     return () => {
       this.#copyListeners.delete(listener);
     };
   }
 
-  #changed(): void {
+  #changed() {
     for (const listener of this.#changeListeners) {
       listener();
     }
   }
 
-  #emitCopy(text: string): void {
+  #emitCopy(text: string) {
     for (const listener of this.#copyListeners) {
       listener(text);
     }
   }
 
-  #getRegion(row: number): BlockedRows | undefined {
+  #getRegion(row: number) {
     let start = 0;
     for (const blocked of this.#blockedRows) {
       if (row >= blocked.start && row < blocked.end) {
@@ -227,7 +227,7 @@ export class TextSelection {
     return { start, end: Number.MAX_SAFE_INTEGER };
   }
 
-  #rangeOverlapsBlocked(): boolean {
+  #rangeOverlapsBlocked() {
     const range = this.getRange();
     if (!range) {
       return false;
@@ -239,10 +239,7 @@ export class TextSelection {
   }
 }
 
-export function contentBounds(line: string): {
-  start: number;
-  end: number;
-} | undefined {
+export function contentBounds(line: string) {
   let col = 0;
   let start: number | undefined;
   let end: number | undefined;
@@ -265,7 +262,7 @@ export function isCellSelected(
   row: number,
   col: number,
   width: number,
-): boolean {
+) {
   if (row < range.start.row || row > range.end.row) {
     return false;
   }
@@ -281,7 +278,7 @@ export function isCellSelected(
   return true;
 }
 
-function sliceByCells(line: string, start: number, end: number): string {
+function sliceByCells(line: string, start: number, end: number) {
   let col = 0;
   let text = '';
   for (const { segment } of segmenter.segment(line)) {
@@ -298,13 +295,13 @@ function sliceByCells(line: string, start: number, end: number): string {
   return text;
 }
 
-function comparePoints(left: SelectionPoint, right: SelectionPoint): number {
+function comparePoints(left: SelectionPoint, right: SelectionPoint) {
   if (left.row !== right.row) {
     return left.row - right.row;
   }
   return left.col - right.col;
 }
 
-function samePoint(left: SelectionPoint, right: SelectionPoint): boolean {
+function samePoint(left: SelectionPoint, right: SelectionPoint) {
   return left.row === right.row && left.col === right.col;
 }

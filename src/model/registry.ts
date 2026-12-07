@@ -10,14 +10,14 @@ export const providers: readonly Provider[] = [
 /**
  * 按 provider ID 查找 provider，不存在时返回 undefined
  */
-export function findProvider(id: string): Provider | undefined {
+export function findProvider(id: string) {
   return providers.find(provider => provider.id === id);
 }
 
 /**
  * 按 provider ID 返回 provider，不存在时抛出错误
  */
-export function requireProvider(id: string): Provider {
+export function requireProvider(id: string) {
   const provider = findProvider(id);
   if (!provider) {
     throw new Error(`Unknown provider: ${id}`);

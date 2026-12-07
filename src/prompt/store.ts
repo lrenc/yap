@@ -16,7 +16,7 @@ export class PromptStore {
   /**
    * 列出目录中的有效 Prompt 名称
    */
-  list(): Promise<string[]> {
+  list() {
     return this.#enqueue(async () => {
       await ensureDirectory(this.directory);
       const entries = await fs.readdir(this.directory, {
@@ -41,7 +41,7 @@ export class PromptStore {
   /**
    * 读取 Prompt 内容，不存在时返回 undefined
    */
-  read(name: string): Promise<string | undefined> {
+  read(name: string) {
     return this.#enqueue(async () => {
       const path = this.#filePath(name);
       await this.#secure(path);
@@ -59,21 +59,21 @@ export class PromptStore {
   /**
    * 创建新的 Prompt 文件
    */
-  create(name: string, text: string): Promise<void> {
+  create(name: string, text: string) {
     return this.#enqueue(() => this.#save(name, text, false));
   }
 
   /**
    * 更新已有的 Prompt 文件
    */
-  update(name: string, text: string): Promise<void> {
+  update(name: string, text: string) {
     return this.#enqueue(() => this.#save(name, text, true));
   }
 
   /**
    * 删除指定的 Prompt 文件
    */
-  delete(name: string): Promise<void> {
+  delete(name: string) {
     return this.#enqueue(async () => {
       const path = this.#filePath(name);
       await this.#secure(path);
@@ -93,7 +93,7 @@ export class PromptStore {
   /**
    * 检查并修复指定路径的权限
    */
-  async #secure(path: string): Promise<void> {
+  async #secure(path: string) {
     const warning = await repairPermissions(path, 0o600);
     if (warning) {
       throw new Error(warning);
@@ -105,7 +105,7 @@ export class PromptStore {
    */
   async #save(
     name: string, text: string, exists: boolean,
-  ): Promise<void> {
+  ) {
     const path = this.#filePath(name);
     if (!isValidContent(text)) {
       throw new Error(`Prompt must not be empty: ${path}`);
@@ -142,7 +142,7 @@ export class PromptStore {
   /**
    * 校验名称并生成对应的 Prompt 文件路径
    */
-  #filePath(name: string): string {
+  #filePath(name: string) {
     if (!isValidName(name)) {
       throw new Error('Invalid prompt name');
     }
@@ -152,7 +152,7 @@ export class PromptStore {
   /**
    * 串行执行 Prompt 操作
    */
-  #enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  #enqueue<T>(operation: () => Promise<T>) {
     const result = this.#queue.then(operation);
     this.#queue = result.catch(() => {});
     return result;

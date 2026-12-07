@@ -42,7 +42,7 @@ export class ClientFactory {
     };
   }
 
-  async getClient(providerId: string): Promise<ResponsesClient> {
+  async getClient(providerId: string) {
     const provider = requireProvider(providerId);
     const key = this.#settings.getApiKey(provider.id);
     if (!key) {

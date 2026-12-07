@@ -133,7 +133,7 @@ function ToolLayout({
 export function formatToolDetails(
   facts: readonly string[],
   colors: ReturnType<typeof useTheme>['colors'],
-): ToolDetailPart[] {
+) {
   const parts: ToolDetailPart[] = [];
   for (const [index, fact] of facts.entries()) {
     if (index > 0) {
@@ -197,7 +197,7 @@ function Diff({ diff }: { diff: ToolDiff }) {
 function statusColor(
   status: ToolStatus | 'running',
   colors: ReturnType<typeof useTheme>['colors'],
-): string {
+) {
   if (status === 'running') {
     return colors.role.activity;
   }
@@ -210,7 +210,7 @@ function statusColor(
   return colors.role.path;
 }
 
-function useElapsed(startedAt: number, enabled = true): number {
+function useElapsed(startedAt: number, enabled = true) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
     if (!enabled) {
@@ -228,7 +228,7 @@ function useElapsed(startedAt: number, enabled = true): number {
   return Math.max(0, now - startedAt);
 }
 
-function formatBytes(value: number): string {
+function formatBytes(value: number) {
   if (value < 1_024) {
     return `${value} B`;
   }

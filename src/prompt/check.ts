@@ -1,7 +1,7 @@
 const invalid = /[<>:"/\\|?*\p{Cc}\s]/u;
 const reserved = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu;
 
-export function isValidName(name: string): boolean {
+export function isValidName(name: string) {
   const length = [...name].length;
   return (
     length > 0
@@ -15,6 +15,6 @@ export function isValidName(name: string): boolean {
   );
 }
 
-export function isValidContent(text: string): boolean {
+export function isValidContent(text: string) {
   return text.trim().length > 0;
 }

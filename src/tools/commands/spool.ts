@@ -30,7 +30,7 @@ export class OutputSpool {
   static async create(
     signal: AbortSignal,
     root = tmpdir(),
-  ): Promise<OutputSpool> {
+  ) {
     signal.throwIfAborted();
     const directory = await mkdtemp(join(root, 'yap-command-'));
     const stdoutPath = join(directory, 'stdout');
@@ -56,21 +56,21 @@ export class OutputSpool {
     }
   }
 
-  get stdout(): FileHandle {
+  get stdout() {
     if (!this.#stdoutFile) {
       throw new Error('Command stdout spool is closed');
     }
     return this.#stdoutFile;
   }
 
-  get stderr(): FileHandle {
+  get stderr() {
     if (!this.#stderrFile) {
       throw new Error('Command stderr spool is closed');
     }
     return this.#stderrFile;
   }
 
-  async close(): Promise<void> {
+  async close() {
     const stdout = this.#stdoutFile;
     const stderr = this.#stderrFile;
     const [stdoutResult, stderrResult] = await Promise.allSettled([
@@ -93,7 +93,7 @@ export class OutputSpool {
     }
   }
 
-  async dispose(): Promise<void> {
+  async dispose() {
     await this.close().catch(() => this.close()).catch(() => {});
     await rm(this.directory, { recursive: true, force: true }).catch(() => {});
   }

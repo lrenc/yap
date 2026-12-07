@@ -10,21 +10,21 @@ export interface MarkdownBuffer {
   links: Links;
 }
 
-export function startMarkdown(source: string): MarkdownBuffer {
+export function startMarkdown(source: string) {
   return sliceMarkdown(source, 0, [], undefined);
 }
 
 export function appendMarkdown(
   state: MarkdownBuffer,
   source: string,
-): MarkdownBuffer {
+) {
   if (source.length <= state.len) {
     return startMarkdown(source);
   }
   return sliceMarkdown(source, state.cut, state.head, state.links);
 }
 
-export function finishMarkdown(source: string): MarkdownBuffer {
+export function finishMarkdown(source: string) {
   const state = startMarkdown(source);
   return {
     len: source.length,
@@ -40,7 +40,7 @@ function sliceMarkdown(
   start: number,
   prev: MarkdownBlock[],
   links: Links | undefined,
-): MarkdownBuffer {
+) {
   const part = parseMarkdownTail(source.slice(start), links);
   const head = part.head.length === 0
     ? prev

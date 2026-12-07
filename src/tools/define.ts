@@ -39,7 +39,7 @@ function withDefaults(
   args: unknown,
   parameters: z.ZodObject,
   defaults: Record<string, unknown> | undefined,
-): unknown {
+) {
   if (
     defaults === undefined
     || typeof args !== 'object'
@@ -64,7 +64,7 @@ function withDefaults(
   return input;
 }
 
-function schemaAcceptsStringNull(schema: z.ZodType | undefined): boolean {
+function schemaAcceptsStringNull(schema: z.ZodType | undefined) {
   if (schema === undefined) {
     return true;
   }

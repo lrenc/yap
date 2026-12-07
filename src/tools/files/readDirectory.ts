@@ -13,7 +13,7 @@ const nameCollator = new Intl.Collator(undefined, {
   sensitivity: 'accent',
 });
 
-function workspaceRoot(path: string | null): string {
+function workspaceRoot(path: string | null) {
   if (path === null || path.trim().toLowerCase() === 'null') {
     return '.';
   }

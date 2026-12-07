@@ -24,7 +24,7 @@ export class ScreenStream extends Writable {
   #lastRepaint = 0;
   #repaintTimer: NodeJS.Timeout | undefined;
   #unsubscribe: () => void;
-  #onResize = (): void => {
+  #onResize = () => {
     this.emit('resize');
   };
 
@@ -39,15 +39,15 @@ export class ScreenStream extends Writable {
     });
   }
 
-  get columns(): number {
+  get columns() {
     return this.#output.columns;
   }
 
-  get rows(): number {
+  get rows() {
     return this.#output.rows;
   }
 
-  dispose(): void {
+  dispose() {
     this.#unsubscribe();
     if (this.#repaintTimer) {
       clearTimeout(this.#repaintTimer);
@@ -60,7 +60,7 @@ export class ScreenStream extends Writable {
     chunk: Buffer,
     _encoding: BufferEncoding,
     callback: (error?: Error | null) => void,
-  ): void {
+  ) {
     const input = chunk.toString();
     const frame = stripTerminalSequences(input);
     if (frame.length > 0) {
@@ -88,7 +88,7 @@ export class ScreenStream extends Writable {
     this.#paintedRange = range;
   }
 
-  #requestRepaint(): void {
+  #requestRepaint() {
     const wait = Math.max(
       0,
       REPAINT_INTERVAL_MS - (performance.now() - this.#lastRepaint),
@@ -107,7 +107,7 @@ export class ScreenStream extends Writable {
     this.#repaintTimer.unref();
   }
 
-  #repaint(): void {
+  #repaint() {
     if (!this.#hasFrame) {
       return;
     }
@@ -144,7 +144,7 @@ export class ScreenStream extends Writable {
   }
 }
 
-export function stripTerminalSequences(input: string): string {
+export function stripTerminalSequences(input: string) {
   let output = '';
   for (const token of tokenize(input)) {
     if (token.type === 'text') {
@@ -160,7 +160,7 @@ export function highlightSelection(
   input: string,
   range: SelectionRange,
   rowOffset = 0,
-): string {
+) {
   let output = '';
   let row = rowOffset;
   let col = 0;
@@ -205,10 +205,7 @@ type Token =
   | { type: 'text'; value: string; start: number; end: number }
   | { type: 'control'; value: string; start: number; end: number };
 
-export function extractFrame(input: string): {
-  lines: readonly string[];
-  suffix: string;
-} {
+export function extractFrame(input: string) {
   const tokens = [...tokenize(input)];
   const first = tokens.find(token => (
     token.type === 'text' || token.value === '\n'
@@ -239,7 +236,7 @@ export function extractFrame(input: string): {
   };
 }
 
-export function extractCursorSuffix(input: string): string | undefined {
+export function extractCursorSuffix(input: string) {
   const sequences = input.replace(/\x1b\[\?2026[hl]/gu, '');
   const hide = sequences.lastIndexOf('\x1b[?25l');
   if (hide >= 0) {
@@ -309,7 +306,7 @@ function* tokenize(input: string): Generator<Token> {
   }
 }
 
-function findEscapeEnd(input: string, start: number): number {
+function findEscapeEnd(input: string, start: number) {
   const kind = input[start + 1];
   if (kind === '[') {
     let index = start + 2;
@@ -336,7 +333,7 @@ function findEscapeEnd(input: string, start: number): number {
   return Math.min(input.length, start + 2);
 }
 
-function findStringTerminator(input: string, start: number): number {
+function findStringTerminator(input: string, start: number) {
   let index = start;
   while (index < input.length) {
     if (input[index] === '\x07') {

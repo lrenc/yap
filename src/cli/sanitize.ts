@@ -8,7 +8,7 @@ const REPLACEMENT = '\uFFFD';
  */
 export function sanitizeText(
   text: string, multiline = false,
-): string {
+) {
   const pattern = multiline ? UNSAFE_MULTILINE : UNSAFE;
 
   return text.replace(pattern, character => (

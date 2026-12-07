@@ -16,7 +16,7 @@ type MutableRequest = AdapterRequest & {
 /**
  * 将标准 Responses 请求转换为智谱支持的请求格式
  */
-function encodeRequest(params: AdapterRequest): Record<string, unknown> {
+function encodeRequest(params: AdapterRequest) {
   const request = structuredClone(params) as MutableRequest;
   Reflect.deleteProperty(request, 'parallel_tool_calls');
   Reflect.deleteProperty(request, 'include');
@@ -51,7 +51,7 @@ function encodeRequest(params: AdapterRequest): Record<string, unknown> {
 /**
  * 转换智谱不兼容的输入项和 reasoning 内容
  */
-function encodeInputItem(item: ResponseInputItem): unknown | null {
+function encodeInputItem(item: ResponseInputItem) {
   if ('role' in item && 'content' in item) {
     return {
       type: 'message',
@@ -100,7 +100,7 @@ function encodeInputItem(item: ResponseInputItem): unknown | null {
  */
 function encodeContent(
   content: string | ResponseOutputMessage['content'],
-): string | Record<string, unknown>[] {
+) {
   if (typeof content === 'string') {
     return content;
   }
@@ -114,7 +114,7 @@ function encodeContent(
 /**
  * 归一化智谱响应中的输出项和 reasoning 结构
  */
-function normalizeResponse(value: unknown): unknown {
+function normalizeResponse(value: unknown) {
   if (!isObject(value) || !Array.isArray(value.output)) {
     return value;
   }
@@ -131,7 +131,7 @@ function normalizeResponse(value: unknown): unknown {
  */
 function normalizeEvent(
   value: Record<string, unknown>,
-): Record<string, unknown> {
+) {
   const event = structuredClone(value);
   if (event.type === 'response.output_item.done') {
     event.item = normalizeOutputItem(
@@ -156,7 +156,7 @@ function normalizeEvent(
 function normalizeOutputItem(
   value: unknown,
   outputIndex: number | undefined,
-): unknown {
+) {
   if (!isObject(value)) {
     return value;
   }

@@ -23,7 +23,7 @@ const segmenter = new Intl.Segmenter(undefined, {
   granularity: 'grapheme',
 });
 
-export function normalizeCursor(value: string, cursor: number): number {
+export function normalizeCursor(value: string, cursor: number) {
   if (!Number.isFinite(cursor)) {
     return 0;
   }
@@ -45,7 +45,7 @@ export function normalizeCursor(value: string, cursor: number): number {
   return position - start < end - position ? start : end;
 }
 
-function snapCursorForward(value: string, cursor: number): number {
+function snapCursorForward(value: string, cursor: number) {
   if (!Number.isFinite(cursor)) {
     return 0;
   }
@@ -63,14 +63,14 @@ function snapCursorForward(value: string, cursor: number): number {
   return part.index + part.segment.length;
 }
 
-export function createDraft(value: string, cursor = value.length): Draft {
+export function createDraft(value: string, cursor = value.length) {
   return {
     value,
     cursor: normalizeCursor(value, cursor),
   };
 }
 
-export function editInput(draft: Draft, text: string, key?: Key): Draft {
+export function editInput(draft: Draft, text: string, key?: Key) {
   const normalized = createDraft(draft.value, draft.cursor);
   if (key && (
     key.ctrl || key.meta
@@ -111,7 +111,7 @@ export function editInput(draft: Draft, text: string, key?: Key): Draft {
   };
 }
 
-function isLineBreak(segment: string): boolean {
+function isLineBreak(segment: string) {
   return (
     segment === '\n'
     || segment === '\r\n'
@@ -123,7 +123,7 @@ export function layoutInput(
   value: string,
   cursor: number,
   columns: number,
-): InputLayout {
+) {
   const widthLimit = Number.isFinite(columns)
     ? Math.max(1, Math.floor(columns))
     : 1;
@@ -134,13 +134,13 @@ export function layoutInput(
   let activeRow = -1;
   let activeColumn = -1;
 
-  const newLine = (): void => {
+  const newLine = () => {
     rows.push(row);
     row = { text: '', cursor: -1, stops: [] };
     width = 0;
   };
 
-  const recordStop = (sourceIndex: number): void => {
+  const recordStop = (sourceIndex: number) => {
     const prev = row.stops.at(-1);
     if (
       prev?.sourceIndex === sourceIndex
@@ -192,7 +192,7 @@ export function layoutInput(
   };
 }
 
-function nearestStop(stops: CursorStop[], column: number): CursorStop {
+function nearestStop(stops: CursorStop[], column: number) {
   return stops.reduce((nearest, stop) => (
     Math.abs(stop.column - column) < Math.abs(nearest.column - column)
       ? stop
@@ -205,7 +205,7 @@ export function moveVerticalCursor(
   layout: InputLayout,
   direction: 'up' | 'down',
   preferredColumn = layout.activeColumn,
-): Draft {
+) {
   const targetRow = layout.activeRow + (direction === 'up' ? -1 : 1);
   const row = layout.rows[targetRow];
   if (!row) {

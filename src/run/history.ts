@@ -28,7 +28,7 @@ export class History {
   #turnStart: number | undefined;
   #turnRequest = '';
 
-  addUserMessage(content: string): void {
+  addUserMessage(content: string) {
     const start = this.#entries.length;
     if (this.#turnStart === undefined) {
       this.#turnStart = start;
@@ -44,7 +44,7 @@ export class History {
     response: ResponsesResponse,
     source: ModelIdentity,
     request?: RequestInfo,
-  ): void {
+  ) {
     if (response.status !== 'completed') {
       throw new Error(
         response.error?.message ?? `Model response: ${response.status}`,
@@ -64,7 +64,7 @@ export class History {
     this.#entries.push(entry);
   }
 
-  addTool(call: FunctionCall, output: string): void {
+  addTool(call: FunctionCall, output: string) {
     this.#entries.push({
       type: 'tool',
       call: structuredClone(call),
@@ -72,32 +72,32 @@ export class History {
     });
   }
 
-  get contextStart(): number {
+  get contextStart() {
     return this.#contextStart;
   }
 
-  get summary(): string {
+  get summary() {
     return this.#summary;
   }
 
-  get turnStart(): number | undefined {
+  get turnStart() {
     return this.#turnStart;
   }
 
-  get turnRequest(): string {
+  get turnRequest() {
     return this.#turnRequest;
   }
 
-  endTurn(): void {
+  endTurn() {
     this.#turnStart = undefined;
     this.#turnRequest = '';
   }
 
-  getHistory(): HistoryEntry[] {
+  getHistory() {
     return structuredClone(this.#entries);
   }
 
-  getUserStarts(): number[] {
+  getUserStarts() {
     return [...this.#userStarts];
   }
 
@@ -113,7 +113,7 @@ export class History {
       summary?: string | null;
       includeReasoning?: boolean;
     } = {},
-  ): ResponseInputItem[] {
+  ) {
     const input = projectHistory(
       this.#entries.slice(start, end),
       target,
@@ -132,7 +132,7 @@ export class History {
     params: ResponseCreateParams,
     request: RequestInfo,
     target: ModelIdentity,
-  ): number {
+  ) {
     return estimateContext({
       params,
       history: this.#entries,
@@ -156,7 +156,7 @@ export class History {
     previousSummary: string;
     keepFrom: number;
     summary: string;
-  }): void {
+  }) {
     if (
       historyLength !== this.#entries.length
       || contextStart !== this.#contextStart

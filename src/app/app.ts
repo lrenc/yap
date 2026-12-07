@@ -141,14 +141,14 @@ export class App {
   /**
    * 返回当前队列中的输入数量
    */
-  get pendingCount(): number {
+  get pendingCount() {
     return this.#queue.length;
   }
 
   /**
    * 返回当前设置中启用的工具
    */
-  get enabledTools(): readonly Tool[] {
+  get enabledTools() {
     return this.#settingsEnabledTools().filter(tool => (
       !this.#unavailableTools.has(tool.name)
     ));
@@ -157,11 +157,11 @@ export class App {
   /**
    * 返回因系统依赖缺失而禁用的工具名称
    */
-  get unavailableTools(): readonly string[] {
+  get unavailableTools() {
     return [...this.#unavailableTools].sort();
   }
 
-  #settingsEnabledTools(): readonly Tool[] {
+  #settingsEnabledTools() {
     try {
       const disabled = this.#settings.state.disabledTools;
       return this.tools.filter(tool => !disabled.has(tool.name));
@@ -173,7 +173,7 @@ export class App {
   /**
    * 加载设置和 Agent 运行依赖
    */
-  start(): Promise<void> {
+  start() {
     if (!this.#starting) {
       this.#starting = this.#initialize().catch(error => {
         this.#starting = null;
@@ -190,7 +190,7 @@ export class App {
   /**
    * 初始化设置、Prompt 和就绪状态
    */
-  async #initialize(): Promise<void> {
+  async #initialize() {
     await this.#settings.load();
     this.#emit({ type: 'initialized' });
     await this.#checkRequirements();
@@ -201,7 +201,7 @@ export class App {
   /**
    * 订阅应用事件，并回放当前领域状态
    */
-  subscribe(listener: Listener): () => void {
+  subscribe(listener: Listener) {
     this.#listeners.add(listener);
     this.#replay(listener);
     return () => {
@@ -212,7 +212,7 @@ export class App {
   /**
    * 提交命令或消息并返回是否识别为命令
    */
-  submit(raw: string): boolean {
+  submit(raw: string) {
     if (this.#disposed || !raw.trim()) {
       return false;
     }
@@ -236,7 +236,7 @@ export class App {
   /**
    * 关闭当前面板并恢复输入处理
    */
-  close(): void {
+  close() {
     this.#setPanel(null);
     this.#schedule();
   }
@@ -244,7 +244,7 @@ export class App {
   /**
    * 取消当前运行、排队消息和未完成的接纳操作
    */
-  cancel(): void {
+  cancel() {
     this.#generation += 1;
     this.#queue.length = 0;
     this.#blocked = null;
@@ -260,7 +260,7 @@ export class App {
   /**
    * 响应当前等待中的工具审批请求
    */
-  respondToApproval(id: number, approved: boolean): boolean {
+  respondToApproval(id: number, approved: boolean) {
     const pending = this.#approval;
     if (!pending || pending.id !== id) {
       return false;
@@ -272,7 +272,7 @@ export class App {
   /**
    * 保存当前模型选择
    */
-  setModel(modelId: string): Promise<void> {
+  setModel(modelId: string) {
     return this.#settings.setModel(modelId);
   }
 
@@ -282,49 +282,49 @@ export class App {
   setReasoningEffort(
     modelId: string,
     effort: string | undefined,
-  ): Promise<void> {
+  ) {
     return this.#settings.setReasoningEffort(modelId, effort);
   }
 
   /**
    * 保存指定提供者的 API Key
    */
-  setApiKey(providerId: string, apiKey: string): Promise<void> {
+  setApiKey(providerId: string, apiKey: string) {
     return this.#settings.setApiKey(providerId, apiKey);
   }
 
   /**
    * 清除指定提供者的 API Key
    */
-  clearApiKey(providerId: string): Promise<void> {
+  clearApiKey(providerId: string) {
     return this.#settings.clearApiKey(providerId);
   }
 
   /**
    * 保存当前选中的 Prompt
    */
-  setActivePrompt(name: string | undefined): Promise<void> {
+  setActivePrompt(name: string | undefined) {
     return this.#settings.setPrompt(name ?? null);
   }
 
   /**
    * 创建新的 Prompt
    */
-  createPrompt(name: string, content: string): Promise<void> {
+  createPrompt(name: string, content: string) {
     return this.#prompts.create(name, content);
   }
 
   /**
    * 更新已有的 Prompt
    */
-  updatePrompt(name: string, content: string): Promise<void> {
+  updatePrompt(name: string, content: string) {
     return this.#prompts.update(name, content);
   }
 
   /**
    * 删除 Prompt，并在需要时恢复默认 Prompt
    */
-  async deletePrompt(name: string): Promise<void> {
+  async deletePrompt(name: string) {
     await this.#prompts.delete(name);
     if (this.#settings.state.prompt === name) {
       await this.#settings.setPrompt(null);
@@ -334,21 +334,21 @@ export class App {
   /**
    * 列出可用的 Prompt 名称
    */
-  listPrompts(): Promise<string[]> {
+  listPrompts() {
     return this.#prompts.list();
   }
 
   /**
    * 读取指定 Prompt 的内容
    */
-  readPrompt(name: string): Promise<string | undefined> {
+  readPrompt(name: string) {
     return this.#prompts.read(name);
   }
 
   /**
    * 启用或禁用指定工具
    */
-  async setToolEnabled(name: string, enabled: boolean): Promise<void> {
+  async setToolEnabled(name: string, enabled: boolean) {
     if (!this.tools.some(tool => tool.name === name)) {
       throw new Error(`Unknown tool: ${name}`);
     }
@@ -371,7 +371,7 @@ export class App {
   /**
    * 释放应用并清理其拥有的临时工具结果
    */
-  async cleanup(): Promise<void> {
+  async cleanup() {
     this.dispose();
     await Promise.allSettled([...this.#runTasks]);
     if (this.#ownsResults) {
@@ -382,7 +382,7 @@ export class App {
   /**
    * 释放应用、Agent 和事件监听器
    */
-  dispose(): void {
+  dispose() {
     if (this.#disposed) {
       return;
     }
@@ -396,7 +396,7 @@ export class App {
   /**
    * 判断命令是否可以绕过队列立即处理
    */
-  #canHandle(): boolean {
+  #canHandle() {
     return this.#ready
       && this.#queue.length === 0
       && this.#runTasks.size === 0
@@ -407,7 +407,7 @@ export class App {
   /**
    * 在队列可运行时启动异步排空任务
    */
-  #schedule(): void {
+  #schedule() {
     if (
       this.#disposed
       || this.#draining
@@ -428,7 +428,7 @@ export class App {
   /**
    * 按顺序处理命令、接纳消息并启动 Run
    */
-  async #drain(): Promise<void> {
+  async #drain() {
     try {
       while (!this.#disposed) {
         await this.start();
@@ -477,7 +477,7 @@ export class App {
   /**
    * 执行 Run 接纳并处理就绪、阻塞或拒绝结果
    */
-  async #admit(item: MessageInput): Promise<boolean> {
+  async #admit(item: MessageInput) {
     const generation = this.#generation;
     const controller = new AbortController();
     this.#admission?.abort();
@@ -522,7 +522,7 @@ export class App {
   /**
    * 执行面板命令或切换 Session
    */
-  #handleCommand(name: CommandInput['name']): void {
+  #handleCommand(name: CommandInput['name']) {
     if (name === '/new') {
       const sessionId = this.#agent.newSession();
       if (sessionId !== undefined) {
@@ -539,7 +539,7 @@ export class App {
   /**
    * 启动 Run 并持续消费其事件流
    */
-  #startRun(item: MessageInput): void {
+  #startRun(item: MessageInput) {
     let run: ReturnType<Agent['runStream']>;
     try {
       run = this.#agent.runStream(item.text);
@@ -574,10 +574,10 @@ export class App {
     runId: number,
     sessionId: number,
     queueId: number,
-  ): Promise<void> {
+  ) {
     let finished = false;
     let started = false;
-    const start = (): void => {
+    const start = () => {
       if (started) {
         return;
       }
@@ -622,7 +622,7 @@ export class App {
   /**
    * 等待所有活跃 Run 结束
    */
-  async #waitForRuns(): Promise<void> {
+  async #waitForRuns() {
     while (this.#runTasks.size > 0) {
       await Promise.allSettled([...this.#runTasks]);
     }
@@ -631,7 +631,7 @@ export class App {
   /**
    * 从阻塞队列中取出下一条命令
    */
-  #takeCommand(): CommandInput | null {
+  #takeCommand() {
     const index = this.#nextCommandIndex();
     if (index < 0) {
       return null;
@@ -644,7 +644,7 @@ export class App {
   /**
    * 查找队列中可绕过阻塞消息的命令
    */
-  #nextCommandIndex(): number {
+  #nextCommandIndex() {
     for (let index = 1; index < this.#queue.length; index += 1) {
       if (this.#queue[index]?.type === 'command') {
         return index;
@@ -659,7 +659,7 @@ export class App {
   #notice(
     message: string,
     level: NoticeLevel,
-  ): void {
+  ) {
     this.#emit({ type: 'notice', level, message });
   }
 
@@ -676,7 +676,7 @@ export class App {
     }
     const id = ++this.#nextApprovalId;
     return new Promise(resolve => {
-      const finish = (approved: boolean): void => {
+      const finish = (approved: boolean) => {
         if (this.#approval?.id !== id) {
           return;
         }
@@ -686,7 +686,7 @@ export class App {
         resolve(approved);
         this.#schedule();
       };
-      const onAbort = (): void => finish(false);
+      const onAbort = () => finish(false);
       const prompt: ApprovalRequest = {
         id,
         title: request.title,
@@ -710,7 +710,7 @@ export class App {
   /**
    * 发布尚未报告过的设置警告
    */
-  #reportWarnings(): void {
+  #reportWarnings() {
     for (const warning of this.#settings.warnings) {
       if (!this.#reportedWarnings.has(warning)) {
         this.#reportedWarnings.add(warning);
@@ -722,7 +722,7 @@ export class App {
   /**
    * 检查启用工具依赖的系统命令并发布变化
    */
-  async #checkRequirements(): Promise<void> {
+  async #checkRequirements() {
     const issues = await checkToolRequirements(
       this.#settingsEnabledTools(),
     );
@@ -744,7 +744,7 @@ export class App {
   /**
    * 在队列状态变化时发布快照
    */
-  #publishQueue(force = false): void {
+  #publishQueue(force = false) {
     const event = this.#queueEvent();
     const key = JSON.stringify([event.messages, event.blocked]);
     if (!force && key === this.#lastQueue) {
@@ -772,7 +772,7 @@ export class App {
   /**
    * 判断应用是否已经空闲
    */
-  #isIdle(): boolean {
+  #isIdle() {
     if (this.#disposed) {
       return true;
     }
@@ -788,7 +788,7 @@ export class App {
   /**
    * 在应用进入空闲状态时唤醒等待者
    */
-  #settle(): void {
+  #settle() {
     if (!this.#isIdle()) {
       return;
     }
@@ -801,7 +801,7 @@ export class App {
   /**
    * 更新当前面板并发布事件
    */
-  #setPanel(panel: Panel | null): void {
+  #setPanel(panel: Panel | null) {
     this.#panel = panel;
     this.#emit({ type: 'panel', panel });
   }
@@ -809,7 +809,7 @@ export class App {
   /**
    * 标记应用已就绪并发布一次事件
    */
-  #setReady(): void {
+  #setReady() {
     if (this.#ready) {
       return;
     }
@@ -820,8 +820,8 @@ export class App {
   /**
    * 向新订阅者回放当前领域状态
    */
-  #replay(listener: Listener): void {
-    const send = (event: AppEvent): void => {
+  #replay(listener: Listener) {
+    const send = (event: AppEvent) => {
       try {
         listener(event);
       } catch { }
@@ -853,7 +853,7 @@ export class App {
   /**
    * 向所有监听器发布应用事件
    */
-  #emit(event: AppEvent): void {
+  #emit(event: AppEvent) {
     if (this.#disposed) {
       return;
     }
@@ -867,7 +867,7 @@ export class App {
 
 function requirementMessage(
   issues: readonly ToolRequirementIssue[],
-): string {
+) {
   if (issues.length === 0) {
     return '';
   }

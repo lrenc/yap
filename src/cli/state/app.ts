@@ -61,7 +61,7 @@ export const INITIAL_APP_STATE: AppState = {
 export function reduceAppEvent(
   state: AppState,
   event: AppEvent,
-): AppState {
+) {
   if (event.type === 'ready') {
     return { ...state, ready: true };
   }

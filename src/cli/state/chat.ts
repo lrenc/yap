@@ -247,7 +247,7 @@ function updateActive(
   state: ChatState,
   event: Extract<ChatEvent, { type: 'textDelta' | 'refusalDelta' }>,
   refusal: boolean,
-): ChatState {
+) {
   const sameTurn = state.active?.runId === event.runId
     && state.active.turn === event.turn;
   const active = sameTurn && state.active
@@ -273,7 +273,7 @@ function updateActive(
 function finishText(
   state: ChatState,
   event: Extract<ChatEvent, { type: 'textDone' }>,
-): ChatState {
+) {
   const sameTurn = state.active?.runId === event.runId
     && state.active.turn === event.turn;
   const active = sameTurn ? state.active : null;
@@ -299,7 +299,7 @@ function finishText(
 function finishRun(
   state: ChatState,
   event: Extract<ChatEvent, { type: 'done' }>,
-): ChatState {
+) {
   const sameRun = state.active?.runId === event.runId;
   const active = sameRun ? state.active : null;
   const entries = updateUserStatus(
@@ -363,7 +363,7 @@ function resultNotice(
 
 const MAX_ERROR_LENGTH = 16 * 1024;
 
-function previewToolOutput(output: string): string | undefined {
+function previewToolOutput(output: string) {
   const text = errorText(output) ?? output.trim();
   if (!text) {
     return undefined;
@@ -374,7 +374,7 @@ function previewToolOutput(output: string): string | undefined {
   return `${text.slice(0, MAX_ERROR_LENGTH)}\n[Error truncated]`;
 }
 
-function errorText(output: string): string | undefined {
+function errorText(output: string) {
   try {
     const value: unknown = JSON.parse(output);
     if (
@@ -391,7 +391,7 @@ function errorText(output: string): string | undefined {
   return;
 }
 
-function formatError(value: string): string {
+function formatError(value: string) {
   const text = value.trim();
   try {
     const parsed: unknown = JSON.parse(text);
@@ -408,11 +408,11 @@ function assistantId(
   sessionId: number,
   runId: number,
   turn: number,
-): string {
+) {
   return `assistant:${sessionId}:${runId}:${turn}`;
 }
 
-function userId(sessionId: number, runId: number): string {
+function userId(sessionId: number, runId: number) {
   return `user:${sessionId}:${runId}`;
 }
 
@@ -421,7 +421,7 @@ function updateUserStatus(
   sessionId: number,
   runId: number,
   status: UserMessageStatus,
-): ChatEntry[] {
+) {
   const id = userId(sessionId, runId);
   return entries.map(entry => (
     entry.type === 'user' && entry.id === id
@@ -432,7 +432,7 @@ function updateUserStatus(
 
 function userStatus(
   stopReason: AgentResult['stopReason'],
-): UserMessageStatus {
+) {
   if (stopReason === 'completed') {
     return 'completed';
   }
@@ -442,7 +442,7 @@ function userStatus(
   return 'stopped';
 }
 
-function appendItem(state: ChatState, item: ChatEntry): ChatState {
+function appendItem(state: ChatState, item: ChatEntry) {
   return {
     ...state,
     completed: [...state.completed, item],

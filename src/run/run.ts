@@ -86,11 +86,11 @@ export class Run {
     });
   }
 
-  get hasPendingInput(): boolean {
+  get hasPendingInput() {
     return this.#inputPending && (this.#finished || !this.signal.aborted);
   }
 
-  execute(messages: string[] = []): Promise<AgentResult> {
+  execute(messages: string[] = []) {
     if (this.#execution) {
       return this.#execution;
     }
@@ -102,13 +102,13 @@ export class Run {
     return this.#execution;
   }
 
-  async #run(messages: string[]): Promise<AgentResult> {
+  async #run(messages: string[]) {
     const result = await this.#executeLoop(messages);
     this.finish(result);
     return result;
   }
 
-  async #executeLoop(messages: string[]): Promise<AgentResult> {
+  async #executeLoop(messages: string[]) {
     let stopReason: AgentResult['stopReason'] = 'completed';
     let response: ResponsesResponse | null = null;
     let error: unknown;
@@ -253,7 +253,7 @@ export class Run {
     };
   }
 
-  async #captureConfig(): Promise<RunConfigSnapshot> {
+  async #captureConfig() {
     return this.#withRequest(async signal => {
       signal.throwIfAborted();
       const captured = Promise.resolve(
@@ -283,7 +283,7 @@ export class Run {
   async #requestModel(
     client: ResponsesClient,
     params: ResponseCreateParams,
-  ): Promise<ResponsesResponse | null> {
+  ) {
     return this.#withRequest(async signal => {
       try {
         signal.throwIfAborted();
@@ -318,7 +318,7 @@ export class Run {
     request: RequestInfo;
     source: ModelIdentity;
     response: ResponsesResponse;
-  }): number {
+  }) {
     if (
       usageTokens(response.usage) !== undefined
       && request.hasExtraInput === false
@@ -344,7 +344,7 @@ export class Run {
     client: ResponsesClient,
     params: ResponseCreateParams,
     signal: AbortSignal,
-  ): Promise<ResponsesResponse | null> {
+  ) {
     const stream = await client.stream(params, { signal });
     let response: ResponsesResponse | null = null;
     for await (const event of stream) {
@@ -371,7 +371,7 @@ export class Run {
     return response;
   }
 
-  #buildRequest(config: RunConfigSnapshot): ResponseCreateParams {
+  #buildRequest(config: RunConfigSnapshot) {
     const params = buildRequest(
       config,
       this.#prepareInput(this.#history.toInput(identity(config.model))),
@@ -382,7 +382,7 @@ export class Run {
     return params;
   }
 
-  #prepareInput(input: ResponseInputItem[]): ResponseInputItem[] {
+  #prepareInput(input: ResponseInputItem[]) {
     if (this.#stalled) {
       input.push({
         role: 'developer',
@@ -396,7 +396,7 @@ export class Run {
     response: ResponsesResponse,
     model: RunConfigSnapshot['model'],
     request: RequestInfo,
-  ): FunctionCall[] {
+  ) {
     this.#history.addResponse(response, {
       providerId: model.providerId,
       api: model.api,
@@ -406,7 +406,7 @@ export class Run {
     return functionCalls(response.output);
   }
 
-  #emitTextDone(output: ResponsesResponse['output']): void {
+  #emitTextDone(output: ResponsesResponse['output']) {
     if (!this.#streaming) {
       return;
     }
@@ -431,7 +431,7 @@ export class Run {
     });
   }
 
-  async #runTools(calls: FunctionCall[]): Promise<void> {
+  async #runTools(calls: FunctionCall[]) {
     for (const call of calls) {
       const tool = this.#tools.find(item => item.name === call.name);
       let result: ToolOutcome;
@@ -501,16 +501,16 @@ export class Run {
     }
   }
 
-  interrupt(): void {
+  interrupt() {
     this.#interrupted = true;
     this.#requestController?.abort();
   }
 
-  cancel(): void {
+  cancel() {
     this.#controller.abort();
   }
 
-  finish(result: AgentResult): void {
+  finish(result: AgentResult) {
     if (this.#finished) {
       return;
     }
@@ -526,13 +526,13 @@ export class Run {
     this.#resolve(result);
   }
 
-  #emit(event: AgentEvent): void {
+  #emit(event: AgentEvent) {
     if (this.#streaming) {
       this.stream.emit(event);
     }
   }
 
-  #emitContextUsage(tokens: number): void {
+  #emitContextUsage(tokens: number) {
     this.#emit({
       type: 'contextUsage',
       tokens,
@@ -541,7 +541,7 @@ export class Run {
 
   async #withRequest<T>(
     operation: (signal: AbortSignal) => Promise<T>,
-  ): Promise<T> {
+  ) {
     const controller = new AbortController();
     this.#requestController = controller;
     const signal = AbortSignal.any([this.signal, controller.signal]);
@@ -558,7 +558,7 @@ export class Run {
     model: RunConfigSnapshot['model'],
     budget: CompactionBudget,
     params: ResponseCreateParams,
-  ): Promise<void> {
+  ) {
     this.#emit({
       type: 'compactionStart',
       startedAt: performance.now(),
@@ -586,7 +586,7 @@ export class Run {
   }
 }
 
-function identity(model: RunConfigSnapshot['model']): ModelIdentity {
+function identity(model: RunConfigSnapshot['model']) {
   return {
     providerId: model.providerId,
     api: model.api,
@@ -597,7 +597,7 @@ function identity(model: RunConfigSnapshot['model']): ModelIdentity {
 function assertInputLimit(
   messages: readonly string[],
   budget: CompactionBudget,
-): void {
+) {
   let tokens = 0;
   for (const message of messages) {
     tokens += estimateText(message) + 4;

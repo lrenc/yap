@@ -69,7 +69,7 @@ export class Session {
     };
   }
 
-  cancel(): void {
+  cancel() {
     this.#cancelling = true;
     this.#pendingMessages = [];
     try {
@@ -120,7 +120,7 @@ export class Session {
     return { runId, run };
   }
 
-  #cancelQueued(item: QueuedRun): void {
+  #cancelQueued(item: QueuedRun) {
     const index = this.#runQueue.indexOf(item);
     if (index < 0) {
       return;
@@ -137,7 +137,7 @@ export class Session {
     }
   }
 
-  #rejectQueued(index: number, error: unknown): void {
+  #rejectQueued(index: number, error: unknown) {
     const [item] = this.#runQueue.splice(index, 1);
     if (!item) {
       return;
@@ -151,7 +151,7 @@ export class Session {
     });
   }
 
-  #schedule(): void {
+  #schedule() {
     if (this.#runQueue.length === 0) {
       return;
     }
@@ -162,7 +162,7 @@ export class Session {
     }
   }
 
-  async #drain(): Promise<void> {
+  async #drain() {
     let batch: QueuedRun[] = [];
     try {
       while (this.#runQueue.length > 0) {

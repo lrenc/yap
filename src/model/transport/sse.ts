@@ -22,13 +22,13 @@ export interface ReadSSEOptions {
 export function readSSE(
   body: ReadableStream<Uint8Array>,
   options: ReadSSEOptions = {},
-): AsyncGenerator<SSEEvent> {
+) {
   const { idleTimeout, signal } = options;
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   let closed = false;
   let cleanup: Promise<void> | null = null;
 
-  function cancel(): Promise<void> {
+  function cancel() {
     closed = true;
     cleanup ??= (async () => {
       const current = reader;
@@ -78,8 +78,8 @@ export function readSSE(
     }
   }
 
-  async function* read(): AsyncGenerator<SSEEvent> {
-    const onAbort = (): void => {
+  async function* read() {
+    const onAbort = () => {
       void cancel();
     };
     signal?.addEventListener('abort', onAbort, { once: true });
@@ -94,7 +94,7 @@ export function readSSE(
     let event = 'message';
     let id: string | undefined;
 
-    function applyLine(line: string): boolean {
+    function applyLine(line: string) {
       if (line === '') {
         return true;
       }

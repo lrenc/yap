@@ -22,7 +22,7 @@ export interface OutputCapture {
   buffered: string;
 }
 
-export function renderOutput(result: CommandResult): string {
+export function renderOutput(result: CommandResult) {
   const sections = [
     renderHeader(result),
   ];
@@ -38,7 +38,7 @@ export function renderOutput(result: CommandResult): string {
   return sections.join('\n');
 }
 
-export function outputSize(result: CommandResult): number {
+export function outputSize(result: CommandResult) {
   let size = Buffer.byteLength(renderHeader(result), 'utf8');
   if (result.stdoutBytes > 0) {
     size += 1 + result.stdoutBytes;
@@ -56,7 +56,7 @@ export function outputSize(result: CommandResult): number {
 export function renderOutputChunks(
   result: CommandResult,
   signal: AbortSignal,
-): AsyncIterable<string> {
+) {
   const spool = result.spool;
   if (!spool) {
     throw new Error('Command output spool is unavailable');
@@ -77,7 +77,7 @@ export function renderOutputChunks(
   })();
 }
 
-export function limitOutput(value: string, notice?: string): string {
+export function limitOutput(value: string, notice?: string) {
   if (!notice) {
     return truncateUtf8(value, MAX_OUTPUT_BYTES);
   }
@@ -89,7 +89,7 @@ export function limitOutput(value: string, notice?: string): string {
   return truncateUtf8(value, MAX_OUTPUT_BYTES - suffixBytes) + suffix;
 }
 
-export function appendBounded(value: string, chunk: string): string {
+export function appendBounded(value: string, chunk: string) {
   const remaining = MAX_OUTPUT_BYTES - Buffer.byteLength(value, 'utf8');
   if (remaining <= 0) {
     return value;
@@ -100,7 +100,7 @@ export function appendBounded(value: string, chunk: string): string {
     : value + truncateUtf8(chunk, remaining);
 }
 
-function renderHeader(result: CommandResult): string {
+function renderHeader(result: CommandResult) {
   return result.exitCode === null
     ? `[terminated by ${result.signal ?? 'signal'}]`
     : `[exit code: ${result.exitCode}]`;
@@ -109,7 +109,7 @@ function renderHeader(result: CommandResult): string {
 async function* readSpool(
   path: string,
   signal: AbortSignal,
-): AsyncIterable<string> {
+) {
   const stream = createReadStream(path, {
     encoding: 'utf8',
     signal,
@@ -126,7 +126,7 @@ async function* readSpool(
   }
 }
 
-function truncateUtf8(value: string, limit: number): string {
+function truncateUtf8(value: string, limit: number) {
   const bytes = Buffer.from(value, 'utf8');
   if (bytes.length <= limit) {
     return value;

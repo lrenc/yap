@@ -17,7 +17,7 @@ const NEW_FILE_MODE = 0o666;
 const DIRECTORY_MODE = 0o755;
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-function stringArg(args: unknown, key: string): string | undefined {
+function stringArg(args: unknown, key: string) {
   if (
     typeof args !== 'object'
     || args === null
@@ -32,7 +32,7 @@ function stringArg(args: unknown, key: string): string | undefined {
 function detailValue(
   details: unknown,
   key: string,
-): number | boolean | undefined {
+) {
   if (
     typeof details !== 'object'
     || details === null
@@ -46,7 +46,7 @@ function detailValue(
     : undefined;
 }
 
-function detailDiff(details: unknown): ToolDiff | undefined {
+function detailDiff(details: unknown) {
   if (
     typeof details !== 'object'
     || details === null
@@ -57,7 +57,7 @@ function detailDiff(details: unknown): ToolDiff | undefined {
   return (details as { diff?: ToolDiff }).diff;
 }
 
-function decodeText(buffer: Buffer, path: string): string {
+function decodeText(buffer: Buffer, path: string) {
   try {
     decoder.decode(buffer);
   } catch {
@@ -74,7 +74,7 @@ function decodeText(buffer: Buffer, path: string): string {
   return text;
 }
 
-function assertFilePath(path: string): void {
+function assertFilePath(path: string) {
   if (
     /[\\/]$/u.test(path)
     || /(?:^|[\\/])\.{1,2}$/u.test(path)
@@ -85,7 +85,7 @@ function assertFilePath(path: string): void {
   }
 }
 
-function errorCode(error: unknown): string | undefined {
+function errorCode(error: unknown) {
   let current = error;
   for (let depth = 0; depth < 4; depth += 1) {
     const code = (current as NodeJS.ErrnoException | undefined)?.code;

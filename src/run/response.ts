@@ -2,7 +2,7 @@ import type { FunctionCall, ResponseOutputItem } from '@/model/api/responses/typ
 
 export function responseText(
   output: readonly ResponseOutputItem[],
-): string {
+) {
   let text = '';
   for (const item of output) {
     if (item.type !== 'message') {

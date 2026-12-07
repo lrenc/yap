@@ -55,7 +55,7 @@ export function runCommandProcess({
     let stopping = false;
     let killTimer: NodeJS.Timeout | undefined;
 
-    const stopChild = (): void => {
+    const stopChild = () => {
       if (stopping) {
         return;
       }
@@ -66,13 +66,13 @@ export function runCommandProcess({
       }, KILL_GRACE_MS);
       killTimer.unref();
     };
-    const fail = (error: unknown): void => {
+    const fail = (error: unknown) => {
       failure ??= { error };
       stopChild();
     };
-    const onAbort = (): void => stopChild();
+    const onAbort = () => stopChild();
 
-    const activateSpool = async (): Promise<void> => {
+    const activateSpool = async () => {
       const bufferedStdout = stdoutCapture.buffered;
       const bufferedStderr = stderrCapture.buffered;
       stdoutCapture.buffered = '';
@@ -97,7 +97,7 @@ export function runCommandProcess({
         fail(error);
       }
     };
-    const ensureSpool = (): Promise<void> => {
+    const ensureSpool = () => {
       if (activation) {
         return activation;
       }
@@ -118,7 +118,7 @@ export function runCommandProcess({
       file: 'stdout' | 'stderr',
       chunk: string,
       capture: OutputCapture,
-    ): Promise<void> => {
+    ) => {
       if (failure || signal.aborted) {
         return;
       }
@@ -155,7 +155,7 @@ export function runCommandProcess({
       file: 'stdout' | 'stderr',
       target: OutputCapture,
       chunk: string,
-    ): void => {
+    ) => {
       stream.pause();
       const task = append(file, chunk, target).then(
         () => {
@@ -223,7 +223,7 @@ export function runCommandProcess({
   });
 }
 
-function capture(): OutputCapture {
+function capture() {
   return {
     bytes: 0,
     bufferedBytes: 0,
@@ -232,10 +232,7 @@ function capture(): OutputCapture {
   };
 }
 
-function shellCommand(command: string): {
-  executable: string;
-  args: string[];
-} {
+function shellCommand(command: string) {
   if (process.platform === 'win32') {
     return {
       executable: process.env.ComSpec ?? 'cmd.exe',
@@ -251,7 +248,7 @@ function shellCommand(command: string): {
 function terminateProcess(
   child: ChildProcess,
   signal: NodeJS.Signals,
-): void {
+) {
   if (child.pid === undefined) {
     return;
   }
@@ -270,6 +267,6 @@ function terminateProcess(
   }
 }
 
-function elapsed(startedAt: number): number {
+function elapsed(startedAt: number) {
   return Math.max(0, Math.round(performance.now() - startedAt));
 }

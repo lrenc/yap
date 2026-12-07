@@ -27,7 +27,7 @@ export class Health {
   /**
    * 记录工具调用及其结果并更新本回合进展
    */
-  record(call: FunctionCall, output: string): void {
+  record(call: FunctionCall, output: string) {
     let args = call.arguments;
     try {
       const value: unknown = JSON.parse(args);
@@ -57,7 +57,7 @@ export class Health {
   /**
    * 结束当前回合并在连续无进展时返回停转状态
    */
-  endTurn(): boolean {
+  endTurn() {
     this.#state = this.#progress ? 0 : this.#state + 1;
     this.#progress = false;
     return this.#state >= 3;

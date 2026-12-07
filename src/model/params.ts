@@ -3,7 +3,7 @@ import type { Model, ModelParams } from './types.ts';
 /**
  * 返回模型声明的默认推理强度
  */
-export function defaultEffort(model: Model): string {
+export function defaultEffort(model: Model) {
   return model.params.reasoning?.effort
     ?? model.reasoningEfforts[0]
     ?? 'none';

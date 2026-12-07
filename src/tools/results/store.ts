@@ -29,7 +29,7 @@ export class ToolResultStore {
     tool: string;
     content: string;
     signal?: AbortSignal;
-  }): Promise<ToolResultArtifact> {
+  }) {
     return this.#enqueue(() => this.#save(tool, content, signal));
   }
 
@@ -40,27 +40,27 @@ export class ToolResultStore {
     tool: string;
     content: AsyncIterable<string>;
     signal?: AbortSignal;
-  }): Promise<ToolResultArtifact> {
+  }) {
     return this.#enqueue(() => this.#saveStream(tool, content, signal));
   }
 
   /**
    * 通过结果路径读取完整内容
    */
-  read(path: string): Promise<string | undefined> {
+  read(path: string) {
     return this.#enqueue(() => this.#read(path));
   }
 
   /**
    * 等待进行中的操作完成后删除当前 Store 创建的全部结果
    */
-  cleanup(): Promise<void> {
+  cleanup() {
     return this.#enqueue(() => this.#cleanup());
   }
 
   async #save(
     tool: string, content: string, signal?: AbortSignal,
-  ): Promise<ToolResultArtifact> {
+  ) {
     this.#assertActive();
     signal?.throwIfAborted();
     const toolDirectory = this.#toolDirectory(tool);
@@ -86,7 +86,7 @@ export class ToolResultStore {
     tool: string,
     content: AsyncIterable<string>,
     signal?: AbortSignal,
-  ): Promise<ToolResultArtifact> {
+  ) {
     this.#assertActive();
     signal?.throwIfAborted();
     const toolDirectory = this.#toolDirectory(tool);
@@ -127,7 +127,7 @@ export class ToolResultStore {
     return artifact;
   }
 
-  async #read(path: string): Promise<string | undefined> {
+  async #read(path: string) {
     this.#assertActive();
     if (!this.#artifacts.has(path)) {
       return;
@@ -135,7 +135,7 @@ export class ToolResultStore {
     return readText(path);
   }
 
-  async #cleanup(): Promise<void> {
+  async #cleanup() {
     if (this.#disposed) {
       return;
     }
@@ -152,20 +152,20 @@ export class ToolResultStore {
     }
   }
 
-  #toolDirectory(tool: string): string {
+  #toolDirectory(tool: string) {
     if (!/^[a-zA-Z0-9_-]+$/u.test(tool)) {
       throw new Error(`Invalid tool name: ${tool}`);
     }
     return join(this.directory, tool);
   }
 
-  #assertActive(): void {
+  #assertActive() {
     if (this.#disposed) {
       throw new Error('Tool result store has been disposed');
     }
   }
 
-  #enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  #enqueue<T>(operation: () => Promise<T>) {
     const result = this.#queue.then(operation);
     this.#queue = result.catch(() => {});
     return result;

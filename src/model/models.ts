@@ -61,14 +61,14 @@ export const models: Model[] = [
 /**
  * 按模型 ID 查找模型，不存在时返回 undefined
  */
-export function findModel(id: string): Model | undefined {
+export function findModel(id: string) {
   return models.find(model => model.id === id);
 }
 
 /**
  * 按模型 ID 返回模型，不存在时抛出错误
  */
-export function requireModel(id: string): Model {
+export function requireModel(id: string) {
   const model = findModel(id);
   if (!model) {
     throw new Error(`Unknown model: ${id}`);

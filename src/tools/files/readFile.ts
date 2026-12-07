@@ -10,7 +10,7 @@ import type { Tool } from '@/tools/types.ts';
 
 const MAX_READ_LINES = 300;
 
-function stringArg(args: unknown, key: string): string | undefined {
+function stringArg(args: unknown, key: string) {
   if (
     typeof args !== 'object'
     || args === null
@@ -22,7 +22,7 @@ function stringArg(args: unknown, key: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function numberDetail(details: unknown, key: string): number | undefined {
+function numberDetail(details: unknown, key: string) {
   if (
     typeof details !== 'object'
     || details === null

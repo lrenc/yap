@@ -41,10 +41,7 @@ interface PostJsonOptions {
 function withTimeout(
   timeout: number | undefined,
   signal: AbortSignal | null,
-): {
-  signal: AbortSignal | null;
-  dispose: () => void;
-} {
+) {
   if (timeout === undefined) {
     return {
       signal,
@@ -76,7 +73,7 @@ export async function postJson(
   url: string,
   body: unknown,
   options: PostJsonOptions = {},
-): Promise<Response> {
+) {
   const headers = new Headers(options.headers);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

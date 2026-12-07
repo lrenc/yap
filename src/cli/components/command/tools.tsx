@@ -105,7 +105,7 @@ function nextAvailable(
   unavailable: ReadonlySet<string>,
   start: number,
   direction: -1 | 1,
-): number {
+) {
   for (
     let index = start + direction;
     index >= 0 && index < tools.length;

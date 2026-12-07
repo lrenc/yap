@@ -126,7 +126,7 @@ export default function Input({
   const changeDraft = (
     change: (current: Draft) => Draft,
     reason: DraftChangeReason = 'input',
-  ): void => {
+  ) => {
     const current = draftRef.current;
     const changed = change(current);
     if (changed === current) {
@@ -137,7 +137,7 @@ export default function Input({
     onChange?.(changed.value, reason);
   };
 
-  const submitDraft = (): void => {
+  const submitDraft = () => {
     const submit = onSubmit;
     if (!submit || !active) {
       return;

@@ -38,14 +38,14 @@ interface RipgrepEvent {
   };
 }
 
-function workspaceRoot(path: string | null): string {
+function workspaceRoot(path: string | null) {
   if (path === null || path.trim().toLowerCase() === 'null') {
     return '.';
   }
   return path;
 }
 
-function decodeText(value: RipgrepText | undefined): string {
+function decodeText(value: RipgrepText | undefined) {
   if (typeof value?.text === 'string') {
     return value.text;
   }
@@ -59,7 +59,7 @@ function displayPath(
   path: string,
   directory: boolean,
   requested: string,
-): string {
+) {
   if (!directory) {
     return requested;
   }
@@ -67,10 +67,7 @@ function displayPath(
   return normalized.startsWith('./') ? normalized.slice(2) : normalized;
 }
 
-function displayLine(value: string): {
-  text: string;
-  truncated: boolean;
-} {
+function displayLine(value: string) {
   const text = stripLineEnding(value);
   if (text.length <= MAX_LINE_CHARS) {
     return { text, truncated: false };
@@ -196,7 +193,7 @@ async function runSearch({
     }
   });
 
-  const append = (line: string): boolean => {
+  const append = (line: string) => {
     const size = Buffer.byteLength(line, 'utf8') + (lines.length > 0 ? 1 : 0);
     if (outputBytes + size > MAX_OUTPUT_BYTES) {
       byteLimitReached = true;

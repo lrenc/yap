@@ -57,7 +57,7 @@ export function captureToolSummary({
   };
 }
 
-function parseArguments(value: string): unknown {
+function parseArguments(value: string) {
   try {
     return JSON.parse(value);
   } catch {
@@ -68,7 +68,7 @@ function parseArguments(value: string): unknown {
 function selectTarget(
   tool: Tool | undefined,
   args: unknown,
-): string | undefined {
+) {
   if (tool?.display?.target) {
     try {
       const value = tool.display.target(args);
@@ -94,7 +94,7 @@ function selectTarget(
 function summarizeArgs(
   args: unknown,
   hidden: ReadonlySet<string>,
-): { args: ToolArg[] } {
+) {
   if (!isRecord(args)) {
     return { args: [] };
   }
@@ -132,7 +132,7 @@ function summarizeFacts(
     details: unknown;
     output: string;
   },
-): string[] {
+) {
   if (tool?.display?.facts) {
     try {
       const values = tool.display.facts(input);
@@ -188,7 +188,7 @@ function summarizeDiff(
   }
 }
 
-function formatValue(value: unknown): string | undefined {
+function formatValue(value: unknown) {
   if (typeof value === 'string') {
     return normalize(value);
   }
@@ -209,11 +209,11 @@ function formatValue(value: unknown): string | undefined {
   return;
 }
 
-function normalize(value: string): string {
+function normalize(value: string) {
   return value.replace(/\s+/gu, ' ').trim();
 }
 
-function truncate(value: string, length: number): string {
+function truncate(value: string, length: number) {
   const text = normalize(value);
   return text.length > length
     ? `${text.slice(0, length - 3)}...`

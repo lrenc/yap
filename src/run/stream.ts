@@ -11,7 +11,7 @@ export class RunStream implements AsyncIterableIterator<AgentEvent> {
     this.#cancel = cancel;
   }
 
-  emit(event: AgentEvent): void {
+  emit(event: AgentEvent) {
     if (this.#closed) {
       return;
     }
@@ -32,7 +32,7 @@ export class RunStream implements AsyncIterableIterator<AgentEvent> {
     this.#events.push(event);
   }
 
-  close(): void {
+  close() {
     this.#closed = true;
     for (const resolve of this.#waiters.splice(0)) {
       resolve({ value: undefined, done: true });
@@ -59,7 +59,7 @@ export class RunStream implements AsyncIterableIterator<AgentEvent> {
     return Promise.resolve({ value: undefined, done: true });
   }
 
-  [Symbol.asyncIterator](): AsyncIterableIterator<AgentEvent> {
+  [Symbol.asyncIterator]() {
     return this;
   }
 }

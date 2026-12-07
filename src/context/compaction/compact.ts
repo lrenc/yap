@@ -143,7 +143,7 @@ async function summarizeSplitTurn({
   maxSummaryTokens: number;
   safetyMarginTokens: number;
   signal: AbortSignal;
-}): Promise<string> {
+}) {
   const historyLimit = plan.prefix.length > 0
     ? Math.max(1, Math.floor(maxSummaryTokens / 2))
     : 0;
@@ -182,7 +182,7 @@ function mergeSplitSummary(
   history: string,
   request: string,
   turn: string,
-): string {
+) {
   const sections: string[] = [];
   if (history.trim()) {
     sections.push(history.trim());
@@ -204,7 +204,7 @@ function preserveActiveRequest(
   turnStart: number,
   contextStart: number,
   request: string,
-): string {
+) {
   if (turnStart >= contextStart || !request.trim()) {
     return summary;
   }

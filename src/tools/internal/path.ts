@@ -13,10 +13,10 @@ export const pathSchema = z.strictObject({
  */
 export function pathResolver(directory: string) {
   const base = resolve(expandHome(directory));
-  return (input: string): string => resolve(base, expandHome(input));
+  return (input: string) => resolve(base, expandHome(input));
 }
 
-function expandHome(path: string): string {
+function expandHome(path: string) {
   if (path === '~') {
     return homedir();
   }

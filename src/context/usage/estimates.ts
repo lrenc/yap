@@ -23,17 +23,17 @@ const ITEM_OVERHEAD = 4;
 /**
  * 估算字符串的 token 数。
  */
-export function estimateText(text: string): number {
+export function estimateText(text: string) {
   return Math.ceil(Buffer.byteLength(text, 'utf8') / 3);
 }
 
-export function estimateContent(text: string): number {
+export function estimateContent(text: string) {
   return estimateText(text);
 }
 
 export function estimateItems(
   items: readonly (ResponseInputItem | FunctionTool)[],
-): number {
+) {
   let tokens = 0;
   for (const item of items) {
     tokens += estimateItem(item);
@@ -47,7 +47,7 @@ export function estimateEntries(
   options: {
     includeReasoning?: boolean;
   } = {},
-): number {
+) {
   return estimateItems(projectHistory(entries, target, {
     ...options,
     clone: false,
@@ -57,7 +57,7 @@ export function estimateEntries(
 export function estimateInput(request: Pick<
   ResponseCreateParams,
   'instructions' | 'tools' | 'input'
->): number {
+>) {
   const { instructions, tools, input } = request;
   let tokens = 0;
   if (instructions) {
@@ -83,7 +83,7 @@ export function estimateContext({
   contextStart: number;
   request: RequestInfo;
   target: ModelIdentity;
-}): number {
+}) {
   const tokens = calibrateTokens({
     history,
     contextStart,
@@ -103,7 +103,7 @@ function calibrateTokens({
   contextStart: number;
   request: RequestInfo;
   target: ModelIdentity;
-}): number | undefined {
+}) {
   if (
     !request.endpoint?.trim()
     || request.hasExtraInput !== false
@@ -133,7 +133,7 @@ function calibrateTokens({
 function isCompatible(
   previous: RequestInfo | null,
   request: RequestInfo,
-): boolean {
+) {
   const { model, endpoint, signature, contextStart } = request;
   return previous?.hasExtraInput === false
     && previous.model === model
@@ -142,7 +142,7 @@ function isCompatible(
     && previous.contextStart === contextStart;
 }
 
-export function usageTokens(usage: unknown): number | undefined {
+export function usageTokens(usage: unknown) {
   if (!isObject(usage)) {
     return;
   }
@@ -167,6 +167,6 @@ export function usageTokens(usage: unknown): number | undefined {
   return tokens > 0 ? tokens : undefined;
 }
 
-function estimateItem(item: ResponseInputItem | FunctionTool): number {
+function estimateItem(item: ResponseInputItem | FunctionTool) {
   return estimateText(JSON.stringify(item)) + ITEM_OVERHEAD;
 }

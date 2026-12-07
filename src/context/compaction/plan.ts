@@ -102,7 +102,7 @@ function findBoundary({
   keepMin: number;
   keepTarget: number;
   keepLimit: number;
-}): Candidate | undefined {
+}) {
   let tokens = 0;
   let selected: Candidate | undefined;
   let above: Candidate | undefined;

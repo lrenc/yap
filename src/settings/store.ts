@@ -78,7 +78,7 @@ export class SettingsStore {
   /**
    * 返回当前有效设置状态
    */
-  get state(): SettingsState {
+  get state() {
     if (!this.#state) {
       throw new Error('Settings are not loaded');
     }
@@ -88,14 +88,14 @@ export class SettingsStore {
   /**
    * 返回加载和权限修复警告
    */
-  get warnings(): readonly string[] {
+  get warnings() {
     return [...this.#warnings];
   }
 
   /**
    * 加载配置文件和密钥文件
    */
-  load(): Promise<void> {
+  load() {
     return this.#enqueue(async () => {
       const warnings = await Promise.all([
         repairPermissions(this.directory, 0o700),
@@ -116,7 +116,6 @@ export class SettingsStore {
           cause: error,
         });
       }
-
       try {
         this.#secret = await readJson(this.secretPath, value => (
           secretSchema.parse(value)
@@ -136,7 +135,7 @@ export class SettingsStore {
   /**
    * 订阅设置状态变化
    */
-  subscribe(listener: SettingsListener): () => void {
+  subscribe(listener: SettingsListener) {
     this.#listeners.add(listener);
     return () => {
       this.#listeners.delete(listener);
@@ -146,14 +145,14 @@ export class SettingsStore {
   /**
    * 获取指定提供者的 API Key
    */
-  getApiKey(provider: string): string | undefined {
+  getApiKey(provider: string) {
     return this.#requireSecret().providers[provider]?.apiKey;
   }
 
   /**
    * 保存当前模型 ID
    */
-  setModel(id: string): Promise<void> {
+  setModel(id: string) {
     return this.#enqueue(async () => {
       this.#requireModel(id);
       const config = this.#requireConfig();
@@ -167,7 +166,7 @@ export class SettingsStore {
   /**
    * 保存或清除模型的推理强度
    */
-  setReasoningEffort(id: string, effort: string | undefined): Promise<void> {
+  setReasoningEffort(id: string, effort: string | undefined) {
     return this.#enqueue(async () => {
       const model = this.#requireModel(id);
       if (
@@ -200,7 +199,7 @@ export class SettingsStore {
   /**
    * 保存或清除当前 Prompt 名称
    */
-  setPrompt(name: string | null): Promise<void> {
+  setPrompt(name: string | null) {
     return this.#enqueue(async () => {
       if (name !== null) {
         try {
@@ -220,7 +219,7 @@ export class SettingsStore {
   /**
    * 启用或禁用指定工具
    */
-  setToolEnabled(name: string, enabled: boolean): Promise<void> {
+  setToolEnabled(name: string, enabled: boolean) {
     return this.#enqueue(async () => {
       let value: string;
       try {
@@ -245,7 +244,7 @@ export class SettingsStore {
   /**
    * 保存指定提供者的 API Key
    */
-  setApiKey(provider: string, key: string): Promise<void> {
+  setApiKey(provider: string, key: string) {
     return this.#enqueue(async () => {
       this.#checkProvider(provider);
       try {
@@ -267,7 +266,7 @@ export class SettingsStore {
   /**
    * 清除指定提供者的 API Key
    */
-  clearApiKey(provider: string): Promise<void> {
+  clearApiKey(provider: string) {
     return this.#enqueue(async () => {
       this.#checkProvider(provider);
       const secret = this.#requireSecret();
@@ -283,7 +282,7 @@ export class SettingsStore {
   /**
    * 持久化配置并刷新状态
    */
-  async #saveConfig(config: Config): Promise<void> {
+  async #saveConfig(config: Config) {
     await ensureDirectory(this.directory);
     try {
       const canonical = configSchema.parse(config);
@@ -300,7 +299,7 @@ export class SettingsStore {
   /**
    * 持久化密钥并刷新状态
    */
-  async #saveSecret(secret: Secret): Promise<void> {
+  async #saveSecret(secret: Secret) {
     await ensureDirectory(this.directory);
     try {
       const canonical = secretSchema.parse(secret);
@@ -321,7 +320,7 @@ export class SettingsStore {
   /**
    * 重新创建状态并通知订阅者
    */
-  #updateState(): void {
+  #updateState() {
     this.#state = createState(
       this.#requireConfig(),
       this.models,
@@ -335,7 +334,7 @@ export class SettingsStore {
   /**
    * 汇总所有提供者的 API Key 状态
    */
-  #apiKeyStatuses(): Readonly<Record<string, ApiKeyStatus>> {
+  #apiKeyStatuses() {
     const keys: Record<string, ApiKeyStatus> = {};
     for (const model of this.models) {
       const key = this.#requireSecret()
@@ -355,7 +354,7 @@ export class SettingsStore {
   /**
    * 返回指定模型，不存在时抛出错误
    */
-  #requireModel(id: string): Model {
+  #requireModel(id: string) {
     const model = this.models.find(item => item.id === id);
     if (!model) {
       throw new Error(`Unknown model: ${id}`);
@@ -366,7 +365,7 @@ export class SettingsStore {
   /**
    * 校验提供者是否存在
    */
-  #checkProvider(provider: string): void {
+  #checkProvider(provider: string) {
     if (!this.models.some(model => model.providerId === provider)) {
       throw new Error(`Unknown provider: ${provider}`);
     }
@@ -375,7 +374,7 @@ export class SettingsStore {
   /**
    * 返回已加载的配置
    */
-  #requireConfig(): Config {
+  #requireConfig() {
     if (!this.#config) {
       throw new Error('Settings are not loaded');
     }
@@ -385,7 +384,7 @@ export class SettingsStore {
   /**
    * 返回已加载的密钥
    */
-  #requireSecret(): Secret {
+  #requireSecret() {
     if (!this.#secret) {
       throw new Error('Settings are not loaded');
     }
@@ -395,7 +394,7 @@ export class SettingsStore {
   /**
    * 串行执行状态操作
    */
-  #enqueue<T>(operation: () => Promise<T>): Promise<T> {
+  #enqueue<T>(operation: () => Promise<T>) {
     const result = this.#queue.then(operation);
     this.#queue = result.catch(() => {});
     return result;

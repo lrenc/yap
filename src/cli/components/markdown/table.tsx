@@ -104,7 +104,7 @@ function stackedLayout(
   color: string | undefined,
   markdown: MarkdownColors,
   trailing: boolean,
-): ReactNode {
+) {
   const labels = header.map(inlineText);
   if (rows.length === 0) {
     return (
@@ -141,7 +141,7 @@ function stackedLayout(
 function tableWidths(
   rows: readonly (readonly string[])[],
   available: number,
-): number[] | null {
+) {
   const count = Math.max(1, ...rows.map(row => row.length));
   const overhead = Math.max(0, count - 1) * 3;
   const minimum = count * 3 + overhead;
@@ -159,7 +159,7 @@ function tableWidths(
   return naturalTotal <= budget ? natural : shrinkWidths(natural, budget);
 }
 
-function tableContentWidth(widths: readonly number[]): number {
+function tableContentWidth(widths: readonly number[]) {
   return widths.reduce((total, width) => total + width, 0)
     + Math.max(0, widths.length - 1) * 3;
 }
@@ -171,7 +171,7 @@ function tableRow(
   color: string | undefined,
   markdown: MarkdownColors,
   bold: boolean,
-): ReactNode {
+) {
   const layouts = widths.map((width, index) => (
     layoutCell(cells[index] ?? [], width)
   ));
@@ -208,7 +208,7 @@ interface CellLayout {
 function layoutCell(
   nodes: readonly InlineNode[],
   width: number,
-): CellLayout {
+) {
   const plain = inlineText(nodes).replace(/\s+/gu, ' ').trim();
   const lines = wrapWidth(plain, width);
   return {
@@ -227,7 +227,7 @@ function MarkdownCellLine({
   lineIndex: number;
   width: number;
   align: Alignment;
-}): ReactNode {
+}) {
   const text = layout.lines[lineIndex] ?? '';
   const padding = Math.max(0, width - stringWidth(text));
   let left = 0;
@@ -251,7 +251,7 @@ function MarkdownCellLine({
 function shrinkWidths(
   natural: readonly number[],
   budget: number,
-): number[] {
+) {
   const widths = [...natural];
   let excess = widths.reduce((sum, width) => sum + width, 0) - budget;
   while (excess > 0) {
@@ -274,7 +274,7 @@ function shrinkWidths(
   return widths;
 }
 
-function wrapWidth(value: string, width: number): string[] {
+function wrapWidth(value: string, width: number) {
   if (!value) {
     return [''];
   }

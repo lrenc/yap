@@ -38,7 +38,7 @@ export function buildEditDiff({
   matches: readonly number[];
   oldText: string;
   newText: string;
-}): EditDiff {
+}) {
   const changes = computeLineChanges(oldText, newText, {
     maxEditLength: MAX_EDIT_LENGTH,
     timeout: DIFF_TIMEOUT_MS,
@@ -57,7 +57,7 @@ export function buildEditDiff({
   let truncated = false;
   let lineDelta = 0;
 
-  const push = (line: ToolDiffLine): boolean => {
+  const push = (line: ToolDiffLine) => {
     if (lines.length >= MAX_DIFF_LINES) {
       truncated = true;
       return false;
@@ -111,7 +111,7 @@ function changesToEdits(
     added?: boolean;
     removed?: boolean;
   }[],
-): LineEdit[] {
+) {
   const edits: LineEdit[] = [];
   let oldIndex = 0;
   let newIndex = 0;
@@ -139,7 +139,7 @@ function changesToEdits(
   return edits;
 }
 
-function fallbackChanges(oldText: string, newText: string): LineEdit[] {
+function fallbackChanges(oldText: string, newText: string) {
   return [
     ...splitTextLines(oldText).map((line, oldIndex): LineEdit => ({
       kind: 'removed',
@@ -154,7 +154,7 @@ function fallbackChanges(oldText: string, newText: string): LineEdit[] {
   ];
 }
 
-function orderChanges(edits: readonly LineEdit[]): LineEdit[] {
+function orderChanges(edits: readonly LineEdit[]) {
   const ordered: LineEdit[] = [];
   let index = 0;
   while (index < edits.length) {
@@ -183,7 +183,7 @@ function orderChanges(edits: readonly LineEdit[]): LineEdit[] {
   return ordered;
 }
 
-function trimContext(edits: readonly LineEdit[]): LineEdit[] {
+function trimContext(edits: readonly LineEdit[]) {
   return edits.filter((edit, index) => (
     edit.kind !== 'context'
     || edits[index - 1]?.kind !== 'context'
@@ -191,14 +191,11 @@ function trimContext(edits: readonly LineEdit[]): LineEdit[] {
   ));
 }
 
-export function lineNumberAt(text: string, index: number): number {
+export function lineNumberAt(text: string, index: number) {
   return lineBreakCount(text.slice(0, index)) + 1;
 }
 
-export function limitDiffLine(text: string): {
-  text: string;
-  truncated: boolean;
-} {
+export function limitDiffLine(text: string) {
   if (text.length <= MAX_DIFF_LINE_CHARS) {
     return { text, truncated: false };
   }

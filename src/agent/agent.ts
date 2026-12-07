@@ -71,7 +71,7 @@ export class Agent {
   /**
    * 判断指定提供者是否已配置 API Key
    */
-  #hasApiKey(providerId: string): boolean {
+  #hasApiKey(providerId: string) {
     try {
       return Boolean(this.#settings.getApiKey(providerId));
     } catch {
@@ -113,7 +113,7 @@ export class Agent {
   /**
    * 预加载当前选中的 Prompt
    */
-  async prepare(): Promise<void> {
+  async prepare() {
     this.#assertActive();
     await this.#loadPrompt(this.#settings.state.prompt);
   }
@@ -121,14 +121,14 @@ export class Agent {
   /**
    * 更新当前运行中不可用的工具
    */
-  setUnavailableTools(names: Iterable<string>): void {
+  setUnavailableTools(names: Iterable<string>) {
     this.#unavailableTools = new Set(names);
   }
 
   /**
    * 提交用户消息并返回 Session、Run 和事件流
    */
-  runStream(input: string): AgentRun {
+  runStream(input: string) {
     this.#assertActive();
     if (!input.trim()) {
       throw new Error('Message must not be empty');
@@ -149,7 +149,7 @@ export class Agent {
   /**
    * 结束当前 Session 并返回其 ID
    */
-  newSession(): number | undefined {
+  newSession() {
     this.#assertActive();
     const session = this.#session;
     if (!session) {
@@ -163,7 +163,7 @@ export class Agent {
   /**
    * 取消当前 Session 中运行和排队中的任务
    */
-  cancel(): void {
+  cancel() {
     if (!this.#disposed) {
       this.#session?.cancel();
     }
@@ -172,7 +172,7 @@ export class Agent {
   /**
    * 释放 Agent 并取消当前 Session
    */
-  dispose(): void {
+  dispose() {
     if (this.#disposed) {
       return;
     }
@@ -211,7 +211,7 @@ export class Agent {
   async #loadPrompt(
     name: string | null,
     signal?: AbortSignal,
-  ): Promise<string | undefined> {
+  ) {
     if (name === null) {
       this.#missingPrompt = undefined;
       return;
@@ -245,7 +245,7 @@ export class Agent {
     message: string,
     level: NoticeLevel,
     once = true,
-  ): void {
+  ) {
     const key = `${level}:${message}`;
     if (once && this.#warnings.has(key)) {
       return;
@@ -261,7 +261,7 @@ export class Agent {
   /**
    * 确保 Agent 尚未被释放
    */
-  #assertActive(): void {
+  #assertActive() {
     if (this.#disposed) {
       throw new Error('Agent has been disposed');
     }
@@ -271,7 +271,7 @@ export class Agent {
 /**
  * 校验标识符列表不包含重复项
  */
-function assertUnique(values: readonly string[], name: string): void {
+function assertUnique(values: readonly string[], name: string) {
   const seen = new Set<string>();
   for (const value of values) {
     if (seen.has(value)) {

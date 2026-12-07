@@ -32,7 +32,7 @@ export function useMarkdown(
   const costRef = useRef(0);
   latestRef.current = source;
 
-  const update = (): void => {
+  const update = () => {
     timerRef.current = undefined;
     const text = latestRef.current;
     if (parsedRef.current === text) {
@@ -76,7 +76,7 @@ export function useMarkdown(
   return blocks;
 }
 
-function delay(cost: number): number {
+function delay(cost: number) {
   return Math.min(
     MAX_DELAY,
     Math.max(MIN_DELAY, Math.ceil(cost * COST_FACTOR)),
@@ -85,7 +85,7 @@ function delay(cost: number): number {
 
 function clearTimer(
   timer: React.RefObject<Timer | undefined>,
-): void {
+) {
   if (timer.current !== undefined) {
     clearTimeout(timer.current);
     timer.current = undefined;

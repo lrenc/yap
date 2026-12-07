@@ -58,17 +58,17 @@ export function parse(raw: string): Input {
   };
 }
 
-export function panel(name: Name): Panel | null {
+export function panel(name: Name) {
   return panels[name] ?? null;
 }
 
-export function isCommandPrefix(value: string): boolean {
+export function isCommandPrefix(value: string) {
   return value.startsWith('/')
     && !value.startsWith('//')
     && !/\s/u.test(value);
 }
 
-export function match(value: string): Command[] {
+export function match(value: string) {
   if (!isCommandPrefix(value)) {
     return [];
   }

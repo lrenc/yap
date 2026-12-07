@@ -19,7 +19,7 @@ const MAX_EDIT_BYTES = 1024 * 1024;
 const MAX_EDIT_TEXT_CHARS = 64 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-function stringArg(args: unknown, key: string): string | undefined {
+function stringArg(args: unknown, key: string) {
   if (
     typeof args !== 'object'
     || args === null
@@ -31,7 +31,7 @@ function stringArg(args: unknown, key: string): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
 
-function numberDetail(details: unknown, key: string): number | undefined {
+function numberDetail(details: unknown, key: string) {
   if (
     typeof details !== 'object'
     || details === null
@@ -43,7 +43,7 @@ function numberDetail(details: unknown, key: string): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
 
-function decodeText(buffer: Buffer, path: string): string {
+function decodeText(buffer: Buffer, path: string) {
   try {
     decoder.decode(buffer);
   } catch {
@@ -56,7 +56,7 @@ function decodeText(buffer: Buffer, path: string): string {
   return text;
 }
 
-function findMatches(text: string, search: string): number[] {
+function findMatches(text: string, search: string) {
   const matches: number[] = [];
   let offset = 0;
   while (offset <= text.length - search.length) {
@@ -75,7 +75,7 @@ function replaceMatches(
   matches: readonly number[],
   oldText: string,
   newText: string,
-): string {
+) {
   let output = '';
   let offset = 0;
   for (const index of matches) {
@@ -86,7 +86,7 @@ function replaceMatches(
   return output + text.slice(offset);
 }
 
-function detailDiff(details: unknown): ToolDiff | undefined {
+function detailDiff(details: unknown) {
   if (
     typeof details !== 'object'
     || details === null

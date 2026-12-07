@@ -16,7 +16,7 @@ export interface ToolRequirementIssue {
  */
 export async function checkToolRequirements(
   tools: readonly Tool[],
-): Promise<ToolRequirementIssue[]> {
+) {
   const requirements = groupRequirements(tools);
   const missing = await Promise.all(
     requirements.map(async requirement => ({
@@ -31,7 +31,7 @@ export async function checkToolRequirements(
 
 function groupRequirements(
   tools: readonly Tool[],
-): ToolRequirementIssue[] {
+) {
   const grouped = new Map<string, {
     name?: string;
     tools: Set<string>;
@@ -57,7 +57,7 @@ function groupRequirements(
     }));
 }
 
-async function commandAvailable(command: string): Promise<boolean> {
+async function commandAvailable(command: string) {
   if (isAbsolute(command) || command.includes('/') || command.includes('\\')) {
     return executable(command);
   }
@@ -72,7 +72,7 @@ async function commandAvailable(command: string): Promise<boolean> {
   return false;
 }
 
-async function executable(path: string): Promise<boolean> {
+async function executable(path: string) {
   const candidates = process.platform === 'win32'
     ? windowsCandidates(path)
     : [path];
@@ -85,7 +85,7 @@ async function executable(path: string): Promise<boolean> {
   return false;
 }
 
-function windowsCandidates(path: string): string[] {
+function windowsCandidates(path: string) {
   const extensions = (process.env.PATHEXT ?? '')
     .split(';')
     .filter(Boolean);

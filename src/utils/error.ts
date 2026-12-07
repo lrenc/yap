@@ -4,7 +4,7 @@
 export function errorMessage(
   error: unknown,
   fallback = 'unknown error',
-): string {
+) {
   if (error instanceof Error && error.message) {
     return error.message;
   }

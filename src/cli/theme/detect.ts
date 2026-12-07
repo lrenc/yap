@@ -53,7 +53,7 @@ export async function detectTheme(
   });
 }
 
-function stripResponse(value: string): string {
+function stripResponse(value: string) {
   const withoutResponse = value.replace(RESPONSE, '');
   const partial = withoutResponse.indexOf('\x1b]');
   return partial === -1
@@ -63,7 +63,7 @@ function stripResponse(value: string): string {
 
 export function parseBackground(
   value: string,
-): ThemeKind | undefined {
+) {
   const match = RESPONSE.exec(value);
   const color = parseColor(match?.[1] ?? '');
   return color ? classify(color) : undefined;
@@ -71,7 +71,7 @@ export function parseBackground(
 
 export function parseColorFgBg(
   value: string | undefined,
-): ThemeKind | undefined {
+) {
   const background = Number.parseInt(value?.split(';').at(-1) ?? '', 10);
   if (!Number.isInteger(background) || background < 0 || background > 15) {
     return undefined;
@@ -81,7 +81,7 @@ export function parseColorFgBg(
     : 'dark';
 }
 
-function parseColor(value: string): Rgb | undefined {
+function parseColor(value: string) {
   const rgb = /^rgb:([0-9a-f]{1,4})\/([0-9a-f]{1,4})\/([0-9a-f]{1,4})$/iu
     .exec(value.trim());
   if (rgb) {
@@ -102,14 +102,14 @@ function parseColor(value: string): Rgb | undefined {
   };
 }
 
-function scaleHex(value: string): number {
+function scaleHex(value: string) {
   if (value.length <= 2) {
     return Number.parseInt(value.padEnd(2, value.at(-1) ?? '0'), 16);
   }
   return Number.parseInt(value.slice(0, 2), 16);
 }
 
-function classify(color: Rgb): ThemeKind {
+function classify(color: Rgb) {
   const [red, green, blue] = [color.red, color.green, color.blue]
     .map(value => {
       const channel = value / 255;

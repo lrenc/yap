@@ -4,7 +4,7 @@
 export function cancellable<T>(
   events: AsyncGenerator<T>,
   cancel: () => Promise<unknown>,
-): AsyncGenerator<T> {
+) {
   const finish = events.return.bind(events);
   const fail = events.throw.bind(events);
 

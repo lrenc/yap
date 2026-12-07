@@ -25,7 +25,7 @@ export function getCompactionBudget({
   contextWindow: number;
   maxOutputTokens: number;
   config: CompactionConfig;
-}): CompactionBudget {
+}) {
   const inputLimit = Math.floor(
     contextWindow * config.inputLimitRatio,
   );

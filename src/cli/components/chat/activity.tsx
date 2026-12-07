@@ -44,7 +44,7 @@ function TimedActivity({
   );
 }
 
-export function formatElapsed(value: number): string {
+export function formatElapsed(value: number) {
   const seconds = Math.max(0, Math.floor(value / 1_000));
   if (seconds < 60) {
     return `${seconds}s`;
@@ -61,7 +61,7 @@ export function mixColor(
   from: string,
   to: string,
   weight: number,
-): string {
+) {
   const left = parseHex(from);
   const right = parseHex(to);
   if (!left || !right) {
@@ -76,7 +76,7 @@ export function mixColor(
     .join('')}`;
 }
 
-function parseHex(value: string): [number, number, number] | null {
+function parseHex(value: string) {
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/iu.exec(value);
   if (!match) {
     return null;

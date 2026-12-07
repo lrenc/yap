@@ -11,7 +11,7 @@ import type {
 
 export function captureRunConfig(
   config: RunConfigSnapshot,
-): RunConfigSnapshot {
+) {
   const { client, ...model } = config.model;
   return {
     ...config,
@@ -59,10 +59,7 @@ export function captureRequest(
     contextStart: number;
     hasExtraInput: boolean;
   },
-): {
-  params: ResponseCreateParams;
-  request: RequestInfo;
-} {
+) {
   const { input, ...requestParams } = params;
   const snapshot = structuredClone(requestParams);
   const { model, ...fixed } = snapshot;

@@ -14,7 +14,7 @@ interface MarkdownTail {
   links: Links;
 }
 
-export function parseMarkdown(source: string): MarkdownBlock[] {
+export function parseMarkdown(source: string) {
   return normalizeBlocks(lex(source));
 }
 
@@ -61,7 +61,7 @@ function lex(source: string, links?: Links): TokensList {
   return lexer.lex(source);
 }
 
-function sourceOffset(source: string, length: number): number {
+function sourceOffset(source: string, length: number) {
   let at = 0;
   for (let index = 0; index < length; index += 1) {
     at += source[at] === '\r' && source[at + 1] === '\n'
@@ -71,7 +71,7 @@ function sourceOffset(source: string, length: number): number {
   return at;
 }
 
-function normalizeBlocks(tokens: readonly Token[]): MarkdownBlock[] {
+function normalizeBlocks(tokens: readonly Token[]) {
   const blocks: MarkdownBlock[] = [];
   for (const token of tokens) {
     switch (token.type) {
@@ -212,13 +212,13 @@ function table(token: Tokens.Table): MarkdownBlock {
     type: 'table',
     header: token.header.map(cell => normalizeInline(cell.tokens)),
     rows: token.rows.map(row => (
-      row.map((cell): InlineNode[] => normalizeInline(cell.tokens))
+      row.map((cell) => normalizeInline(cell.tokens))
     )),
     align: token.align,
   };
 }
 
-function isTreeText(text: string): boolean {
+function isTreeText(text: string) {
   const lines = text.split('\n').filter(line => line.trim());
   return lines.length >= 2
     && lines.slice(1).filter(line => (
@@ -227,7 +227,7 @@ function isTreeText(text: string): boolean {
     && lines.every(line => !/^\s*```/u.test(line));
 }
 
-function normalizeInline(tokens: readonly Token[]): InlineNode[] {
+function normalizeInline(tokens: readonly Token[]) {
   const nodes: InlineNode[] = [];
   for (const token of tokens) {
     switch (token.type) {
@@ -290,7 +290,7 @@ function normalizeInline(tokens: readonly Token[]): InlineNode[] {
   return nodes;
 }
 
-function appendText(nodes: InlineNode[], text: string): void {
+function appendText(nodes: InlineNode[], text: string) {
   if (!text) {
     return;
   }

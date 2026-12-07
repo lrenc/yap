@@ -11,14 +11,14 @@ type Action =
   | { type: 'reset' }
   | { type: 'event'; event: AppEvent };
 
-function reduce(state: AppState, action: Action): AppState {
+function reduce(state: AppState, action: Action) {
   if (action.type === 'reset') {
     return INITIAL_APP_STATE;
   }
   return reduceAppEvent(state, action.event);
 }
 
-export default function useApp(app: App): AppState {
+export default function useApp(app: App) {
   const [state, dispatch] = useReducer(reduce, INITIAL_APP_STATE);
 
   useEffect(() => {

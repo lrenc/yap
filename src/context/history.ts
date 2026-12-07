@@ -13,7 +13,7 @@ export function projectHistory(
     clone?: boolean;
     includeReasoning?: boolean;
   } = {},
-): ResponseInputItem[] {
+) {
   const input: ResponseInputItem[] = [];
   for (const entry of entries) {
     if (entry.type === 'user') {
@@ -49,7 +49,7 @@ export function projectHistory(
 export function sameIdentity(
   left: ModelIdentity,
   right: ModelIdentity,
-): boolean {
+) {
   return left.providerId === right.providerId
     && left.api === right.api
     && left.modelId === right.modelId;
@@ -58,7 +58,7 @@ export function sameIdentity(
 function projectOutputItem(
   item: ResponseOutputItem,
   sameModel: boolean,
-): ResponseOutputItem {
+) {
   if (sameModel || item.type !== 'function_call' || item.id === undefined) {
     return item;
   }

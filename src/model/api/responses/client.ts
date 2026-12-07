@@ -48,7 +48,7 @@ export function createClient(
   function post(
     params: AdapterRequest,
     requestOptions: RequestOptions = {},
-  ): Promise<Response> {
+  ) {
     return postJson(endpoint, adapter.encodeRequest(params), {
       fetch: options.fetch ?? globalThis.fetch,
       signal: requestOptions.signal ?? null,
@@ -119,7 +119,7 @@ function streamResponse(
     signal?: AbortSignal | undefined;
   },
   adapter: ResponsesAdapter,
-): AsyncGenerator<ResponseStreamEvent> {
+) {
   const source = readSSE(body, options);
   let closed = false;
   return cancellable(
@@ -138,7 +138,7 @@ async function* parseEvents(
   source: AsyncGenerator<{ readonly data: string }>,
   closed: () => boolean,
   adapter: ResponsesAdapter,
-): AsyncGenerator<ResponseStreamEvent> {
+) {
   for await (const { data } of source) {
     if (closed()) {
       return;
@@ -168,7 +168,7 @@ async function* parseEvents(
 function parseEvent(
   data: string,
   adapter: ResponsesAdapter,
-): ResponseStreamEvent | null {
+) {
   let parsed: unknown;
   try {
     parsed = JSON.parse(data);
@@ -244,7 +244,7 @@ function parseEvent(
 
 function validateOutputIndex(
   event: Record<string, unknown>,
-): void {
+) {
   if (!isSafeInteger(event.output_index) || event.output_index < 0) {
     throw new ResponsesError('Invalid Responses output index');
   }
@@ -253,7 +253,7 @@ function validateOutputIndex(
 function validateStringFields(
   event: Record<string, unknown>,
   fields: readonly string[],
-): void {
+) {
   for (const field of fields) {
     if (typeof event[field] !== 'string') {
       throw new ResponsesError(
@@ -266,7 +266,7 @@ function validateStringFields(
 /**
  * 校验 Responses 顶层结构和工具调用 ID 的唯一性
  */
-function parseResponse(value: unknown): ResponsesResponse {
+function parseResponse(value: unknown) {
   if (
     !isObject(value)
     || typeof value.id !== 'string'
@@ -295,7 +295,7 @@ function parseResponse(value: unknown): ResponsesResponse {
 /**
  * 校验 Responses 输出项是否符合已支持的协议形状
  */
-function validateOutputItem(value: unknown): void {
+function validateOutputItem(value: unknown) {
   if (!isObject(value)) {
     throw new ResponsesError('Invalid Responses output item');
   }

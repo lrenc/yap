@@ -10,7 +10,7 @@ export default function useLock() {
   const run = async (
     action: () => Promise<void>,
     onError: (error: unknown) => void,
-  ): Promise<boolean> => {
+  ) => {
     if (ref.current) {
       return false;
     }

@@ -24,7 +24,7 @@ export class TextPage {
     this.#limit = limit;
   }
 
-  append(text: string): void {
+  append(text: string) {
     let offset = 0;
     if (this.#pendingCR) {
       if (text.startsWith('\n')) {
@@ -60,7 +60,7 @@ export class TextPage {
     };
   }
 
-  #appendText(text: string): void {
+  #appendText(text: string) {
     if (!text) {
       return;
     }
@@ -87,7 +87,7 @@ export class TextPage {
     this.#lineBytes += size;
   }
 
-  #finishLine(): void {
+  #finishLine() {
     if (this.#line) {
       this.#lines.push(this.#line);
       this.#bytes += this.#lineBytes;

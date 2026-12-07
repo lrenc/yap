@@ -16,7 +16,7 @@ export function InlineContent({
   ));
 }
 
-export function inlineText(nodes: readonly InlineNode[]): string {
+export function inlineText(nodes: readonly InlineNode[]) {
   let text = '';
   for (const node of nodes) {
     switch (node.type) {
@@ -104,10 +104,7 @@ function renderInlineNode(
 
 function linkParts(
   node: Extract<InlineNode, { type: 'link' }>,
-): {
-  label: string;
-  destination: string | undefined;
-} {
+) {
   const label = inlineText(node.children);
   return {
     label,

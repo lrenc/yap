@@ -4,7 +4,7 @@ import { isWindows } from './env.ts';
 /**
  * 创建私有目录并确保权限为 0700
  */
-export async function ensureDirectory(path: string): Promise<void> {
+export async function ensureDirectory(path: string) {
   await fs.mkdir(path, { recursive: true, mode: 0o700 });
   const stats = await fs.lstat(path);
   if (!stats.isDirectory()) {
@@ -21,7 +21,7 @@ export async function ensureDirectory(path: string): Promise<void> {
 export async function repairPermissions(
   path: string,
   mode: 0o700 | 0o600,
-): Promise<string | undefined> {
+) {
   let stats;
   try {
     stats = await fs.lstat(path);

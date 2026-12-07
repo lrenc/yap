@@ -67,7 +67,7 @@ interface ApprovalUiState {
   composing: boolean;
 }
 
-function initialApprovalUi(id: number): ApprovalUiState {
+function initialApprovalUi(id: number) {
   return {
     id,
     reviewed: false,
@@ -76,7 +76,7 @@ function initialApprovalUi(id: number): ApprovalUiState {
   };
 }
 
-function formatTokens(value: number): string {
+function formatTokens(value: number) {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1)}M`;
   }
@@ -93,7 +93,7 @@ interface TerminalProps {
   wheelEvents?: EventEmitter | undefined;
 }
 
-function displayPath(path: string): string {
+function displayPath(path: string) {
   const home = homedir();
   if (path === home) {
     return '~';
@@ -162,7 +162,7 @@ export default function Terminal({
 
   const updateApprovalUi = useCallback((
     change: (state: ApprovalUiState) => ApprovalUiState,
-  ): void => {
+  ) => {
     const id = approvalId;
     setApprovalUi(current => {
       if (current.id > id) {
@@ -173,7 +173,7 @@ export default function Terminal({
     });
   }, [approvalId]);
 
-  const setApprovalReviewed = useCallback((reviewed: boolean): void => {
+  const setApprovalReviewed = useCallback((reviewed: boolean) => {
     updateApprovalUi(current => ({ ...current, reviewed }));
   }, [updateApprovalUi]);
 
@@ -200,7 +200,7 @@ export default function Terminal({
     if (!wheelEvents) {
       return;
     }
-    const onMouse = (event: MouseEvent): void => {
+    const onMouse = (event: MouseEvent) => {
       selection.handleMouse(event);
     };
     wheelEvents.on('mouse', onMouse);
@@ -257,7 +257,7 @@ export default function Terminal({
     }
   };
 
-  const move = (direction: 'up' | 'down'): boolean => {
+  const move = (direction: 'up' | 'down') => {
     if (ui.panel || commands.length === 0) {
       return false;
     }

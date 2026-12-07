@@ -16,7 +16,7 @@ interface CopyOptions {
 export async function copyToClipboard(
   text: string,
   options: CopyOptions = {},
-): Promise<void> {
+) {
   const platform = options.platform ?? process.platform;
   const env = options.env ?? process.env;
   const run = options.run ?? runClipboardCommand;
@@ -60,10 +60,10 @@ function runClipboardCommand(
   command: string,
   args: readonly string[],
   text: string,
-): Promise<boolean> {
+) {
   return new Promise(resolve => {
     let settled = false;
-    const finish = (copied: boolean): void => {
+    const finish = (copied: boolean) => {
       if (settled) {
         return;
       }

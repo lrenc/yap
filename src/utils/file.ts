@@ -8,7 +8,7 @@ import { isWindows } from './env.ts';
  */
 export async function readJson<T>(
   path: string, parse?: (value: unknown) => T,
-): Promise<T | null> {
+) {
   let text: string;
   try {
     text = await fs.readFile(path, 'utf8');
@@ -39,7 +39,7 @@ export async function readJson<T>(
  */
 export async function readText(
   path: string,
-): Promise<string | undefined> {
+) {
   try {
     return await fs.readFile(path, 'utf8');
   } catch (error) {
@@ -57,7 +57,7 @@ export async function readText(
  */
 export function writeJsonAtom(
   path: string, value: unknown, mode = 0o600,
-): Promise<void> {
+) {
   let text: string;
   try {
     const json = JSON.stringify(value, null, 2);
@@ -81,7 +81,7 @@ export async function writeText(
   text: string,
   mode = 0o600,
   signal?: AbortSignal,
-): Promise<void> {
+) {
   try {
     signal?.throwIfAborted();
     await fs.mkdir(dirname(path), {
@@ -109,7 +109,7 @@ export async function writeText(
 export async function writeAll(
   file: FileHandle,
   chunk: string,
-): Promise<void> {
+) {
   const bytes = Buffer.from(chunk, 'utf8');
   let offset = 0;
   while (offset < bytes.length) {
@@ -143,7 +143,7 @@ export async function writeTextAtom(
   text: string,
   mode = 0o600,
   options: WriteAtomOptions = {},
-): Promise<void> {
+) {
   await writeAtom(path, text, mode, options);
 }
 
@@ -159,7 +159,7 @@ async function writeAtom(
     exactMode = true,
     replace = true,
   }: WriteAtomOptions = {},
-): Promise<void> {
+) {
   const directory = dirname(path);
   await fs.mkdir(directory, {
     recursive: true, mode: directoryMode,
