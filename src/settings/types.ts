@@ -4,8 +4,7 @@ export type ApiKeyStatus = 'configured' | 'missing' | 'error';
 
 export interface SettingsState {
   model: Model;
-  reasoningEffort: string;
-  customReasoningEffort: boolean;
+  reasoningEffort: string | undefined;
   prompt: string | null;
   disabledTools: readonly string[];
   apiKeyStatuses: Readonly<Record<string, ApiKeyStatus>>;

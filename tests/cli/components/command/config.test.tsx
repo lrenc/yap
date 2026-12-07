@@ -13,8 +13,7 @@ describe('ConfigPanel', () => {
       <ThemeProvider>
         <ConfigPanel
           model={models[0]!}
-          reasoningEffort='high'
-          customReasoningEffort={false}
+          reasoningEffort={undefined}
           status='missing'
           onSaveApiKey={async () => {}}
           onClearApiKey={async () => {}}
@@ -55,7 +54,6 @@ describe('ConfigPanel', () => {
         <ConfigPanel
           model={models[0]!}
           reasoningEffort='high'
-          customReasoningEffort
           status='missing'
           onSaveApiKey={async () => {
             throw new Error('read-only secrets');
@@ -94,7 +92,6 @@ describe('ConfigPanel', () => {
         <ConfigPanel
           model={models[0]!}
           reasoningEffort='high'
-          customReasoningEffort
           status='configured'
           onSaveApiKey={async () => {}}
           onClearApiKey={async () => {
@@ -131,7 +128,6 @@ describe('ConfigPanel', () => {
         <ConfigPanel
           model={models[0]!}
           reasoningEffort='high'
-          customReasoningEffort
           status='missing'
           onSaveApiKey={async () => {}}
           onClearApiKey={async () => {}}
@@ -166,7 +162,6 @@ describe('ConfigPanel', () => {
         <ConfigPanel
           model={models[0]!}
           reasoningEffort='high'
-          customReasoningEffort
           status='missing'
           onSaveApiKey={async () => {}}
           onClearApiKey={async () => {}}

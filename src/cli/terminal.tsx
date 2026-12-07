@@ -18,6 +18,7 @@ import { homedir } from 'node:os';
 import { sep } from 'node:path';
 import { App } from '@/app/app.ts';
 import { isCommandPrefix, match } from '@/app/commands.ts';
+import { defaultEffort } from '@/model/params.ts';
 import { copyToClipboard } from './clipboard.ts';
 import {
   ConfigPanel,
@@ -304,7 +305,6 @@ export default function Terminal({
         <ConfigPanel
           model={state.model}
           reasoningEffort={state.reasoningEffort}
-          customReasoningEffort={state.customReasoningEffort}
           status={key ?? 'missing'}
           onSaveApiKey={value => app.setApiKey(
             state.model.providerId,
@@ -469,7 +469,7 @@ export default function Terminal({
                     {[
                       ...(state.prompt ? [state.prompt] : []),
                       state.model.name,
-                      state.reasoningEffort,
+                      state.reasoningEffort ?? defaultEffort(state.model),
                     ].join(' · ')}
                   </Text>
                   <Text color={theme.colors.text.muted}> · </Text>

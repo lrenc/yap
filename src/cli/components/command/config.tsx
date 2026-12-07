@@ -13,8 +13,7 @@ type View = 'fields' | 'key' | 'effort' | 'clear';
 
 interface ConfigProps {
   model: Model;
-  reasoningEffort: string;
-  customReasoningEffort: boolean;
+  reasoningEffort: string | undefined;
   status: ApiKeyStatus;
   onSaveApiKey: (key: string) => Promise<void>;
   onClearApiKey: () => Promise<void>;
@@ -25,7 +24,6 @@ interface ConfigProps {
 export default function ConfigPanel({
   model,
   reasoningEffort,
-  customReasoningEffort,
   status,
   onSaveApiKey,
   onClearApiKey,
@@ -66,9 +64,9 @@ export default function ConfigPanel({
   };
 
   const openEffort = () => {
-    setOption(customReasoningEffort
-      ? Math.max(0, efforts.indexOf(reasoningEffort))
-      : 0);
+    setOption(reasoningEffort === undefined
+      ? 0
+      : Math.max(0, efforts.indexOf(reasoningEffort)));
     setView('effort');
   };
 
@@ -171,9 +169,7 @@ export default function ConfigPanel({
               {
                 id: 'effort',
                 label: 'Reasoning Effort',
-                detail: customReasoningEffort
-                  ? reasoningEffort
-                  : 'default',
+                detail: reasoningEffort ?? 'default',
               },
             ]}
           />
@@ -225,8 +221,8 @@ export default function ConfigPanel({
               id: item,
               label: item,
               checked: item === 'default'
-                ? !customReasoningEffort
-                : customReasoningEffort && item === reasoningEffort,
+                ? reasoningEffort === undefined
+                : item === reasoningEffort,
             }))}
           />
           <Status busy={saveLock.locked} error={effortError ?? null} />

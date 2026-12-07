@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { models } from '@/model/index.ts';
+import { defaultEffort } from '@/model/params.ts';
 import { configSchema } from '@/settings/schema.ts';
 import { createState } from '@/settings/state.ts';
 
@@ -21,22 +22,37 @@ describe('createState', () => {
 
     expect(state.model.id).toBe('glm-5.4');
     expect(state.reasoningEffort).toBe('low');
-    expect(state.customReasoningEffort).toBe(true);
     expect(state.prompt).toBe('review');
     expect(state.disabledTools).toEqual(['read_file']);
   });
 
-  test('uses defaults when configuration is missing', () => {
+  test('leaves missing reasoning effort unset', () => {
     const state = createState(configSchema.parse({}), models, {
       deepseek: 'missing',
       zhipu: 'configured',
     });
 
     expect(state.model).toBe(models[0]!);
-    expect(state.reasoningEffort).toBe('high');
-    expect(state.customReasoningEffort).toBe(false);
+    expect(state.reasoningEffort).toBeUndefined();
     expect(state.prompt).toBeNull();
     expect(state.disabledTools).toEqual([]);
+  });
+
+  test('preserves an explicit effort equal to the model default', () => {
+    const state = createState(configSchema.parse({
+      activeModelId: 'deepseek-flash',
+      modelSettings: {
+        'deepseek-flash': {
+          reasoningEffort: 'high',
+        },
+      },
+    }), models, {
+      deepseek: 'missing',
+      zhipu: 'missing',
+    });
+
+    expect(defaultEffort(state.model)).toBe('high');
+    expect(state.reasoningEffort).toBe('high');
   });
 
   test('falls back from an unknown persisted model to the first catalog entry', () => {
@@ -53,8 +69,7 @@ describe('createState', () => {
     });
 
     expect(state.model.id).toBe('deepseek-flash');
-    expect(state.reasoningEffort).toBe('high');
-    expect(state.customReasoningEffort).toBe(false);
+    expect(state.reasoningEffort).toBeUndefined();
   });
 
   test('requires at least one model', () => {

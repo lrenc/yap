@@ -197,14 +197,11 @@ export class Agent {
     const content = await this.#loadPrompt(state.prompt, signal);
     signal.throwIfAborted();
     const instructions = content || DEFAULT_PROMPT;
-    const reasoningEffort = state.customReasoningEffort
-      ? state.reasoningEffort
-      : undefined;
     return {
       model: await this.#clients.getModel(modelId),
       instructions,
       tools,
-      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+      reasoningEffort: state.reasoningEffort,
     };
   }
 

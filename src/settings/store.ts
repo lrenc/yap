@@ -1,24 +1,17 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { models as defaultModels } from '@/model/models.ts';
-import type { Model } from '@/model/types.ts';
 import { isValidName } from '@/prompt/check.ts';
 import { readJson, writeJsonAtom } from '@/utils/file.ts';
 import { ensureDirectory, repairPermissions } from '@/utils/secure.ts';
 import { createState } from './state.ts';
-import {
-  configSchema, secretSchema,
-  type Config, type Secret,
-} from './schema.ts';
-import type {
-  ApiKeyStatus,
-  SettingsListener,
-  SettingsState,
-} from './types.ts';
+import { configSchema, secretSchema, type Config, type Secret } from './schema.ts';
+import type { Model } from '@/model/types.ts';
+import type { ApiKeyStatus, SettingsListener, SettingsState } from './types.ts';
 
 export class SettingsStore {
   /**
-   * 设置文件根目录
+   * 根目录
    */
   directory: string;
   /**
@@ -33,7 +26,6 @@ export class SettingsStore {
    * 可用模型列表
    */
   models: Model[];
-
   /**
    * 当前持久化配置
    */
@@ -49,7 +41,7 @@ export class SettingsStore {
   /**
    * 密钥加载是否失败
    */
-  #failed = false;
+  #secretFailed = false;
   /**
    * 当前加载和权限警告
    */
@@ -122,10 +114,10 @@ export class SettingsStore {
         this.#secret = await readJson(this.secretPath, value => (
           secretSchema.parse(value)
         )) ?? secretSchema.parse({});
-        this.#failed = false;
+        this.#secretFailed = false;
       } catch (error) {
         this.#secret = secretSchema.parse({});
-        this.#failed = true;
+        this.#secretFailed = true;
         this.#warnings.push(
           `Cannot load secrets ${this.secretPath}`
         );
@@ -304,7 +296,7 @@ export class SettingsStore {
       });
     }
     this.#secret = secret;
-    this.#failed = false;
+    this.#secretFailed = false;
     this.#warnings = this.#warnings.filter(
       item => !item.includes(this.secretPath),
     );
@@ -334,7 +326,7 @@ export class SettingsStore {
       const key = this.#requireSecret()
         .providers[model.providerId]
         ?.apiKey.trim();
-      if (this.#failed) {
+      if (this.#secretFailed) {
         keys[model.providerId] = 'error';
       } else if (key) {
         keys[model.providerId] = 'configured';

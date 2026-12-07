@@ -19,7 +19,9 @@ describe('settings store', () => {
     const store = new SettingsStore(root);
     const states: string[] = [];
     store.subscribe(state => {
-      states.push(`${state.model.id}:${state.reasoningEffort}`);
+      states.push(
+        `${state.model.id}:${state.reasoningEffort ?? 'default'}`,
+      );
     });
 
     await store.load();
@@ -27,11 +29,11 @@ describe('settings store', () => {
     await store.setModel('deepseek-v4-pro');
 
     expect(store.state.model.id).toBe('deepseek-v4-pro');
-    expect(store.state.reasoningEffort).toBe('high');
+    expect(store.state.reasoningEffort).toBeUndefined();
     expect(states).toEqual([
-      'deepseek-flash:high',
+      'deepseek-flash:default',
       'deepseek-flash:max',
-      'deepseek-v4-pro:high',
+      'deepseek-v4-pro:default',
     ]);
   });
 
