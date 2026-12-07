@@ -1,4 +1,5 @@
 import stringWidth from 'string-width';
+import { segmentGraphemes } from '@/utils/text.ts';
 import type { MouseEvent } from './input/mouse.ts';
 
 export interface SelectionPoint {
@@ -15,10 +16,6 @@ export interface BlockedRows {
   start: number;
   end: number;
 }
-
-const segmenter = new Intl.Segmenter(undefined, {
-  granularity: 'grapheme',
-});
 
 export class TextSelection {
   #lines: readonly string[] = [];
@@ -243,7 +240,7 @@ export function contentBounds(line: string) {
   let col = 0;
   let start: number | undefined;
   let end: number | undefined;
-  for (const { segment } of segmenter.segment(line)) {
+  for (const { segment } of segmentGraphemes(line)) {
     const next = col + Math.max(1, stringWidth(segment));
     if (/\S/u.test(segment)) {
       start ??= col;
@@ -281,7 +278,7 @@ export function isCellSelected(
 function sliceByCells(line: string, start: number, end: number) {
   let col = 0;
   let text = '';
-  for (const { segment } of segmenter.segment(line)) {
+  for (const { segment } of segmentGraphemes(line)) {
     const width = stringWidth(segment);
     const next = col + Math.max(1, width);
     if (next > start && col <= end) {

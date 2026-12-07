@@ -1,5 +1,6 @@
 import { Writable } from 'node:stream';
 import stringWidth from 'string-width';
+import { segmentGraphemes } from '@/utils/text.ts';
 import {
   type SelectionRange,
   contentBounds,
@@ -7,9 +8,6 @@ import {
   TextSelection,
 } from './selection.ts';
 
-const segmenter = new Intl.Segmenter(undefined, {
-  granularity: 'grapheme',
-});
 const REPAINT_INTERVAL_MS = 16;
 
 export class ScreenStream extends Writable {
@@ -181,7 +179,7 @@ export function highlightSelection(
       }
       continue;
     }
-    for (const { segment } of segmenter.segment(token.value)) {
+    for (const { segment } of segmentGraphemes(token.value)) {
       const width = Math.max(1, stringWidth(segment));
       const limit = bounds[row - rowOffset];
       const withinText = limit

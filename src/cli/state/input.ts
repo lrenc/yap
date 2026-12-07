@@ -1,5 +1,6 @@
 import stringWidth from 'string-width';
 import type { Key } from 'ink';
+import { segmentGraphemes } from '@/utils/text.ts';
 import type { Draft } from '@/cli/types.ts';
 
 interface CursorStop {
@@ -19,10 +20,6 @@ export interface InputLayout {
   activeColumn: number;
 }
 
-const segmenter = new Intl.Segmenter(undefined, {
-  granularity: 'grapheme',
-});
-
 export function normalizeCursor(value: string, cursor: number) {
   if (!Number.isFinite(cursor)) {
     return 0;
@@ -36,7 +33,7 @@ export function normalizeCursor(value: string, cursor: number) {
     return position;
   }
 
-  const part = segmenter.segment(value).containing(position);
+  const part = segmentGraphemes(value).containing(position);
   if (!part) {
     return value.length;
   }
@@ -56,7 +53,7 @@ function snapCursorForward(value: string, cursor: number) {
   if (position === 0 || position === value.length) {
     return position;
   }
-  const part = segmenter.segment(value).containing(position);
+  const part = segmentGraphemes(value).containing(position);
   if (!part || position === part.index) {
     return position;
   }
@@ -82,7 +79,7 @@ export function editInput(draft: Draft, text: string, key?: Key) {
   }
 
   const { value, cursor } = normalized;
-  const parts = segmenter.segment(value);
+  const parts = segmentGraphemes(value);
   const prev = parts.containing(cursor - 1)?.index ?? 0;
   const part = parts.containing(cursor);
   const next = part ? part.index + part.segment.length : value.length;
@@ -160,7 +157,7 @@ export function layoutInput(
   };
 
   const parts = [
-    ...segmenter.segment(value),
+    ...segmentGraphemes(value),
     { segment: '', index: value.length },
   ];
   for (const { segment, index } of parts) {

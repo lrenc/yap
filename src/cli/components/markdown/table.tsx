@@ -11,19 +11,16 @@ import {
   type DOMElement,
 } from 'ink';
 import stringWidth from 'string-width';
+import { OUTPUT_INSET } from '@/cli/components/spacing.ts';
+import { useTheme, type Theme } from '@/cli/theme/index.ts';
+import { segmentGraphemes } from '@/utils/text.ts';
 import { MarkdownCursor } from './cursor.tsx';
 import { InlineContent, inlineText } from './inline.tsx';
 import { blockSpacing } from './layout.ts';
-import { OUTPUT_INSET } from '@/cli/components/spacing.ts';
 import type { InlineNode } from './types.ts';
-import { useTheme, type Theme } from '@/cli/theme/index.ts';
 
 type Alignment = 'center' | 'left' | 'right';
 type MarkdownColors = Theme['colors']['markdown'];
-
-const segmenter = new Intl.Segmenter(undefined, {
-  granularity: 'grapheme',
-});
 
 export function MarkdownTable({
   header,
@@ -283,7 +280,7 @@ function wrapWidth(value: string, width: number) {
   let lineWidth = 0;
   let lastSpace = -1;
 
-  for (const { segment } of segmenter.segment(value)) {
+  for (const { segment } of segmentGraphemes(value)) {
     const segmentWidth = stringWidth(segment);
     if (segmentWidth === 0) {
       line += segment;
