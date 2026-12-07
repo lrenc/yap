@@ -58,6 +58,9 @@ describe('settings schema', () => {
       activePrompt: 42,
     })).toThrow();
     expect(() => configSchema.parse({
+      activePrompt: null,
+    })).toThrow();
+    expect(() => configSchema.parse({
       activePrompt: '../bad',
     })).toThrow();
   });

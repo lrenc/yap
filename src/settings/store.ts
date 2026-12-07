@@ -198,9 +198,9 @@ export class SettingsStore {
   /**
    * 保存或清除当前 Prompt 名称
    */
-  setPrompt(name: string | null) {
+  setPrompt(name: string | undefined) {
     return this.#enqueue(async () => {
-      if (name !== null) {
+      if (name !== undefined) {
         try {
           promptNameSchema.parse(name);
         } catch {
@@ -208,10 +208,13 @@ export class SettingsStore {
         }
       }
       const config = this.#requireConfig();
-      await this.#saveConfig({
-        ...config,
-        activePrompt: name,
-      });
+      const next = { ...config };
+      if (name === undefined) {
+        delete next.activePrompt;
+      } else {
+        next.activePrompt = name;
+      }
+      await this.#saveConfig(next);
     });
   }
 

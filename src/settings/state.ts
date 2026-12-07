@@ -20,7 +20,7 @@ export function createState(
   return {
     model,
     reasoningEffort,
-    prompt: config.activePrompt ?? null,
+    prompt: config.activePrompt,
     disabledTools: new Set(config.disabledTools),
     apiKeyStatuses: keys,
   };

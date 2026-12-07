@@ -18,7 +18,7 @@ export const configSchema = z.strictObject({
   version: z.literal(1).default(1),
   activeModelId: z.string().optional(),
   modelSettings: z.record(z.string(), entry).default({}),
-  activePrompt: promptNameSchema.nullable().optional(),
+  activePrompt: promptNameSchema.optional(),
   disabledTools: z.array(toolNameSchema)
     .default([])
     .transform(items => [...new Set(items)].sort()),

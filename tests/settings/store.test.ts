@@ -129,6 +129,27 @@ describe('settings store', () => {
     expect([...next.state.disabledTools]).toEqual(['read_file']);
   });
 
+  test('persists and clears the active Prompt', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
+    const store = new SettingsStore(root);
+    await store.load();
+
+    await store.setPrompt('review');
+
+    expect(store.state.prompt).toBe('review');
+    const loaded = new SettingsStore(root);
+    await loaded.load();
+    expect(loaded.state.prompt).toBe('review');
+
+    await loaded.setPrompt(undefined);
+
+    expect(loaded.state.prompt).toBeUndefined();
+    const config = JSON.parse(
+      await fs.readFile(join(root, 'config.json'), 'utf8'),
+    );
+    expect(config).not.toHaveProperty('activePrompt');
+  });
+
   test('requires loading before exposes state or mutations', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
     const store = new SettingsStore(root);

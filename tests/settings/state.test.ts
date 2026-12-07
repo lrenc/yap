@@ -35,7 +35,7 @@ describe('createState', () => {
 
     expect(state.model).toBe(models[0]!);
     expect(state.reasoningEffort).toBeUndefined();
-    expect(state.prompt).toBeNull();
+    expect(state.prompt).toBeUndefined();
     expect(state.disabledTools.size).toBe(0);
   });
 

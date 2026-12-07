@@ -209,10 +209,10 @@ export class Agent {
    * 读取选中的 Prompt，不存在或读取失败时返回 undefined
    */
   async #loadPrompt(
-    name: string | null,
+    name: string | undefined,
     signal?: AbortSignal,
   ) {
-    if (name === null) {
+    if (name === undefined) {
       this.#missingPrompt = undefined;
       return;
     }

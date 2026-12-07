@@ -52,7 +52,7 @@ describe('App', () => {
 
     await app.deletePrompt('review');
 
-    expect(ui.state.settings?.prompt).toBeNull();
+    expect(ui.state.settings?.prompt).toBeUndefined();
     expect(await app.listPrompts()).toEqual([]);
   });
 

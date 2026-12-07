@@ -15,7 +15,7 @@ describe('app state projection', () => {
         state: {
           model: models[0]!,
           reasoningEffort: undefined,
-          prompt: null,
+          prompt: undefined,
           disabledTools: new Set(),
           apiKeyStatuses: {},
         },

@@ -12,11 +12,11 @@ describe('PromptPanel', () => {
   });
 
   test('lists prompts and selects the highlighted prompt', async () => {
-    const selected: Array<string | null> = [];
+    const selected: Array<string | undefined> = [];
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: async () => ['review'],
             read: async () => 'Review carefully',
@@ -46,11 +46,41 @@ describe('PromptPanel', () => {
     expect(selected).toEqual(['review']);
   });
 
+  test('selects the default Prompt with undefined', async () => {
+    const selected: Array<string | undefined> = [];
+    rendered = render(
+      <ThemeProvider>
+        <PromptPanel
+          current='review'
+          prompts={{
+            list: async () => ['review'],
+            read: async () => 'Review carefully',
+            create: async () => {},
+            update: async () => {},
+          }}
+          onSelect={async name => {
+            selected.push(name);
+          }}
+          onDelete={async () => {}}
+          onClose={() => {}}
+        />
+      </ThemeProvider>,
+    );
+    await waitFor(() => (
+      rendered?.lastFrame()?.includes('  review  ✓') === true
+    ));
+
+    rendered.stdin.write('\r');
+    await waitFor(() => selected.length === 1);
+
+    expect(selected).toEqual([undefined]);
+  });
+
   test('uses the writing prefix for prompt input', async () => {
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: async () => [],
             read: async () => undefined,
@@ -83,7 +113,7 @@ describe('PromptPanel', () => {
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: () => listed,
             read: async () => undefined,
@@ -120,7 +150,7 @@ describe('PromptPanel', () => {
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: async () => created.map(([name]) => name),
             read: async () => undefined,
@@ -257,7 +287,7 @@ describe('PromptPanel', () => {
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: async () => [],
             read: async () => undefined,
@@ -295,7 +325,7 @@ describe('PromptPanel', () => {
     rendered = render(
       <ThemeProvider>
         <PromptPanel
-          current={null}
+          current={undefined}
           prompts={{
             list: async () => {
               throw new Error('cannot list');

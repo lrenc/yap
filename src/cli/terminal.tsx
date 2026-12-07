@@ -317,10 +317,10 @@ export default function Terminal({
     if (ui.panel?.type === 'prompt') {
       return (
         <PromptPanel
-          current={state?.prompt ?? null}
+          current={state?.prompt}
           maxRows={panelRows}
           prompts={prompt}
-          onSelect={name => app.setActivePrompt(name ?? undefined)}
+          onSelect={name => app.setActivePrompt(name)}
           onDelete={name => app.deletePrompt(name)}
           onClose={() => app.close()}
         />

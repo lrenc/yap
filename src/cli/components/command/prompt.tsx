@@ -15,10 +15,10 @@ interface Prompts {
 }
 
 interface PromptProps {
-  current: string | null;
+  current: string | undefined;
   maxRows?: number;
   prompts: Prompts;
-  onSelect: (name: string | null) => Promise<void>;
+  onSelect: (name: string | undefined) => Promise<void>;
   onDelete: (name: string) => Promise<void>;
   onClose: () => void;
 }
@@ -103,7 +103,7 @@ export default function PromptPanel({
 
   const select = (name: string) => {
     void work(async () => {
-      await onSelect(name === 'default' ? null : name);
+      await onSelect(name === 'default' ? undefined : name);
       onClose();
     });
   };

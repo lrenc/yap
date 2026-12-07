@@ -294,7 +294,7 @@ export class App {
    * 保存当前选中的 Prompt
    */
   setActivePrompt(name: string | undefined) {
-    return this.#settings.setPrompt(name ?? null);
+    return this.#settings.setPrompt(name);
   }
 
   /**
@@ -317,7 +317,7 @@ export class App {
   async deletePrompt(name: string) {
     await this.#prompts.delete(name);
     if (this.#settings.state.prompt === name) {
-      await this.#settings.setPrompt(null);
+      await this.#settings.setPrompt(undefined);
     }
   }
 
