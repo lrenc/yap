@@ -1,3 +1,5 @@
+import { getColorFgBg, isDumbTerminal } from '@/utils/env.ts';
+
 export type ThemeKind = 'light' | 'dark';
 
 interface Rgb {
@@ -19,7 +21,7 @@ export async function detectTheme(
   timeoutMs = DEFAULT_TIMEOUT_MS,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<ThemeKind | undefined> {
-  if (env.TERM === 'dumb') {
+  if (isDumbTerminal(env)) {
     return undefined;
   }
   return new Promise(resolve => {
@@ -39,7 +41,7 @@ export async function detectTheme(
       }
       resolve(
         parseBackground(data)
-        ?? parseColorFgBg(env.COLORFGBG),
+        ?? parseColorFgBg(getColorFgBg(env)),
       );
     };
     const onData = (chunk: Buffer | string) => {

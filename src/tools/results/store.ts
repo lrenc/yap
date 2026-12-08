@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { isWindows } from '@/utils/env.ts';
 import { readText, writeAll, writeText } from '@/utils/file.ts';
 import { ensureDirectory } from '@/utils/secure.ts';
 import type { ToolResultArtifact } from './types.ts';
@@ -106,7 +107,7 @@ export class ToolResultStore {
       }
       signal?.throwIfAborted();
       await file.sync();
-      if (!process.platform.startsWith('win')) {
+      if (!isWindows()) {
         await file.chmod(0o600);
       }
       await file.close();

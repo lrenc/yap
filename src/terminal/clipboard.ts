@@ -1,4 +1,10 @@
 import { spawn } from 'node:child_process';
+import {
+  getPlatform,
+  hasWaylandDisplay,
+  hasX11Display,
+  isTermux,
+} from '@/utils/env.ts';
 
 type ClipboardRunner = (
   command: string,
@@ -17,7 +23,7 @@ export async function copyToClipboard(
   text: string,
   options: CopyOptions = {},
 ) {
-  const platform = options.platform ?? process.platform;
+  const platform = options.platform ?? getPlatform();
   const env = options.env ?? process.env;
   const run = options.run ?? runClipboardCommand;
   const write = options.write ?? (value => process.stdout.write(value));
@@ -41,13 +47,13 @@ function commands(
     return [['clip', []]];
   }
   const available: [string, string[]][] = [];
-  if (env.TERMUX_VERSION) {
+  if (isTermux(env)) {
     available.push(['termux-clipboard-set', []]);
   }
-  if (env.WAYLAND_DISPLAY) {
+  if (hasWaylandDisplay(env)) {
     available.push(['wl-copy', ['--type', 'text/plain']]);
   }
-  if (env.DISPLAY) {
+  if (hasX11Display(env)) {
     available.push(
       ['xclip', ['-selection', 'clipboard']],
       ['xsel', ['--clipboard', '--input']],

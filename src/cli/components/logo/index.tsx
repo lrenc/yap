@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { Text } from 'ink';
+import { isColorEnabled } from '@/utils/env.ts';
 import LogoCell from './cell.tsx';
 
 const logoRows: readonly [string, string][] = [
@@ -20,7 +21,7 @@ export const LOGO_PALETTE = {
 } as const satisfies Record<string, string>;
 
 export default function Logo() {
-  const colored = !process.env.NO_COLOR && process.env.FORCE_COLOR !== '0';
+  const colored = isColorEnabled();
 
   return (
     <Text>

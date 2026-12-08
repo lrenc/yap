@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { MAX_OUTPUT_BYTES } from '@/tools/internal/limits.ts';
 import { createProcessStopper } from '@/tools/internal/process.ts';
 import { appendBounded } from '@/tools/internal/truncate.ts';
+import { isWindows } from '@/utils/env.ts';
 import { writeAll } from '@/utils/file.ts';
 import { OutputSpool } from './spool.ts';
 import type { ChildProcess } from 'node:child_process';
@@ -29,7 +30,7 @@ export function runCommandProcess({
   context.onDurationStart?.();
   const child = spawn(shell.executable, shell.args, {
     cwd,
-    detached: process.platform !== 'win32',
+    detached: !isWindows(),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
@@ -224,7 +225,7 @@ function capture() {
 }
 
 function shellCommand(command: string) {
-  if (process.platform === 'win32') {
+  if (isWindows()) {
     return {
       executable: process.env.ComSpec ?? 'cmd.exe',
       args: ['/d', '/s', '/c', command],
@@ -243,7 +244,7 @@ function terminateProcess(
   if (child.pid === undefined) {
     return;
   }
-  if (process.platform === 'win32') {
+  if (isWindows()) {
     child.kill(signal);
     spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
       stdio: 'ignore',

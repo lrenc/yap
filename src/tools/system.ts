@@ -1,6 +1,7 @@
 import { constants } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { delimiter, isAbsolute, join } from 'node:path';
+import { isWindows } from '@/utils/env.ts';
 import type { Tool } from './types.ts';
 
 const WINDOWS_EXTENSIONS = ['.COM', '.EXE', '.BAT', '.CMD'];
@@ -73,7 +74,7 @@ async function commandAvailable(command: string) {
 }
 
 async function executable(path: string) {
-  const candidates = process.platform === 'win32'
+  const candidates = isWindows()
     ? windowsCandidates(path)
     : [path];
   for (const candidate of candidates) {

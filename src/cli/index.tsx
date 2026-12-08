@@ -7,6 +7,7 @@ import {
   ScreenStream,
   TextSelection,
 } from '@/terminal/index.ts';
+import { isSshSession } from '@/utils/env.ts';
 import { resolveTheme, ThemeProvider } from './theme/index.ts';
 import Ui from './ui.tsx';
 
@@ -52,7 +53,7 @@ async function start() {
         stdout: screen,
         interactive: true,
         kittyKeyboard: { mode: 'auto' },
-        maxFps: process.env.SSH_TTY === undefined ? 60 : 30,
+        maxFps: isSshSession() ? 30 : 60,
       },
     );
     const stop = () => {
