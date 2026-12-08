@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { configSchema, secretSchema } from '@/settings/schema.ts';
+import { configSchema, secretsSchema } from '@/settings/schema.ts';
 
 describe('settings schema', () => {
   test('accepts the persisted config format', () => {
@@ -26,7 +26,7 @@ describe('settings schema', () => {
       modelSettings: {},
       disabledTools: [],
     });
-    expect(secretSchema.parse({})).toEqual({
+    expect(secretsSchema.parse({})).toEqual({
       version: 1,
       providers: {},
     });
@@ -71,7 +71,7 @@ describe('settings schema', () => {
         model: { reasoningEffort: '' },
       },
     })).toThrow();
-    expect(() => secretSchema.parse({
+    expect(() => secretsSchema.parse({
       providers: {
         deepseek: { apiKey: ' ' },
       },
@@ -79,7 +79,7 @@ describe('settings schema', () => {
   });
 
   test('normalizes API keys', () => {
-    const value = secretSchema.parse({
+    const value = secretsSchema.parse({
       providers: {
         deepseek: { apiKey: '  secret-key  ' },
       },
@@ -88,8 +88,8 @@ describe('settings schema', () => {
     expect(value.providers.deepseek?.apiKey).toBe('secret-key');
   });
 
-  test('rejects unknown provider secret fields', () => {
-    expect(() => secretSchema.parse({
+  test('rejects unsupported provider credential fields', () => {
+    expect(() => secretsSchema.parse({
       providers: {
         deepseek: {
           apiKey: 'key',

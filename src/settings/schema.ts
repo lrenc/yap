@@ -24,7 +24,7 @@ export const configSchema = z.strictObject({
     .transform(items => [...new Set(items)].sort()),
 });
 
-export const secretSchema = z.strictObject({
+export const secretsSchema = z.strictObject({
   version: z.literal(1).default(1),
   providers: z.record(z.string(), z.strictObject({
     apiKey: apiKeySchema,
@@ -32,4 +32,4 @@ export const secretSchema = z.strictObject({
 });
 
 export type Config = z.infer<typeof configSchema>;
-export type Secret = z.infer<typeof secretSchema>;
+export type Secrets = z.infer<typeof secretsSchema>;

@@ -5,7 +5,7 @@ import type { ApiKeyStatus, SettingsState } from './types.ts';
 export function createState(
   config: Config,
   models: readonly Model[],
-  keys: Readonly<Record<string, ApiKeyStatus>>,
+  apiKeyStatuses: Readonly<Record<string, ApiKeyStatus>>,
 ): SettingsState {
   const fallback = models[0];
   if (!fallback) {
@@ -22,6 +22,6 @@ export function createState(
     reasoningEffort,
     prompt: config.activePrompt,
     disabledTools: new Set(config.disabledTools),
-    apiKeyStatuses: keys,
+    apiKeyStatuses,
   };
 }

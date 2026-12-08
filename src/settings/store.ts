@@ -8,10 +8,10 @@ import {
   apiKeySchema,
   configSchema,
   promptNameSchema,
-  secretSchema,
+  secretsSchema,
   toolNameSchema,
 } from './schema.ts';
-import type { Config, Secret } from './schema.ts';
+import type { Config, Secrets } from './schema.ts';
 import type { Model } from '@/model/types.ts';
 import type { ApiKeyStatus, SettingsListener, SettingsState } from './types.ts';
 
@@ -27,7 +27,7 @@ export class SettingsStore {
   /**
    * 密钥文件路径
    */
-  secretPath: string;
+  secretsPath: string;
   /**
    * 可用模型列表
    */
@@ -39,7 +39,7 @@ export class SettingsStore {
   /**
    * 当前持久化密钥
    */
-  #secret: Secret | null = null;
+  #secrets: Secrets | null = null;
   /**
    * 当前有效设置状态
    */
@@ -47,7 +47,7 @@ export class SettingsStore {
   /**
    * 密钥加载是否失败
    */
-  #secretFailed = false;
+  #secretsLoadFailed = false;
   /**
    * 当前加载和权限警告
    */
@@ -71,7 +71,7 @@ export class SettingsStore {
     this.directory = directory;
     this.models = models;
     this.configPath = join(directory, 'config.json');
-    this.secretPath = join(directory, 'secrets.json');
+    this.secretsPath = join(directory, 'secrets.json');
   }
 
   /**
@@ -99,7 +99,7 @@ export class SettingsStore {
       const warnings = await Promise.all([
         repairPermissions(this.directory, 0o700),
         repairPermissions(this.configPath, 0o600),
-        repairPermissions(this.secretPath, 0o600),
+        repairPermissions(this.secretsPath, 0o600),
       ]);
       this.#warnings = warnings.filter(
         (item): item is string => item !== undefined,
@@ -116,15 +116,15 @@ export class SettingsStore {
         });
       }
       try {
-        this.#secret = await readJson(this.secretPath, value => (
-          secretSchema.parse(value)
-        )) ?? secretSchema.parse({});
-        this.#secretFailed = false;
+        this.#secrets = await readJson(this.secretsPath, value => (
+          secretsSchema.parse(value)
+        )) ?? secretsSchema.parse({});
+        this.#secretsLoadFailed = false;
       } catch (error) {
-        this.#secret = secretSchema.parse({});
-        this.#secretFailed = true;
+        this.#secrets = secretsSchema.parse({});
+        this.#secretsLoadFailed = true;
         this.#warnings.push(
-          `Cannot load secrets ${this.secretPath}`
+          `Cannot load secrets ${this.secretsPath}`
         );
       }
       this.#updateState();
@@ -145,7 +145,7 @@ export class SettingsStore {
    * 获取指定提供者的 API Key
    */
   getApiKey(provider: string) {
-    return this.#requireSecret().providers[provider]?.apiKey;
+    return this.#requireSecrets().providers[provider]?.apiKey;
   }
 
   /**
@@ -254,11 +254,11 @@ export class SettingsStore {
       } catch {
         throw new Error('API key must not be empty');
       }
-      const secret = this.#requireSecret();
-      await this.#saveSecret({
-        ...secret,
+      const secrets = this.#requireSecrets();
+      await this.#saveSecrets({
+        ...secrets,
         providers: {
-          ...secret.providers,
+          ...secrets.providers,
           [provider]: { apiKey: key },
         },
       });
@@ -271,11 +271,11 @@ export class SettingsStore {
   clearApiKey(provider: string) {
     return this.#enqueue(async () => {
       this.#checkProvider(provider);
-      const secret = this.#requireSecret();
-      const providers = { ...secret.providers };
+      const secrets = this.#requireSecrets();
+      const providers = { ...secrets.providers };
       delete providers[provider];
-      await this.#saveSecret({
-        ...secret,
+      await this.#saveSecrets({
+        ...secrets,
         providers,
       });
     });
@@ -301,20 +301,20 @@ export class SettingsStore {
   /**
    * 持久化密钥并刷新状态
    */
-  async #saveSecret(secret: Secret) {
+  async #saveSecrets(secrets: Secrets) {
     await ensureDirectory(this.directory);
     try {
-      const canonical = secretSchema.parse(secret);
-      await writeJsonAtom(this.secretPath, canonical);
-      this.#secret = canonical;
+      const canonical = secretsSchema.parse(secrets);
+      await writeJsonAtom(this.secretsPath, canonical);
+      this.#secrets = canonical;
     } catch (error) {
-      throw new Error(`Cannot save secrets ${this.secretPath}`, {
+      throw new Error(`Cannot save secrets ${this.secretsPath}`, {
         cause: error,
       });
     }
-    this.#secretFailed = false;
+    this.#secretsLoadFailed = false;
     this.#warnings = this.#warnings.filter(
-      item => !item.includes(this.secretPath),
+      item => !item.includes(this.secretsPath),
     );
     this.#updateState();
   }
@@ -337,20 +337,20 @@ export class SettingsStore {
    * 汇总所有提供者的 API Key 状态
    */
   #apiKeyStatuses() {
-    const keys: Record<string, ApiKeyStatus> = {};
+    const apiKeyStatuses: Record<string, ApiKeyStatus> = {};
     for (const model of this.models) {
-      const key = this.#requireSecret()
+      const apiKey = this.#requireSecrets()
         .providers[model.providerId]
         ?.apiKey;
-      if (this.#secretFailed) {
-        keys[model.providerId] = 'error';
-      } else if (key) {
-        keys[model.providerId] = 'configured';
+      if (this.#secretsLoadFailed) {
+        apiKeyStatuses[model.providerId] = 'error';
+      } else if (apiKey) {
+        apiKeyStatuses[model.providerId] = 'configured';
       } else {
-        keys[model.providerId] = 'missing';
+        apiKeyStatuses[model.providerId] = 'missing';
       }
     }
-    return keys;
+    return apiKeyStatuses;
   }
 
   /**
@@ -386,11 +386,11 @@ export class SettingsStore {
   /**
    * 返回已加载的密钥
    */
-  #requireSecret() {
-    if (!this.#secret) {
+  #requireSecrets() {
+    if (!this.#secrets) {
       throw new Error('Settings are not loaded');
     }
-    return this.#secret;
+    return this.#secrets;
   }
 
   /**

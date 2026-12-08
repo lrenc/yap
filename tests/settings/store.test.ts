@@ -53,10 +53,10 @@ describe('settings store', () => {
     expect(next.state.reasoningEffort).toBe('low');
     expect(next.state.apiKeyStatuses.zhipu).toBe('configured');
     expect(next.getApiKey('zhipu')).toBe('test-key');
-    const secret = JSON.parse(
+    const secrets = JSON.parse(
       await fs.readFile(join(root, 'secrets.json'), 'utf8'),
     );
-    expect(secret.providers.zhipu.apiKey).toBe('test-key');
+    expect(secrets.providers.zhipu.apiKey).toBe('test-key');
     expect((await fs.stat(join(root, 'config.json'))).mode & 0o777)
       .toBe(0o600);
     expect((await fs.stat(join(root, 'secrets.json'))).mode & 0o777)
@@ -66,7 +66,7 @@ describe('settings store', () => {
   test('loads canonical values and writes the canonical schema output', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
     const configPath = join(root, 'config.json');
-    const secretPath = join(root, 'secrets.json');
+    const secretsPath = join(root, 'secrets.json');
     await fs.writeFile(configPath, JSON.stringify({
       version: 1,
       activeModelId: 'deepseek-flash',
@@ -77,7 +77,7 @@ describe('settings store', () => {
         'read_file',
       ],
     }));
-    await fs.writeFile(secretPath, JSON.stringify({
+    await fs.writeFile(secretsPath, JSON.stringify({
       version: 1,
       providers: {
         deepseek: { apiKey: '  loaded-key  ' },
@@ -199,14 +199,14 @@ describe('settings store', () => {
     const store = new SettingsStore(root);
     await store.load();
     const configPath = join(root, 'config.json');
-    const secretPath = join(root, 'secrets.json');
+    const secretsPath = join(root, 'secrets.json');
     await fs.mkdir(configPath);
-    await fs.mkdir(secretPath);
+    await fs.mkdir(secretsPath);
 
     await expect(store.setModel('deepseek-v4-pro'))
       .rejects.toThrow(`Cannot save settings ${configPath}`);
     await expect(store.setApiKey('deepseek', ' test-key '))
-      .rejects.toThrow(`Cannot save secrets ${secretPath}`);
+      .rejects.toThrow(`Cannot save secrets ${secretsPath}`);
 
     expect(store.state.model.id).toBe('deepseek-flash');
     expect(store.state.apiKeyStatuses.deepseek).toBe('missing');
@@ -216,7 +216,7 @@ describe('settings store', () => {
   test('reports malformed configuration and keeps corrupted secrets degraded', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-settings-'));
     const configPath = join(root, 'config.json');
-    const secretPath = join(root, 'secrets.json');
+    const secretsPath = join(root, 'secrets.json');
     await fs.writeFile(configPath, '{');
 
     const store = new SettingsStore(root);
@@ -224,18 +224,18 @@ describe('settings store', () => {
       .rejects.toThrow(`Cannot load settings ${configPath}`);
 
     await fs.writeFile(configPath, '{}');
-    await fs.writeFile(secretPath, '{');
+    await fs.writeFile(secretsPath, '{');
     await store.load();
 
     expect(store.state.apiKeyStatuses.deepseek).toBe('error');
-    expect(store.warnings).toContain(`Cannot load secrets ${secretPath}`);
+    expect(store.warnings).toContain(`Cannot load secrets ${secretsPath}`);
     expect(store.getApiKey('deepseek')).toBeUndefined();
 
     await store.setApiKey('deepseek', ' repaired-key ');
     expect(store.state.apiKeyStatuses.deepseek).toBe('configured');
     expect(store.getApiKey('deepseek')).toBe('repaired-key');
     expect(store.warnings).not.toContain(
-      `Cannot load secrets ${secretPath}`,
+      `Cannot load secrets ${secretsPath}`,
     );
   });
 

@@ -134,7 +134,7 @@ export default function Terminal({
     1,
     footerRows - PANEL_CHROME_ROWS - (state ? 2 : 0),
   );
-  const key = state?.apiKeyStatuses[state.model.providerId];
+  const apiKeyStatus = state?.apiKeyStatuses[state.model.providerId];
   const contextWindow = state?.model.contextWindow ?? 0;
   const contextPercent = contextWindow > 0
     ? ui.context.tokens / contextWindow * 100
@@ -216,7 +216,7 @@ export default function Terminal({
     level: item.level,
     message: item.message,
   }));
-  if (key === 'missing') {
+  if (apiKeyStatus === 'missing') {
     inputNotices.push({
       key: 'key',
       level: 'warning',
@@ -286,7 +286,7 @@ export default function Terminal({
         <ConfigPanel
           model={state.model}
           reasoningEffort={state.reasoningEffort}
-          status={key ?? 'missing'}
+          status={apiKeyStatus ?? 'missing'}
           onSaveApiKey={value => app.settings.setApiKey(
             state.model.providerId,
             value,
