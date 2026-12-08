@@ -21,9 +21,8 @@ describe('StartUp', () => {
     const output = frame();
 
     expect(output).toContain(`v${packageJson.version}`);
-    expect(output).toContain(
-      '/ commands · Enter send · Drag text to copy · Ctrl+C exit',
-    );
+    expect(output).toContain('/ commands · Enter send · Ctrl+C exit');
+    expect(output).not.toContain('Drag text to copy');
     expect(output).not.toContain('recommended terminal');
   });
 

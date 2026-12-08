@@ -35,7 +35,7 @@ export default memo(({ warning }: { warning?: string | null }) => {
             <Text dimColor>{version}</Text>
           </Text>
           <Text dimColor wrap='truncate-end'>
-            / commands · Enter send · Drag text to copy · Ctrl+C exit
+            / commands · Enter send · Ctrl+C exit
           </Text>
         </Box>
       </Box>

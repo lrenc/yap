@@ -36,9 +36,8 @@ describe('Terminal', () => {
     ));
 
     const frame = rendered.lastFrame() ?? '';
-    expect(frame).toContain(
-      '/ commands · Enter send · Drag text to copy · Ctrl+C exit',
-    );
+    expect(frame).toContain('/ commands · Enter send · Ctrl+C exit');
+    expect(frame).not.toContain('Drag text to copy');
     expect(frame).toContain(
       'Context 0.0% · 0 / 1.0M tokens',
     );
