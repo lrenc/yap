@@ -181,6 +181,49 @@ describe('App runtime', () => {
     });
   });
 
+  test('retries a failed startup when the next message is submitted', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-runtime-retry-'));
+    const configPath = join(root, 'config.json');
+    await fs.writeFile(configPath, '{');
+    app = new App({
+      directory: root,
+      clients: {
+        async getModel(id) {
+          return model(id, client());
+        },
+      },
+    });
+    const ui = observe(app);
+    expect(await app.start()).toBe(false);
+
+    await fs.writeFile(configPath, '{}');
+    await fs.writeFile(
+      join(root, 'secrets.json'),
+      JSON.stringify({
+        version: 1,
+        providers: {
+          deepseek: { apiKey: 'test-key' },
+        },
+      }),
+    );
+    app.submit('hello after repair');
+    await app.whenIdle();
+
+    expect(ui.state.feedback.filter(item => item.level === 'error'))
+      .toEqual([]);
+    expect(ui.state.chat.completed).toMatchObject([
+      {
+        type: 'user',
+        content: 'hello after repair',
+        status: 'completed',
+      },
+      {
+        type: 'assistant',
+        content: 'reply',
+      },
+    ]);
+  });
+
   test('lets commands run while a message is blocked by admission', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-blocked-'));
     app = new App({

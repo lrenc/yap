@@ -275,6 +275,29 @@ describe('App', () => {
     expect(ui.state.settings?.model.id).toBe('deepseek-flash');
   });
 
+  test('discards input without repeating startup errors', async () => {
+    root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
+    const path = join(root, 'config.json');
+    await fs.writeFile(path, '{');
+    const app = new App({ directory: root });
+    const ui = observe(app);
+    expect(await app.start()).toBe(false);
+
+    expect(app.submit('hello')).toBe(false);
+    await app.whenIdle();
+    expect(app.submit('still broken')).toBe(false);
+    await app.whenIdle();
+
+    expect(ui.state.pending).toBe(0);
+    expect(ui.state.queuedMessages).toEqual([]);
+    expect(ui.state.feedback.filter(item => (
+      item.message.includes('Cannot load settings')
+    ))).toHaveLength(1);
+    expect(ui.state.feedback.some(item => (
+      item.message === 'Settings are not loaded'
+    ))).toBe(false);
+  });
+
   test('opens every panel and closes it again', async () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-app-'));
     const app = new App({ directory: root });

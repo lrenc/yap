@@ -66,7 +66,8 @@ export class App {
    */
   #ownsResults: boolean;
 
-  #starting: Promise<void> | null = null;
+  #starting: Promise<boolean> | null = null;
+  #startupError: string | undefined;
   #nextInputId = 0;
   #panel: Panel | null = null;
   #blocked: QueueBlock | null = null;
@@ -163,15 +164,17 @@ export class App {
   /**
    * 加载设置和 Agent 运行依赖
    */
-  start() {
+  start(): Promise<boolean> {
     if (!this.#starting) {
-      this.#starting = this.#initialize().catch(error => {
+      this.#starting = this.#initialize().then(() => true).catch(error => {
         this.#starting = null;
-        this.#notice(
-          errorMessage(error, 'Cannot load settings'),
-          'error',
-        );
+        const message = errorMessage(error, 'Cannot load settings');
+        if (message !== this.#startupError) {
+          this.#startupError = message;
+          this.#notice(message, 'error');
+        }
         this.#setReady();
+        return false;
       });
     }
     return this.#starting;
@@ -185,6 +188,7 @@ export class App {
     this.#emit({ type: 'initialized' });
     await this.#checkRequirements();
     await this.#agent.prepare();
+    this.#startupError = undefined;
     this.#setReady();
   }
 
@@ -354,8 +358,12 @@ export class App {
    */
   async #drain() {
     try {
+      if (!(await this.start())) {
+        this.#queue.length = 0;
+        this.#publishQueue(true);
+        return;
+      }
       while (!this.#disposed) {
-        await this.start();
         if (this.#disposed || this.#panel !== null) {
           break;
         }
