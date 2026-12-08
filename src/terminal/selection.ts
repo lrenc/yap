@@ -1,6 +1,6 @@
 import stringWidth from 'string-width';
 import { segmentGraphemes } from '@/utils/text.ts';
-import type { MouseEvent } from './input/mouse.ts';
+import type { MouseEvent } from './mouse.ts';
 
 export interface SelectionPoint {
   row: number;
@@ -28,8 +28,11 @@ export class TextSelection {
   #changeListeners = new Set<() => void>();
   #copyListeners = new Set<(text: string) => void>();
 
-  setFrame(lines: readonly string[]) {
+  setFrame(lines: readonly string[], clearSelection = false) {
     this.#lines = [...lines];
+    if (clearSelection) {
+      this.#reset();
+    }
   }
 
   setBlockedRows(rows: readonly BlockedRows[]) {
@@ -173,15 +176,21 @@ export class TextSelection {
   }
 
   clear() {
-    const changed = this.#anchor !== undefined || this.#dragged;
+    if (this.#reset()) {
+      this.#changed();
+    }
+  }
+
+  #reset() {
+    const changed = this.#anchor !== undefined
+      || this.#focus !== undefined
+      || this.#dragged;
     this.#pressed = false;
     this.#dragged = false;
     this.#anchor = undefined;
     this.#focus = undefined;
     this.#region = undefined;
-    if (changed) {
-      this.#changed();
-    }
+    return changed;
   }
 
   onChange(listener: () => void) {

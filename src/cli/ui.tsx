@@ -11,7 +11,11 @@ import { sep } from 'node:path';
 import { App } from '@/app/app.ts';
 import { isCommandPrefix, match } from '@/app/commands.ts';
 import { defaultEffort } from '@/model/params.ts';
-import { copyToClipboard } from './clipboard.ts';
+import {
+  copyToClipboard,
+  TextSelection,
+  type MouseEvent,
+} from '@/terminal/index.ts';
 import { ConfigPanel, ModelPanel, PromptPanel, ToolsPanel } from './components/command/index.ts';
 import { PANEL_CHROME_ROWS } from './components/command/panel.tsx';
 import Suggestions from './components/command/suggestions.tsx';
@@ -23,12 +27,10 @@ import Notice from './components/notice/index.tsx';
 import { Scroller } from './components/scroller/index.tsx';
 import StartUp from './components/startup/index.tsx';
 import useApp from './hooks/useApp.ts';
-import { TextSelection } from './selection.ts';
 import { useTheme } from './theme/index.ts';
 import type { EventEmitter } from 'node:events';
 import type { DOMElement } from 'ink';
 import type { NoticeItem } from './components/notice/index.tsx';
-import type { MouseEvent } from './input/mouse.ts';
 import type { DraftChangeReason } from './types.ts';
 
 const maxFooter = 16;
@@ -72,7 +74,7 @@ function formatTokens(value: number) {
   return `${value}`;
 }
 
-interface TerminalProps {
+interface UiProps {
   app?: App;
   copyText?: (text: string) => Promise<void>;
   selection?: TextSelection;
@@ -90,12 +92,12 @@ function displayPath(path: string) {
   return path;
 }
 
-export default function Terminal({
+export default function Ui({
   app: supplied,
   copyText,
   selection: suppliedSelection,
   wheelEvents,
-}: TerminalProps = {}) {
+}: UiProps = {}) {
   const theme = useTheme();
   const [app] = useState(() => supplied ?? new App());
   const [selection] = useState(() => (

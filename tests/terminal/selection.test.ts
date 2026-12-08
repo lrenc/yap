@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { TextSelection } from '@/cli/selection.ts';
-import type { MouseEvent } from '@/cli/input/mouse.ts';
+import type { MouseEvent } from '@/terminal/mouse.ts';
+import { TextSelection } from '@/terminal/selection.ts';
 
 describe('TextSelection', () => {
   test('copies a selection across visible lines', () => {
@@ -120,6 +120,17 @@ describe('TextSelection', () => {
     selection.handleMouse(mouse('drag', 20, 1));
 
     expect(selection.getText()).toBe('  alpha beta\n second');
+  });
+
+  test('can replace a frame and clear its stale selection', () => {
+    const selection = new TextSelection();
+    selection.setFrame(['alpha']);
+    selection.handleMouse(mouse('press', 0, 0));
+    selection.handleMouse(mouse('drag', 2, 0));
+
+    selection.setFrame(['notice', 'alpha'], true);
+
+    expect(selection.hasSelection()).toBe(false);
   });
 });
 

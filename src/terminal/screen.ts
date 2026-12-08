@@ -13,7 +13,7 @@ export class ScreenStream extends Writable {
   #hasFrame = false;
   #lastText: string | undefined;
   #frameLines: readonly string[] = [];
-  #cursorSuffix = '';
+  #cursorVisible = false;
   #paintedRange: SelectionRange | undefined;
   #lastRepaint = 0;
   #repaintTimer: NodeJS.Timeout | undefined;
@@ -56,20 +56,17 @@ export class ScreenStream extends Writable {
     callback: (error?: Error | null) => void,
   ) {
     const input = chunk.toString();
+    const cursorVisible = extractCursorVisibility(input);
+    if (cursorVisible !== undefined) {
+      this.#cursorVisible = cursorVisible;
+    }
     const frame = stripTerminalSequences(input);
     if (frame.length > 0) {
       this.#hasFrame = true;
       if (frame !== this.#lastText) {
         this.#lastText = frame;
-        const parts = extractFrame(input);
-        this.#frameLines = parts.lines;
-        this.#cursorSuffix = parts.suffix;
-        this.#selection.setFrame(frame.split('\n'));
-      }
-    } else {
-      const cursor = extractCursorSuffix(input);
-      if (cursor) {
-        this.#cursorSuffix = cursor;
+        this.#frameLines = extractFrame(input).lines;
+        this.#selection.setFrame(frame.split('\n'), true);
       }
     }
     const range = this.#selection.getRange();
@@ -123,7 +120,7 @@ export class ScreenStream extends Writable {
     if (rows.size === 0) {
       return;
     }
-    let frame = '\x1b[?2026h';
+    let frame = '\x1b7\x1b[?25l\x1b[?2026h';
     for (const row of [...rows].sort((left, right) => left - right)) {
       const line = this.#frameLines[row] ?? '';
       const output = range
@@ -131,8 +128,9 @@ export class ScreenStream extends Writable {
         : line;
       frame += `\x1b[${row + 1};1H\x1b[2K${output}\x1b[0m`;
     }
-    frame += `\x1b[${this.#frameLines.length};1H`;
-    frame += `${this.#cursorSuffix}\x1b[?2026l`;
+    frame += '\x1b8';
+    frame += this.#cursorVisible ? '\x1b[?25h' : '\x1b[?25l';
+    frame += '\x1b[?2026l';
     this.#output.write(frame);
     this.#paintedRange = range;
   }
@@ -230,16 +228,12 @@ export function extractFrame(input: string) {
   };
 }
 
-export function extractCursorSuffix(input: string) {
-  const sequences = input.replace(/\x1b\[\?2026[hl]/gu, '');
-  const hide = sequences.lastIndexOf('\x1b[?25l');
-  if (hide >= 0) {
-    return sequences.slice(hide);
+function extractCursorVisibility(input: string) {
+  let visible: boolean | undefined;
+  for (const match of input.matchAll(/\x1b\[\?25([hl])/gu)) {
+    visible = match[1] === 'h';
   }
-  if (sequences.includes('\x1b[?25h')) {
-    return sequences;
-  }
-  return undefined;
+  return visible;
 }
 
 function* tokenize(input: string): Generator<Token> {

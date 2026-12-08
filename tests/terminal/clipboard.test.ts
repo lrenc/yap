@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { copyToClipboard } from '@/cli/clipboard.ts';
+import { copyToClipboard } from '@/terminal/index.ts';
 
 describe('copyToClipboard', () => {
   test('uses pbcopy on macOS', async () => {

@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { render } from 'ink-testing-library';
 import { App } from '@/app/app.ts';
-import { TextSelection } from '@/cli/selection.ts';
-import Terminal from '@/cli/terminal.tsx';
 import { ThemeProvider } from '@/cli/theme/index.ts';
+import Ui from '@/cli/ui.tsx';
+import { TextSelection } from '@/terminal/index.ts';
 import { observe } from '../helpers/ui.ts';
 import type { Tool } from '@/tools/index.ts';
 
-describe('Terminal', () => {
+describe('Ui', () => {
   let rendered: ReturnType<typeof render> | null = null;
   let root: string | undefined;
 
@@ -28,7 +28,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -65,7 +65,7 @@ describe('Terminal', () => {
     };
     rendered = render(
       <ThemeProvider>
-        <Terminal
+        <Ui
           app={new App({
             directory: root,
             tools: [tool],
@@ -91,7 +91,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -108,7 +108,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -131,7 +131,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -161,7 +161,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -182,7 +182,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -210,7 +210,7 @@ describe('Terminal', () => {
     const app = new App({ cwd: root, directory: root });
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -278,7 +278,7 @@ describe('Terminal', () => {
     const app = new App({ cwd: root, directory: root });
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     Object.defineProperty(rendered.stdout, 'rows', {
@@ -320,7 +320,7 @@ describe('Terminal', () => {
     const app = new App({ cwd: root, directory: root });
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     Object.defineProperty(rendered.stdout, 'rows', {
@@ -374,7 +374,7 @@ describe('Terminal', () => {
     const ui = observe(app);
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -446,7 +446,7 @@ describe('Terminal', () => {
     const ui = observe(app);
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -500,7 +500,7 @@ describe('Terminal', () => {
     root = await fs.mkdtemp(join(tmpdir(), 'yap-terminal-'));
     rendered = render(
       <ThemeProvider>
-        <Terminal app={new App({ directory: root })} />
+        <Ui app={new App({ directory: root })} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -523,7 +523,7 @@ describe('Terminal', () => {
     const ui = observe(app);
     rendered = render(
       <ThemeProvider>
-        <Terminal app={app} />
+        <Ui app={app} />
       </ThemeProvider>,
     );
     await waitFor(() => (
@@ -551,7 +551,7 @@ describe('Terminal', () => {
     const copied: string[] = [];
     rendered = render(
       <ThemeProvider>
-        <Terminal
+        <Ui
           app={new App({ directory: root })}
           copyText={async text => {
             copied.push(text);
@@ -596,7 +596,7 @@ describe('Terminal', () => {
     const copied: string[] = [];
     rendered = render(
       <ThemeProvider>
-        <Terminal
+        <Ui
           app={new App({ directory: root })}
           copyText={async text => {
             copied.push(text);
@@ -646,7 +646,7 @@ describe('Terminal', () => {
     const copied: string[] = [];
     rendered = render(
       <ThemeProvider>
-        <Terminal
+        <Ui
           app={new App({ directory: root })}
           copyText={async text => {
             copied.push(text);

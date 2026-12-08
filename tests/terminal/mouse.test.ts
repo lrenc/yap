@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
-import { createMouseInput, filterMouseInput } from '@/cli/input/mouse.ts';
-import type { MouseEvent, MouseInput } from '@/cli/input/mouse.ts';
+import {
+  createMouseInput,
+  filterMouseInput,
+  type MouseEvent,
+  type MouseInput,
+} from '@/terminal/mouse.ts';
 
 const SGR_UP = '\x1b[<64;10;5M';
 const SGR_DOWN = '\x1b[<65;10;5M';

@@ -1,9 +1,3 @@
-export {
-  detectTheme,
-  parseBackground,
-  parseColorFgBg,
-  type ThemeKind,
-} from './detect.ts';
 export { darkTheme } from './dark.ts';
 export { lightTheme } from './light.ts';
 export { resolveTheme } from './resolve.ts';

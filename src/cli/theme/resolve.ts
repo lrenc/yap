@@ -1,7 +1,6 @@
 import { darkTheme } from './dark.ts';
-import { parseColorFgBg } from './detect.ts';
 import { lightTheme } from './light.ts';
-import type { ThemeKind } from './detect.ts';
+import { parseColorFgBg, type ThemeKind } from '@/terminal/index.ts';
 import type { Theme } from './types.ts';
 
 export function resolveTheme(

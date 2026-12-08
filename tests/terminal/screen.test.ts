@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
-import { highlightSelection, ScreenStream, stripTerminalSequences } from '@/cli/screen.ts';
-import { TextSelection } from '@/cli/selection.ts';
+import {
+  highlightSelection,
+  ScreenStream,
+  stripTerminalSequences,
+} from '@/terminal/screen.ts';
+import { TextSelection } from '@/terminal/selection.ts';
 
 describe('terminal screen capture', () => {
   test('strips control sequences while preserving visible text', () => {
@@ -84,7 +88,7 @@ describe('terminal screen capture', () => {
     screen.dispose();
   });
 
-  test('restores the cursor from the bottom of the frame', async () => {
+  test('saves and restores the cursor without replaying the frame suffix', async () => {
     const output = createOutput();
     const selection = new TextSelection();
     const screen = new ScreenStream(output, selection);
@@ -107,11 +111,14 @@ describe('terminal screen capture', () => {
     });
 
     const repaint = chunks.at(-1) ?? '';
-    expect(repaint).toContain('\x1b[2;1H\x1b[1A\x1b[2G\x1b[?25h');
+    expect(repaint).toStartWith('\x1b7\x1b[?25l');
+    expect(repaint).toContain('\x1b8\x1b[?25h');
+    expect(repaint).not.toContain('\x1b[1A');
+    expect(repaint).not.toContain('\x1b[2G');
     screen.dispose();
   });
 
-  test('uses the latest cursor-only position when repainting', async () => {
+  test('keeps the cursor hidden when the latest update hid it', async () => {
     const output = createOutput();
     const selection = new TextSelection();
     const screen = new ScreenStream(output, selection);
@@ -123,7 +130,7 @@ describe('terminal screen capture', () => {
     );
     await write(
       screen,
-      '\x1b[?2026h\x1b[?25l\x1b[1G\x1b[1A\x1b[6G\x1b[?25h\x1b[?2026l',
+      '\x1b[?2026h\x1b[?25l\x1b[1G\x1b[1A\x1b[6G\x1b[?2026l',
     );
     selection.handleMouse({
       type: 'press',
@@ -139,8 +146,37 @@ describe('terminal screen capture', () => {
     });
 
     const repaint = chunks.at(-1) ?? '';
-    expect(repaint).toContain('\x1b[6G');
-    expect(repaint).not.toContain('\x1b[2G');
+    expect(repaint).toContain('\x1b8\x1b[?25l');
+    expect(repaint).not.toContain('\x1b[?25h');
+    screen.dispose();
+  });
+
+  test('clears a selection when the frame changes', async () => {
+    const output = createOutput();
+    const selection = new TextSelection();
+    const screen = new ScreenStream(output, selection);
+    const chunks: string[] = [];
+    output.on('data', chunk => chunks.push(String(chunk)));
+
+    await write(screen, '\x1b[?25halpha\nbeta');
+    selection.handleMouse({
+      type: 'press',
+      button: 'left',
+      x: 0,
+      y: 0,
+    });
+    selection.handleMouse({
+      type: 'drag',
+      button: 'left',
+      x: 4,
+      y: 0,
+    });
+    expect(selection.hasSelection()).toBe(true);
+
+    await write(screen, '\x1b[?25hnotice\nalpha\nbeta');
+
+    expect(selection.hasSelection()).toBe(false);
+    expect(chunks.at(-1)).not.toContain('\x1b[7m');
     screen.dispose();
   });
 });

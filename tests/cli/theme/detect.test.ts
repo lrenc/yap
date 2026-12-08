@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { PassThrough } from 'node:stream';
 import {
-  detectTheme,
-  parseBackground,
-  parseColorFgBg,
   resolveTheme,
   darkTheme,
   lightTheme,
 } from '@/cli/theme/index.ts';
+import {
+  detectTheme,
+  parseBackground,
+  parseColorFgBg,
+} from '@/terminal/detect.ts';
 
 describe('terminal appearance detection', () => {
   test('classifies OSC background colors', () => {

@@ -1,9 +1,14 @@
 import { render } from 'ink';
-import { createMouseInput, DISABLE_MOUSE, ENABLE_MOUSE } from './input/mouse.ts';
-import { ScreenStream } from './screen.ts';
-import { TextSelection } from './selection.ts';
-import Terminal from './terminal.tsx';
-import { detectTheme, resolveTheme, ThemeProvider } from './theme/index.ts';
+import {
+  createMouseInput,
+  detectTheme,
+  DISABLE_MOUSE,
+  ENABLE_MOUSE,
+  ScreenStream,
+  TextSelection,
+} from '@/terminal/index.ts';
+import { resolveTheme, ThemeProvider } from './theme/index.ts';
+import Ui from './ui.tsx';
 
 const ENTER_ALT_SCREEN = '\x1b[?1049h\x1b[H';
 const EXIT_ALT_SCREEN = '\x1b[?1049l';
@@ -37,7 +42,7 @@ async function start() {
   try {
     const ui = render(
       <ThemeProvider theme={theme}>
-        <Terminal
+        <Ui
           selection={selection}
           wheelEvents={mouse.events}
         />
